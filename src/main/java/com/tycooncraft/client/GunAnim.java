@@ -68,7 +68,7 @@ public final class GunAnim {
         if (now - s.lastShot < HOLD_TICKS) return true;
         if (s.reloadStart >= 0 && com.tycooncraft.client.gun.GunCues.now() - s.reloadStart < s.reloadDur) return true;
         if (e instanceof LivingEntity le && le.isUsingItem()) return true;
-        if (e == mc.player && mc.screen == null && (mc.options.keyAttack.isDown() || GunClient.isScoping())) return true;
+        if (e == mc.player && mc.screen == null && (mc.options.keyAttack.isDown() || com.tycooncraft.client.gun.GunInput.aiming)) return true;
         return e instanceof Mob m && m.isAggressive();
     }
 

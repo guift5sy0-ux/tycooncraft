@@ -43,6 +43,9 @@ public final class VehicleClient {
     @SubscribeEvent
     public static void keys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
         event.register(VehicleKeyBinds.DESCEND);
+        event.register(com.tycooncraft.client.gun.GunInput.RELOAD);
+        event.register(com.tycooncraft.client.gun.GunInput.FIRE_MODE);
+        event.register(com.tycooncraft.client.gun.GunInput.ATTACH);
     }
 
     @SubscribeEvent

@@ -46,8 +46,8 @@ public final class GunClient {
 
     public static boolean isScoping() {
         Player player = Minecraft.getInstance().player;
-        return player != null && player.isUsingItem()
-                && player.getUseItem().getItem() instanceof GunItem gun && gun.isScoped(player.getUseItem())
+        return player != null && com.tycooncraft.client.gun.GunInput.aiming && com.tycooncraft.client.gun.GunInput.adsT > 0.6f
+                && player.getMainHandItem().getItem() instanceof GunItem gun && gun.isScoped(player.getMainHandItem())
                 && Minecraft.getInstance().options.getCameraType().isFirstPerson();
     }
 

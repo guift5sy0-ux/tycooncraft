@@ -163,6 +163,9 @@ public final class GunAnimTestClient {
         var o = mc.options;
         liveT++;
         if (liveT > 316 && liveT < 376) AutoTestClient.serverKeepPub(mc, sp -> helmDrive());
+        if (System.getenv("TC_ADSCAL") != null && liveT >= 930) adsCal(mc, liveT - 930);
+        if (liveT >= 786 && liveT <= 850 && liveT % 4 == 0 && mc.player != null)
+            System.out.println("[AUTOTEST] v380 trace t=" + liveT + " veh=" + (mc.player.getVehicle() == null ? "-" : mc.player.getVehicle().getType().toShortString()) + String.format(" pos=%.1f,%.1f,%.1f", mc.player.getX(), mc.player.getY(), mc.player.getZ()) + " useDown=" + mc.options.keyUse.isDown());
         switch (liveT) {
             case 1 -> AutoTestClient.serverKeepPub(mc, sp -> {
                 ItemStack s = new ItemStack(ModItems.PISTOL.get());
@@ -174,8 +177,11 @@ public final class GunAnimTestClient {
                 sp.getAbilities().flying = true;
                 sp.onUpdateAbilities();
             });
-            case 25 -> KeyMapping.click(o.keyUse.getKey());
-            case 26 -> AutoTestClient.shotPub(mc, "anim_live_1shot");
+            case 25 -> key(o.keyAttack, true);   // v0.38: 좌클릭 발사
+            case 26 -> {
+                key(o.keyAttack, false);
+                AutoTestClient.shotPub(mc, "anim_live_1shot");
+            }
             case 27 -> AutoTestClient.shotPub(mc, "anim_live_2casing");
             case 28 -> AutoTestClient.shotPub(mc, "anim_live_2casingb");
             case 34 -> {
@@ -189,16 +195,17 @@ public final class GunAnimTestClient {
             }
             case 42 -> {
                 GunViewModel.DEBUG_LOG = true;
-                KeyMapping.click(o.keyUse.getKey());
+                key(o.keyAttack, true);
             }
-            case 43 -> AutoTestClient.shotPub(mc, "anim_live_9e1");
+            case 43 -> {
+                key(o.keyAttack, false);
+                AutoTestClient.shotPub(mc, "anim_live_9e1");
+            }
             case 44 -> AutoTestClient.shotPub(mc, "anim_live_9e2");
             case 45 -> AutoTestClient.shotPub(mc, "anim_live_9e3");
             case 46 -> AutoTestClient.shotPub(mc, "anim_live_9e4");
             case 48 -> AutoTestClient.shotPub(mc, "anim_live_9e5");
-            case 56 -> key(o.keyShift, true);
-            case 60 -> KeyMapping.click(o.keyUse.getKey());
-            case 64 -> key(o.keyShift, false);
+            case 60 -> KeyMapping.click(com.tycooncraft.client.gun.GunInput.RELOAD.getKey());   // v0.38: R 재장전
             case 74 -> AutoTestClient.shotPub(mc, "anim_live_3reload");
             case 76 -> AutoTestClient.shotPub(mc, "anim_live_4reload");
             case 100 -> {
@@ -221,13 +228,12 @@ public final class GunAnimTestClient {
                 sp.getInventory().add(new ItemStack(ModItems.HEAVY_AMMO.get(), 64));
             });
             case 124 -> o.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            case 128 -> key(o.keyShift, true);
-            case 132 -> KeyMapping.click(o.keyUse.getKey());
-            case 134 -> key(o.keyShift, false);
+            case 132 -> KeyMapping.click(com.tycooncraft.client.gun.GunInput.RELOAD.getKey());
             case 150 -> AutoTestClient.shotPub(mc, "anim_live_5tp_reload");
             case 168 -> AutoTestClient.shotPub(mc, "anim_live_6tp_reload");
             case 180 -> o.setCameraType(CameraType.THIRD_PERSON_BACK);
-            case 184 -> KeyMapping.click(o.keyUse.getKey());
+            case 184 -> key(o.keyAttack, true);
+            case 185 -> key(o.keyAttack, false);
             case 186 -> AutoTestClient.shotPub(mc, "anim_live_7tp_casing");
             case 188 -> AutoTestClient.shotPub(mc, "anim_live_8tp_casing");
             case 200 -> o.setCameraType(CameraType.FIRST_PERSON);
@@ -592,9 +598,114 @@ public final class GunAnimTestClient {
                 for (int i = 0; i < saved.size(); i++) inv.setItem(i, saved.get(i));
                 System.out.println("[AUTOTEST] v372 gunGate bare=" + bare + " bareNaturalRule=" + bareRule + " armed=" + armed + " spawnerUnaffected=" + spawnerOk);
             });
-            case 784 -> {
-                mc.options.hideGui = true;
-                liveDone = true;
+            case 784 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                com.tycooncraft.devtest.V183Test.dualCheck(sp);
+            });
+            case 786 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.38 조작: 좌클릭 발사·연사/점사/단발·우클릭 조준·Z 파츠
+                sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                sp.getAbilities().flying = false;
+                sp.onUpdateAbilities();
+                ItemStack r = new ItemStack(ModItems.RIFLE.get());
+                GunItem.setAmmo(r, 30);
+                sp.getInventory().setItem(sp.getInventory().selected, r);
+                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+                sp.getInventory().add(new ItemStack(ModItems.HEAVY_AMMO.get(), 64));
+                sp.getInventory().add(new ItemStack(com.tycooncraft.gun.GunParts.item(com.tycooncraft.gun.GunPart.SCOPE)));
+                sp.getInventory().add(new ItemStack(com.tycooncraft.gun.GunParts.item(com.tycooncraft.gun.GunPart.VERTICAL_GRIP)));
+                sp.getInventory().add(new ItemStack(ModItems.SILENCER.get()));
+                var sl = sp.serverLevel();
+                var base = sl.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, sp.blockPosition().offset(-30, 0, -30));
+                sp.teleportTo(sl, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0f, 0f);
+                sp.setHealth(sp.getMaxHealth());
+            });
+            case 790 -> {
+                o.setCameraType(CameraType.FIRST_PERSON);
+                mc.options.hideGui = false;
+                ctlAmmo0 = GunItem.ammo(mc.player.getMainHandItem());
+                key(o.keyAttack, true);
+            }
+            case 810 -> key(o.keyAttack, false);
+            case 816 -> {
+                int a = GunItem.ammo(mc.player.getMainHandItem());
+                System.out.println("[AUTOTEST] v380 auto heldTicks=20 shots=" + (ctlAmmo0 - a) + " mode=" + GunItem.fireMode(mc.player.getMainHandItem()));
+                ctlAmmo0 = a;
+                KeyMapping.click(com.tycooncraft.client.gun.GunInput.FIRE_MODE.getKey());
+            }
+            case 822 -> {
+                System.out.println("[AUTOTEST] v380 modeAfterB=" + GunItem.fireMode(mc.player.getMainHandItem()));
+                key(o.keyAttack, true);
+            }
+            case 824 -> key(o.keyAttack, false);
+            case 840 -> {
+                int a = GunItem.ammo(mc.player.getMainHandItem());
+                System.out.println("[AUTOTEST] v380 burst shots=" + (ctlAmmo0 - a));
+                ctlAmmo0 = a;
+                KeyMapping.click(com.tycooncraft.client.gun.GunInput.FIRE_MODE.getKey());
+            }
+            case 846 -> {
+                key(o.keyAttack, true);
+                System.out.println("[AUTOTEST] v380 state screen=" + mc.screen + " grabbed=" + mc.mouseHandler.isMouseGrabbed() + " alive=" + mc.player.isAlive()
+                        + " cd=" + mc.player.getCooldowns().isOnCooldown(mc.player.getMainHandItem().getItem()) + " held=" + mc.player.getMainHandItem().getItem()
+                        + " veh=" + mc.player.getVehicle() + " active=" + com.tycooncraft.client.gun.GunInput.active(mc.player) + " reloading=" + (com.tycooncraft.client.gun.GunViewModel.reloadingNow() != null));
+            }
+            case 858 -> key(o.keyAttack, false);
+            case 864 -> {
+                int a = GunItem.ammo(mc.player.getMainHandItem());
+                System.out.println("[AUTOTEST] v380 semi heldTicks=12 shots=" + (ctlAmmo0 - a) + " mode=" + GunItem.fireMode(mc.player.getMainHandItem()));
+                ctlAmmo0 = a;
+                key(o.keyUse, true);
+            }
+            case 874 -> {
+                AutoTestClient.shotPub(mc, "ctl_ads_rifle");
+                System.out.println(String.format("[AUTOTEST] v380 aim aiming=%s adsT=%.2f scoping=%s fov=%.2f", com.tycooncraft.client.gun.GunInput.aiming,
+                        com.tycooncraft.client.gun.GunInput.adsT, com.tycooncraft.client.GunClient.isScoping(), mc.options.fov().get() * 1.0));
+            }
+            case 876 -> key(o.keyUse, false);
+            case 878 -> KeyMapping.click(com.tycooncraft.client.gun.GunInput.ATTACH.getKey());
+            case 884 -> {
+                AutoTestClient.shotPub(mc, "ctl_attach_screen");
+                System.out.println("[AUTOTEST] v380 attachScreen=" + (mc.screen instanceof com.tycooncraft.client.gun.GunAttachScreen));
+                var inv = mc.player.getInventory();
+                for (int i = 0; i < inv.getContainerSize(); i++) {
+                    var it = inv.getItem(i);
+                    if (it.getItem() instanceof com.tycooncraft.gun.GunPartItem || it.is(ModItems.SILENCER.get()))
+                        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.tycooncraft.gun.GunActionPayload(
+                                it.is(ModItems.SILENCER.get()) ? com.tycooncraft.gun.GunActionPayload.ATTACH_SILENCER : com.tycooncraft.gun.GunActionPayload.ATTACH_PART, i));
+                }
+            }
+            case 890 -> AutoTestClient.shotPub(mc, "ctl_attach_screen2");
+            case 892 -> {
+                var g = mc.player.getMainHandItem();
+                System.out.println("[AUTOTEST] v380 attached parts=" + com.tycooncraft.gun.GunParts.installed(g) + " silencer=" + GunItem.silencerTier(g)
+                        + " attaches=" + com.tycooncraft.gun.GunActionPayload.attaches);
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.tycooncraft.gun.GunActionPayload(com.tycooncraft.gun.GunActionPayload.DETACH_PART,
+                        com.tycooncraft.gun.GunPart.Slot.UNDER.ordinal()));
+            }
+            case 896 -> {
+                System.out.println("[AUTOTEST] v380 afterDetach parts=" + com.tycooncraft.gun.GunParts.installed(mc.player.getMainHandItem()) + " detaches=" + com.tycooncraft.gun.GunActionPayload.detaches);
+                mc.setScreen(null);
+                KeyMapping.click(com.tycooncraft.client.gun.GunInput.FIRE_MODE.getKey());   // 단발 → 연사
+            }
+            case 900 -> {
+                ctlAmmo0 = GunItem.ammo(mc.player.getMainHandItem());
+                key(o.keyUse, true);
+            }
+            case 906 -> key(o.keyAttack, true);
+            case 914 -> AutoTestClient.shotPub(mc, "ctl_scope_auto");
+            case 918 -> {
+                key(o.keyAttack, false);
+                System.out.println("[AUTOTEST] v380 scopeAuto scoping=" + com.tycooncraft.client.GunClient.isScoping() + " mode=" + GunItem.fireMode(mc.player.getMainHandItem()));
+            }
+            case 922 -> {
+                key(o.keyUse, false);
+                System.out.println("[AUTOTEST] v380 scopeAuto shots=" + (ctlAmmo0 - GunItem.ammo(mc.player.getMainHandItem())) + " qeBound=" + qeBound(mc));
+            }
+            case 924 -> {
+                if (System.getenv("TC_ADSCAL") == null) {
+                    mc.options.hideGui = true;
+                    liveDone = true;
+                } else mc.options.hideGui = false;
             }
 
             default -> {}
@@ -694,6 +805,67 @@ public final class GunAnimTestClient {
     static net.minecraft.world.entity.Entity demoRider;
     static net.minecraft.core.BlockPos lavaC, leafBase;
     static float lavaYaw0;
+    static int ctlAmmo0;
+
+    /** 조준 자세 보정: 총마다 후보 오프셋을 걸고 찍음 (TC_ADSCAL) */
+    static final String[] CAL_GUNS = {"rifle", "pistol", "smg", "shotgun", "judge", "rpg", "sniper_noscope"};
+    static float[][] calVariants() {
+        String v = System.getenv("TC_ADSVAR");
+        java.util.List<float[]> out = new java.util.ArrayList<>();
+        if (v != null) for (String part : v.split(";")) {
+            String[] n = part.split(",");
+            float[] f = new float[5];
+            for (int i = 0; i < 5; i++) f[i] = Float.parseFloat(n[i]);
+            out.add(f);
+        }
+        return out.toArray(new float[0][]);
+    }
+
+    static void adsCal(Minecraft mc, int t) {
+        float[][] vs = calVariants();
+        int per = 8 + vs.length * 3;
+        int gi = t / per, k = t % per;
+        String[] guns = System.getenv("TC_ADSGUNS") != null ? System.getenv("TC_ADSGUNS").split(",") : CAL_GUNS;
+        if (gi >= guns.length) {
+            com.tycooncraft.client.gun.GunViewModel.DEBUG_ADS = null;
+            KeyMapping.set(mc.options.keyUse.getKey(), false);
+            liveDone = true;
+            return;
+        }
+        String gun = guns[gi];
+        if (k == 0) {
+            KeyMapping.set(mc.options.keyUse.getKey(), false);
+            AutoTestClient.serverKeepPub(mc, sp -> {
+                var item = switch (gun) {
+                    case "pistol" -> ModItems.PISTOL.get();
+                    case "smg" -> ModItems.SMG.get();
+                    case "shotgun" -> ModItems.SHOTGUN.get();
+                    case "judge" -> ModItems.JUDGE.get();
+                    case "rpg" -> ModItems.RPG.get();
+                    case "sniper_noscope" -> ModItems.RT20.get();
+                    default -> ModItems.RIFLE.get();
+                };
+                ItemStack st = new ItemStack(item);
+                GunItem.setAmmo(st, 5);
+                sp.getInventory().setItem(sp.getInventory().selected, st);
+                sp.setXRot(0);
+            });
+        }
+        if (k == 4) KeyMapping.set(mc.options.keyUse.getKey(), true);
+        if (k >= 8) {
+            int vi = (k - 8) / 3, sub = (k - 8) % 3;
+            if (sub == 0) com.tycooncraft.client.gun.GunViewModel.DEBUG_ADS = vs[vi];
+            if (sub == 2) AutoTestClient.shotPub(mc, "adscal_" + gun + "_" + vi);
+        }
+    }
+
+    /** 이 모드의 키 중 Q·E 에 묶인 게 있는지 */
+    static String qeBound(Minecraft mc) {
+        StringBuilder b = new StringBuilder();
+        for (var k : mc.options.keyMappings)
+            if (k.getName().contains("tycooncraft") && (k.getKey().getValue() == org.lwjgl.glfw.GLFW.GLFW_KEY_Q || k.getKey().getValue() == org.lwjgl.glfw.GLFW.GLFW_KEY_E)) b.append(k.getName()).append(' ');
+        return b.length() == 0 ? "none" : b.toString();
+    }
     static int leafCount, broken0;
     static net.minecraft.world.entity.Entity golem, mech;
 

@@ -118,6 +118,25 @@ public final class GunViewModel {
 
     @Nullable static Reload reload;
 
+    /** 조준 자세 오프셋 {x, y, z, pitch, yaw} — 총마다 가늠자 높이가 달라 따로 맞춤 */
+    public static float[] DEBUG_ADS = null;
+
+    static float[] adsOffset(GunKind k) {
+        if (DEBUG_ADS != null) return DEBUG_ADS;
+        return switch (k) {
+            case PISTOL -> new float[]{-0.30f, 0.01f, -0.05f, 0f, 3f};
+            case JUDGE -> new float[]{-0.30f, 0.06f, -0.05f, 0f, 3f};
+            case SHOTGUN -> new float[]{-0.37f, 0.20f, -0.22f, 0f, 4f};
+            case RPG -> new float[]{-0.37f, 0.07f, -0.22f, 0f, 4f};
+            default -> new float[]{-0.37f, 0.05f, -0.22f, 0f, 4f};   // 소총·기관단총·저격총류
+        };
+    }
+
+    /** 재장전 동작 중이면 그 정보 (없으면 null) */
+    public static Object reloadingNow() {
+        return reload;
+    }
+
     /** 자동 테스트: 재장전 진행도 / 쏜 뒤 시각을 고정해 프레임 확인 */
     public static float DEBUG_RELOAD_U = -1f;
     public static float DEBUG_SHOT_AGO = -1f;
@@ -259,7 +278,7 @@ public final class GunViewModel {
         lastGround = ground;
         lastVy = (float) vel.y;
         boolean reloading = reload != null;
-        boolean sprinting = p.isSprinting() && !reloading && now - Math.max(R.shotT, L.shotT) > 0.35 && !p.isUsingItem();
+        boolean sprinting = p.isSprinting() && !reloading && now - Math.max(R.shotT, L.shotT) > 0.35 && !GunInput.aiming;
         int n = Math.max(1, (int) Math.ceil(dt / 0.006f));
         float h = dt / n;
         float sw = 13f / (1f + heavy * 0.7f);
@@ -456,10 +475,21 @@ public final class GunViewModel {
             yaw += 36f * spr;
             roll += 16f * spr;
         }
+        // v0.38 우클릭 조준(ADS): 총을 화면 가운데로 끌어와 가늠쇠를 눈높이에 맞춤
+        float adsRaw = Mth.lerp(pt, GunInput.adsO, GunInput.adsT);
+        float ads = adsRaw * adsRaw * (3f - 2f * adsRaw);
+        if (ads > 0.001f && !leftGun && k != GunKind.DUAL) {
+            float[] o = adsOffset(k);
+            tx += o[0] * ads;
+            ty += o[1] * ads;
+            tz += o[2] * ads;
+            pitch += o[3] * ads;
+            yaw += o[4] * ads;
+        }
         // 걷기
         float bob = Mth.lerp(pt, p.oBob, p.bob);
         float phase = -(p.walkDist + (p.walkDist - p.walkDistO) * pt) * Mth.PI;
-        float amp = (1f - 0.55f * aim) * (1f + 0.8f * sp) / (1f + k.heavy * 0.3f);
+        float amp = (1f - 0.55f * aim) * (1f - 0.75f * ads) * (1f + 0.8f * sp) / (1f + k.heavy * 0.3f);
         tx += Mth.sin(phase) * bob * 0.11f * amp;
         ty -= Math.abs(Mth.cos(phase)) * bob * 0.085f * amp;
         roll += Mth.sin(phase) * bob * 9f * amp;
@@ -476,7 +506,7 @@ public final class GunViewModel {
         tz += 0.025f * cr;
         roll += 2f * cr * sg;
         // 숨쉬기
-        float br = (1f - 0.5f * aim) * (1f - sp);
+        float br = (1f - 0.5f * aim) * (1f - 0.6f * ads) * (1f - sp);
         float tt = (float) now;
         ty += Mth.sin(tt * 1.6f) * 0.0045f * br;
         pitch += Mth.sin(tt * 1.6f + 0.6f) * 0.45f * br;

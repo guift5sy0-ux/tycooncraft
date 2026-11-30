@@ -1,0 +1,207 @@
+package com.tycooncraft.client.gun;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.tycooncraft.TycoonCraft;
+import com.tycooncraft.gun.GunActionPayload;
+import com.tycooncraft.gun.GunItem;
+import com.tycooncraft.registry.ModItems;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.client.settings.IKeyConflictContext;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayDeque;
+
+/**
+ * v0.38 총 조작 (TaCZ 식).
+ * 좌클릭 발사 — 단발은 한 번에 한 발, 연사는 누르는 동안, 점사는 3발 / 우클릭(누르는 동안) 조준 — 스코프 총은 스코프 화면.
+ * 조준 중에도 연사 가능 / R 재장전 / B 사격 모드 / Z 파츠 화면. Q·E 는 쓰지 않음.
+ */
+@EventBusSubscriber(modid = TycoonCraft.MODID, value = Dist.CLIENT)
+public final class GunInput {
+    public static final String CATEGORY = "key.categories.tycooncraft.gun";
+
+    /** 총을 오른손에 들고 있을 때만 켜지는 키 (차량 하강 Z 와 겹쳐도 충돌 아님) */
+    public static final IKeyConflictContext HOLDING_GUN = new IKeyConflictContext() {
+        @Override
+        public boolean isActive() {
+            LocalPlayer p = Minecraft.getInstance().player;
+            return Minecraft.getInstance().screen == null && p != null && p.getMainHandItem().getItem() instanceof GunItem && !controlling(p);
+        }
+
+        @Override
+        public boolean conflicts(IKeyConflictContext other) {
+            return other == this;
+        }
+    };
+
+    public static final KeyMapping RELOAD = new KeyMapping("key.tycooncraft.gun_reload", HOLDING_GUN, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
+    public static final KeyMapping FIRE_MODE = new KeyMapping("key.tycooncraft.gun_mode", HOLDING_GUN, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
+    public static final KeyMapping ATTACH = new KeyMapping("key.tycooncraft.gun_attach", HOLDING_GUN, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
+
+    /** 지금 우클릭 조준 중 */
+    public static boolean aiming;
+    /** 조준 정도 0~1 (부드럽게) */
+    public static float adsT, adsO;
+    public static int shotsFired;
+
+    private static boolean wasDown;
+    private static long tick, nextShot, queuedUntil = -1;
+    private static int burstLeft;
+    private static boolean meleeThisClick;
+    /** 서버가 아직 탄 수를 갱신해 주지 않은 발사 (빈 탄창으로 헛쏘지 않게 미리 셈) */
+    private static final ArrayDeque<Long> pending = new ArrayDeque<>();
+    private static int lastSeenAmmo = -1;
+    private static ItemStack lastStack = ItemStack.EMPTY;
+
+    /** 탈것(차·메카 등)을 직접 조종 중이면 총 조작을 하지 않음 (그쪽 무기가 좌클릭을 씀) */
+    static boolean controlling(LocalPlayer p) {
+        Entity v = p.getVehicle();
+        return v != null && v.getControllingPassenger() == p;
+    }
+
+    static GunItem gun(LocalPlayer p) {
+        return p.getMainHandItem().getItem() instanceof GunItem g ? g : null;
+    }
+
+    public static boolean active(LocalPlayer p) {
+        return p != null && gun(p) != null && !controlling(p) && !p.isSpectator();
+    }
+
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        adsO = adsT;
+        if (p == null || mc.level == null) {
+            aiming = false;
+            return;
+        }
+        tick++;
+        boolean on = active(p);
+        GunItem g = on ? gun(p) : null;
+        ItemStack stack = p.getMainHandItem();
+        boolean free = mc.screen == null && mc.mouseHandler.isMouseGrabbed();
+        aiming = on && free && mc.options.keyUse.isDown() && !(g.isDual() && !p.getOffhandItem().isEmpty());
+        if (aiming) p.setSprinting(false);
+        adsT += ((aiming ? 1f : 0f) - adsT) * 0.38f;
+
+        while (RELOAD.consumeClick()) if (on) {
+            g.startReload(p.level(), p, stack);
+            PacketDistributor.sendToServer(new GunActionPayload(GunActionPayload.RELOAD, 0));
+        }
+        while (FIRE_MODE.consumeClick()) if (on) PacketDistributor.sendToServer(new GunActionPayload(GunActionPayload.MODE, 0));
+        while (ATTACH.consumeClick()) if (on && p.getVehicle() == null) mc.setScreen(new GunAttachScreen());
+
+        // ── 발사 ──
+        if (!ItemStack.isSameItem(stack, lastStack)) {
+            pending.clear();
+            lastSeenAmmo = -1;
+            burstLeft = 0;
+            queuedUntil = -1;
+        }
+        lastStack = stack;
+        if (!on) {
+            wasDown = false;
+            burstLeft = 0;
+            return;
+        }
+        int ammo = GunItem.ammo(stack);
+        if (lastSeenAmmo >= 0 && ammo < lastSeenAmmo) for (int i = 0; i < lastSeenAmmo - ammo && !pending.isEmpty(); i++) pending.pollFirst();
+        if (ammo > lastSeenAmmo && lastSeenAmmo >= 0) pending.clear();   // 재장전됨
+        lastSeenAmmo = ammo;
+        while (!pending.isEmpty() && tick - pending.peekFirst() > 12) pending.pollFirst();
+        int predicted = p.getAbilities().instabuild ? ammo : ammo - pending.size();
+
+        boolean down = free && mc.options.keyAttack.isDown() && !meleeThisClick;
+        if (!mc.options.keyAttack.isDown()) meleeThisClick = false;
+        boolean edge = down && !wasDown;
+        wasDown = down;
+        int mode = g.mode(stack);
+        if (edge) {
+            if (mode == GunItem.BURST) {
+                if (burstLeft == 0) burstLeft = GunItem.BURST_COUNT;
+            } else queuedUntil = tick + 3;   // 살짝 일찍 눌러도 다음 발이 나감
+        }
+        boolean want = switch (mode) {
+            case GunItem.AUTO -> down || tick <= queuedUntil;
+            case GunItem.BURST -> burstLeft > 0;
+            default -> tick <= queuedUntil;
+        };
+        boolean ready = tick >= nextShot && !p.getCooldowns().isOnCooldown(g) && GunViewModel.reloadingNow() == null;
+        if (!want || !ready) return;
+        queuedUntil = -1;
+        if (predicted <= 0) {
+            PacketDistributor.sendToServer(new GunActionPayload(GunActionPayload.FIRE, aiming ? 1 : 0));   // 서버가 딸깍 소리
+            nextShot = tick + 8;
+            burstLeft = 0;
+            return;
+        }
+        g.clientShoot(p, stack);
+        shotsFired++;
+        if (!p.getAbilities().instabuild) pending.addLast(tick);
+        PacketDistributor.sendToServer(new GunActionPayload(GunActionPayload.FIRE, aiming ? 1 : 0));
+        nextShot = tick + g.fireDelay(stack);
+        if (mode == GunItem.BURST && --burstLeft == 0) nextShot += 4;
+    }
+
+    /** 총을 들고 있으면: 좌클릭은 발사(블록 부수기·근접 공격 대신), 우클릭은 조준 (문·상자·탈것 같은 건 그대로 사용) */
+    @SubscribeEvent
+    public static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        if (!active(p)) return;
+        HitResult hr = mc.hitResult;
+        if (event.isAttack()) {
+            // 이계의 심판자: 바로 앞 적은 총검으로 근접 공격
+            if (p.getMainHandItem().is(ModItems.JUDGE.get()) && hr instanceof EntityHitResult eh && eh.getEntity().distanceTo(p) < 3.2) {
+                meleeThisClick = true;
+                return;
+            }
+            event.setCanceled(true);
+            event.setSwingHand(false);
+        } else if (event.isUseItem()) {
+            if (hr instanceof EntityHitResult) return;   // 탈것 타기·주민 거래 등
+            if (hr instanceof BlockHitResult bh && hr.getType() == HitResult.Type.BLOCK && interactable(mc, bh)) return;
+            event.setCanceled(true);
+            event.setSwingHand(false);
+        }
+    }
+
+    private static boolean interactable(Minecraft mc, BlockHitResult bh) {
+        var level = mc.level;
+        BlockState st = level.getBlockState(bh.getBlockPos());
+        var b = st.getBlock();
+        return level.getBlockEntity(bh.getBlockPos()) != null || st.getMenuProvider(level, bh.getBlockPos()) != null
+                || b instanceof DoorBlock || b instanceof TrapDoorBlock || b instanceof FenceGateBlock || b instanceof ButtonBlock || b instanceof LeverBlock;
+    }
+
+    /** 조준 중엔 천천히 걸음 */
+    @SubscribeEvent
+    public static void onMove(MovementInputUpdateEvent event) {
+        if (!aiming) return;
+        event.getInput().forwardImpulse *= 0.55f;
+        event.getInput().leftImpulse *= 0.55f;
+    }
+
+    private GunInput() {}
+}

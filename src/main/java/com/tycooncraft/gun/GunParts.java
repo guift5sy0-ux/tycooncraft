@@ -50,6 +50,19 @@ public final class GunParts {
         return old;
     }
 
+    /** 해당 부위의 파츠를 뗌 (없으면 null) */
+    public static GunPart remove(ItemStack gun, GunPart.Slot slot) {
+        CompoundTag t = gun.get(ModComponents.GUN_PARTS.get());
+        if (t == null || !t.contains(slot.name())) return null;
+        t = t.copy();
+        GunPart p = GunPart.byId(t.getString(slot.name()));
+        t.remove(slot.name());
+        t.putString("Order", t.getString("Order").replace(slot.name() + ",", ""));
+        if (installedCount(t) == 0) gun.remove(ModComponents.GUN_PARTS.get());
+        else gun.set(ModComponents.GUN_PARTS.get(), t);
+        return p;
+    }
+
     /** 마지막으로 단 파츠 하나를 뗌 */
     public static GunPart removeLast(ItemStack gun) {
         CompoundTag t = gun.get(ModComponents.GUN_PARTS.get());

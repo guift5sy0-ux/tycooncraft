@@ -77,7 +77,8 @@ public final class AutoTestClient {
             case 0 -> { if (held.getItem() instanceof com.tycooncraft.gun.GunItem) next(1); }
             case 1 -> {
                 if (phaseT == 15) shot(mc, "13_silenced_pistol");
-                if (phaseT == 20) KeyMapping.click(o.keyUse.getKey());
+                if (phaseT == 20) key(o.keyAttack, true);   // v0.38: 좌클릭 발사
+                if (phaseT == 21) key(o.keyAttack, false);
                 if (phaseT == 22) shot(mc, "14_silenced_fire");
                 if (held.getItem() instanceof com.tycooncraft.vehicle.DroneItem) next(2);
             }
@@ -327,24 +328,25 @@ public final class AutoTestClient {
                 mc.player.setXRot(5);
             }
             case 580 -> shot(mc, "26_dual_pistols");
-            case 585 -> key(o.keyUse, true);
+            case 585 -> key(o.keyAttack, true);
             case 590 -> shot(mc, "26b_dual_fire_a");
             case 591 -> shot(mc, "26c_dual_fire_b");
-            case 600 -> key(o.keyUse, false);
+            case 600 -> key(o.keyAttack, false);
             case 610 -> mc.player.getInventory().selected = 1;
             case 622 -> key(o.keyUse, true);
             case 644 -> shot(mc, "27_vss_scope");
             case 646 -> key(o.keyUse, false);
-            case 655 -> KeyMapping.click(o.keySwapOffhand.getKey());
-            case 665 -> key(o.keyUse, true);
+            case 655 -> KeyMapping.click(com.tycooncraft.client.gun.GunInput.FIRE_MODE.getKey());   // v0.38: B 사격 모드
+            case 665 -> key(o.keyAttack, true);
             case 672 -> {
                 shot(mc, "27b_vss_auto");
                 System.out.println("[AUTOTEST] vss mode=" + com.tycooncraft.gun.GunItem.fireMode(mc.player.getMainHandItem()));
             }
-            case 680 -> key(o.keyUse, false);
+            case 680 -> key(o.keyAttack, false);
             case 690 -> mc.player.getInventory().selected = 3;
             case 705 -> shot(mc, "28_rpg");
-            case 708 -> KeyMapping.click(o.keyUse.getKey());
+            case 708 -> key(o.keyAttack, true);
+            case 710 -> key(o.keyAttack, false);
             case 713 -> shot(mc, "29_rpg_fire");
             // ── v0.12: 자동 굴착기, 연막탄, 섬광탄 (통합 서버에서 직접 순간이동·지급) ──
             case 775 -> shot(mc, "30_miner");
@@ -390,9 +392,11 @@ public final class AutoTestClient {
                 mc.player.setXRot(4);
                 shot(mc, "33_judge");
             }
-            case 992 -> KeyMapping.click(o.keyUse.getKey());
+            case 992 -> key(o.keyAttack, true);
+            case 993 -> key(o.keyAttack, false);
             case 994 -> shot(mc, "33b_judge_fire");
-            case 1002 -> KeyMapping.click(o.keyUse.getKey());
+            case 1002 -> key(o.keyAttack, true);
+            case 1003 -> key(o.keyAttack, false);
             case 1004 -> shot(mc, "33c_judgment");
             case 1012 -> serverDo(mc, sp -> System.out.println("[AUTOTEST] judge husk hp=" + (judgeTarget == null ? -1 : judgeTarget.getHealth())
                     + " judgments=" + com.tycooncraft.gun.JudgeItem.judgments));
@@ -429,9 +433,9 @@ public final class AutoTestClient {
             case 1247 -> o.setCameraType(CameraType.THIRD_PERSON_FRONT);
             case 1257 -> shot(mc, "39b_tp_vss");
             case 1259 -> o.setCameraType(CameraType.FIRST_PERSON);
-            case 1264 -> key(o.keyUse, true);
+            case 1264 -> key(o.keyAttack, true);
             case 1268 -> shot(mc, "39c_fp_vss_fire");
-            case 1274 -> key(o.keyUse, false);
+            case 1274 -> key(o.keyAttack, false);
             case 1282 -> serverDo(mc, sp -> view(sp, AutoTest.wither, 12, 3, g));
             case 1315 -> shot(mc, "40_wither");
             case 1318 -> serverDo(mc, sp -> view(sp, AutoTest.dragon, 30, 6, g));

@@ -17,8 +17,15 @@ public final class ClientGameEvents {
     @SubscribeEvent
     public static void onFov(ComputeFovModifierEvent event) {
         Player player = event.getPlayer();
-        if (player.isUsingItem() && player.getUseItem().getItem() instanceof GunItem gun && gun.isScoped(player.getUseItem())) {
-            event.setNewFovModifier(player.getUseItem().is(com.tycooncraft.registry.ModItems.VSS.get()) ? 0.28f : 0.2f);
+        // v0.38 우클릭 조준: 스코프 총은 확대, 나머지는 살짝 당겨 보기 (도트사이트는 조금 더)
+        if (player == net.minecraft.client.Minecraft.getInstance().player && com.tycooncraft.client.gun.GunInput.aiming
+                && player.getMainHandItem().getItem() instanceof GunItem gun) {
+            var st = player.getMainHandItem();
+            float t = com.tycooncraft.client.gun.GunInput.adsT;
+            float target = gun.isScoped(st) ? (st.is(com.tycooncraft.registry.ModItems.VSS.get()) ? 0.28f : 0.2f)
+                    : com.tycooncraft.gun.GunParts.has(st, com.tycooncraft.gun.GunPart.RED_DOT) ? 0.72f : 0.82f;
+            if (gun.isScoped(st) && t < 0.6f) target = 0.85f;
+            event.setNewFovModifier(event.getFovModifier() * (1f - t) + target * t);
         }
     }
 

@@ -10,17 +10,16 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** 오른손에 진압용 방패: Q(버리기 키)를 누르면 버리지 않고 돌진 */
+/** 오른손에 진압용 방패: 좌클릭하면 돌진 (v0.38: Q 키는 쓰지 않음) */
 @EventBusSubscriber(modid = TycoonCraft.MODID, value = Dist.CLIENT)
 public final class ShieldBashClient {
     @SubscribeEvent
-    public static void onTick(ClientTickEvent.Pre event) {
+    public static void onClick(net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null || !(mc.player.getMainHandItem().getItem() instanceof PoliceShieldItem)) return;
-        boolean pressed = false;
-        while (mc.options.keyDrop.consumeClick()) pressed = true;
-        if (pressed && !mc.player.getCooldowns().isOnCooldown(mc.player.getMainHandItem().getItem()))
-            PacketDistributor.sendToServer(new ShieldBashPayload());
+        if (!event.isAttack() || mc.player == null || !(mc.player.getMainHandItem().getItem() instanceof PoliceShieldItem)) return;
+        event.setCanceled(true);
+        event.setSwingHand(false);
+        if (!mc.player.getCooldowns().isOnCooldown(mc.player.getMainHandItem().getItem())) PacketDistributor.sendToServer(new ShieldBashPayload());
     }
 
     private ShieldBashClient() {}

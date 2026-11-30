@@ -8,7 +8,23 @@ import org.lwjgl.glfw.GLFW;
 public final class VehicleKeyBinds {
     public static final String CATEGORY = "key.categories.tycooncraft";
     /** 헬기·드론 하강 (Ctrl 도 됨) */
-    public static final KeyMapping DESCEND = new KeyMapping("key.tycooncraft.descend", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
+    public static final KeyMapping DESCEND = new KeyMapping("key.tycooncraft.descend", IN_VEHICLE(), InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
+
+    /** 탈것에 타고 있을 때만 (총 파츠 Z 와 같은 키여도 충돌 아님) */
+    private static net.neoforged.neoforge.client.settings.IKeyConflictContext IN_VEHICLE() {
+        return new net.neoforged.neoforge.client.settings.IKeyConflictContext() {
+            @Override
+            public boolean isActive() {
+                var p = net.minecraft.client.Minecraft.getInstance().player;
+                return net.minecraft.client.Minecraft.getInstance().screen == null && p != null && p.getVehicle() != null;
+            }
+
+            @Override
+            public boolean conflicts(net.neoforged.neoforge.client.settings.IKeyConflictContext other) {
+                return other == this;
+            }
+        };
+    }
 
     private VehicleKeyBinds() {}
 }

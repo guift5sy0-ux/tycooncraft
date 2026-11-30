@@ -85,7 +85,7 @@ public class GunItem extends Item {
     }
 
     public int fireDelay(ItemStack stack) {
-        if (stack.is(ModItems.VSS.get()) && fireMode(stack) == 1) return 3;
+        if (stack.is(ModItems.VSS.get()) && fireMode(stack) == AUTO) return 3;
         return Math.max(1, Math.round(stats.fireDelay() * (1 - 0.15f * GunEnchants.level(stack, GunEnchants.RAPID_FIRE)) * com.tycooncraft.blackmarket.IllegalMods.delayMult(stack)));
     }
 
@@ -126,58 +126,87 @@ public class GunItem extends Item {
 
     // ── 사용 ──
 
+    /**
+     * v0.38 조작: 좌클릭 발사(연사 모드면 누르는 동안 연사), 우클릭 조준, R 재장전, B 사격 모드, Z 파츠.
+     * 우클릭은 클라이언트에서 조준으로 쓰이므로 여기서는 아무것도 하지 않음.
+     */
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (hand == InteractionHand.OFF_HAND) return InteractionResultHolder.fail(stack);   // 왼손 사격 금지
-        if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
-        if (isDual() && !player.getOffhandItem().isEmpty()) {   // 쌍권총은 왼손이 비어 있어야
-            if (!level.isClientSide) {} /* v0.18.9: 전투 안내 문구 제거 */
-            return InteractionResultHolder.fail(stack);
-        }
+        return InteractionResultHolder.pass(player.getItemInHand(hand));
+    }
 
-        if (player.isShiftKeyDown()) {
-            reload(level, player, stack);
-            return InteractionResultHolder.consume(stack);
+    /** 서버: 쏜 사람이 보낸 발사 1회. 연사 속도는 서버가 다시 확인 */
+    public static final java.util.Map<java.util.UUID, Long> LAST_SHOT = new java.util.HashMap<>();
+    public static int serverShots, rejectedShots;
+
+    public void serverTrigger(net.minecraft.server.level.ServerPlayer player, boolean aiming) {
+        ItemStack stack = player.getMainHandItem();
+        if (stack.getItem() != this || player.isSpectator()) return;
+        if (player.getCooldowns().isOnCooldown(this)) return;
+        if (isDual() && !player.getOffhandItem().isEmpty()) return;
+        long now = player.level().getGameTime();
+        Long last = LAST_SHOT.get(player.getUUID());
+        if (last != null && now - last < Math.max(1, fireDelay(stack) - 1)) {
+            rejectedShots++;
+            return;
         }
         if (ammo(stack) <= 0) {
-            if (!level.isClientSide) {
-                level.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.DRY_FIRE.get(), SoundSource.PLAYERS, 0.8f, 1.0f);
-                player.getCooldowns().addCooldown(this, 6);
-                {} /* v0.18.9: 전투 안내 문구 제거 */
-            }
-            return InteractionResultHolder.fail(stack);
+            player.level().playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.DRY_FIRE.get(), SoundSource.PLAYERS, 0.8f, 1.0f);
+            return;
         }
-        if (isAuto(stack) || isScoped(stack)) {
-            player.startUsingItem(hand);
-            if (isAuto(stack)) shoot(level, player, stack); // 첫 발은 바로
-            return InteractionResultHolder.consume(stack);
-        }
-        shoot(level, player, stack);
-        player.getCooldowns().addCooldown(this, fireDelay(stack));
-        return InteractionResultHolder.consume(stack);
-    }
-
-    @Override
-    public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
-        if (!isAuto(stack) || !(entity instanceof Player player)) return;
-        int elapsed = USE_DURATION - remaining;
-        if (elapsed > 0 && elapsed % fireDelay(stack) == 0) {
-            if (ammo(stack) <= 0) {
-                player.stopUsingItem();
-                return;
-            }
-            shoot(level, player, stack);
+        LAST_SHOT.put(player.getUUID(), now);
+        serverShots++;
+        AIMING.set(aiming);
+        try {
+            shoot(player.level(), player, stack);
+        } finally {
+            AIMING.set(false);
         }
     }
 
-    @Override
-    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
-        if (!isScoped(stack) || !(entity instanceof Player player)) return;
-        if (USE_DURATION - timeLeft >= 6 && ammo(stack) > 0) {
-            shoot(level, player, stack);
-            player.getCooldowns().addCooldown(this, fireDelay(stack));
-        }
+    private static final ThreadLocal<Boolean> AIMING = ThreadLocal.withInitial(() -> false);
+
+    /** 클라이언트: 쏜 사람 화면의 반동·소리·총 동작 (서버에는 GunActionPayload 로 알림) */
+    public void clientShoot(Player player, ItemStack stack) {
+        shoot(player.level(), player, stack);
+    }
+
+    /** R: 재장전 (클라이언트는 동작만 미리 시작, 서버가 탄을 채움) */
+    public void startReload(Level level, Player player, ItemStack stack) {
+        if (player.getCooldowns().isOnCooldown(this)) return;
+        reload(level, player, stack);
+    }
+
+    // ── 사격 모드 (B) ──
+    public static final int SEMI = 0, AUTO = 1, BURST = 2;
+    public static final int BURST_COUNT = 3;
+
+    /** 이 총이 고를 수 있는 사격 모드 (첫 번째가 기본값) */
+    public int[] modes(ItemStack stack) {
+        if (stack.is(ModItems.VSS.get())) return new int[]{SEMI, AUTO};
+        if (stats.auto()) return new int[]{AUTO, BURST, SEMI};
+        return new int[]{SEMI};
+    }
+
+    public int mode(ItemStack stack) {
+        int[] ms = modes(stack);
+        Integer m = stack.get(ModComponents.FIRE_MODE.get());
+        if (m != null) for (int x : ms) if (x == m) return m;
+        return ms[0];
+    }
+
+    /** 다음 사격 모드로 (고를 수 있는 게 하나뿐이면 그대로) */
+    public int cycleMode(ItemStack stack) {
+        int[] ms = modes(stack);
+        int cur = mode(stack), i = 0;
+        for (int k = 0; k < ms.length; k++) if (ms[k] == cur) i = k;
+        int next = ms[(i + 1) % ms.length];
+        stack.set(ModComponents.FIRE_MODE.get(), next);
+        return next;
+    }
+
+    public static String modeKey(int m) {
+        return m == AUTO ? "message.tycooncraft.gun.mode_auto" : m == BURST ? "message.tycooncraft.gun.mode_burst" : "message.tycooncraft.gun.mode_semi";
     }
 
     @Override
@@ -269,21 +298,21 @@ public class GunItem extends Item {
         return null;
     }
 
-    /** VSS: F 로 바꾸는 사격 모드 (0 = 단발·조준, 1 = 연사·조준 없음) */
+    /** 사격 모드 (0 단발 / 1 연사 / 2 점사) — 총 종류에 맞게 보정된 값 */
     public static int fireMode(ItemStack stack) {
-        return stack.getOrDefault(ModComponents.FIRE_MODE.get(), 0);
+        return stack.getItem() instanceof GunItem g ? g.mode(stack) : SEMI;
     }
 
     public boolean isAuto(ItemStack stack) {
-        if (stack.is(ModItems.VSS.get())) return fireMode(stack) == 1;
-        return stats.auto();
+        return mode(stack) == AUTO;
     }
 
+    /** 우클릭 조준 때 스코프 화면으로 보는 총 */
     public boolean isScoped(ItemStack stack) {
-        return hasScope(stack) && fireMode(stack) == 0;
+        return hasScope(stack);
     }
 
-    /** 스코프가 달린 총 (F 로 조준 사격 ↔ 일반 사격 전환) */
+    /** 스코프가 달린 총 */
     public boolean hasScope(ItemStack stack) {
         return stack.is(ModItems.VSS.get()) || stats.scoped() || GunParts.has(stack, GunPart.SCOPE);
     }
@@ -299,7 +328,9 @@ public class GunItem extends Item {
 
     private void fireRay(ServerLevel level, Player player, ItemStack stack, boolean quiet) {
         RandomSource r = player.getRandom();
-        float spread = stats.spread() * precision(stack) * (player.isUsingItem() && isScoped(stack) ? 0.1f : 1f);
+        // 우클릭 조준: 스코프 총은 거의 정확히, 나머지도 크게 모임 (연사도 그대로 가능)
+        boolean aim = AIMING.get();
+        float spread = stats.spread() * precision(stack) * (aim ? (isScoped(stack) ? 0.1f : 0.4f) : 1f);
         Vec3 dir = player.getViewVector(1f)
                 .add(r.nextGaussian() * spread, r.nextGaussian() * spread, r.nextGaussian() * spread).normalize();
         int hunter = GunEnchants.level(stack, GunEnchants.HEADHUNTER);
@@ -337,7 +368,7 @@ public class GunItem extends Item {
 
     // ── 재장전 ──
 
-    private void reload(Level level, Player player, ItemStack stack) {
+    void reload(Level level, Player player, ItemStack stack) {
         int current = ammo(stack);
         int need = magazine(stack) - current;
         if (need <= 0) return;

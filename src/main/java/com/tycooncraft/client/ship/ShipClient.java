@@ -74,7 +74,8 @@ public final class ShipClient {
     public static void onMineTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer pl = mc.player;
-        if (pl == null || mc.level == null || mc.screen != null || !mc.options.keyAttack.isDown() || pl.getVehicle() instanceof ShipEntity) {
+        if (pl == null || mc.level == null || mc.screen != null || !mc.options.keyAttack.isDown() || pl.getVehicle() instanceof ShipEntity
+                || com.tycooncraft.client.gun.GunInput.active(pl)) {
             mineShip = -1;
             return;
         }

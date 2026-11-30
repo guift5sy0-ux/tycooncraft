@@ -24,6 +24,28 @@ public final class V183Test {
     static Zombie front, behind, back, bait;
     static Vec3 base;
 
+    public static void dualCheck(net.minecraft.server.level.ServerPlayer sp) {
+        var sl = sp.serverLevel();
+        // 쌍권총: 왼손에 무언가 있으면 못 씀
+        ItemStack dual = new ItemStack(ModItems.DUAL_PISTOLS.get());
+        GunItem.setAmmo(dual, 10);
+        sp.setItemInHand(InteractionHand.MAIN_HAND, dual);
+        sp.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
+        GunItem.LAST_SHOT.remove(sp.getUUID());
+        int s0 = GunItem.serverShots;
+        ((GunItem) dual.getItem()).serverTrigger(sp, false);   // v0.38: 좌클릭 발사 경로
+        int ammo1 = GunItem.ammo(sp.getMainHandItem());
+        String r1 = GunItem.serverShots == s0 ? "FAIL" : "FIRED";
+        sp.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        sp.getCooldowns().removeCooldown(dual.getItem());
+        GunItem.LAST_SHOT.remove(sp.getUUID());
+        int s1 = GunItem.serverShots;
+        ((GunItem) dual.getItem()).serverTrigger(sp, false);
+        int ammo2 = GunItem.ammo(sp.getMainHandItem());
+        String r2 = GunItem.serverShots > s1 ? "CONSUME" : "FAIL";
+        System.out.println("[AUTOTEST] v183 dual withOffhand=" + r1 + " ammo=" + ammo1 + " emptyOffhand=" + r2 + " ammo=" + ammo2);
+    }
+
     static Zombie zombie(net.minecraft.server.level.ServerLevel sl, Vec3 at, float yaw) {
         Zombie z = EntityType.ZOMBIE.create(sl);
         z.moveTo(at.x, at.y, at.z, yaw, 0);
@@ -64,18 +86,7 @@ public final class V183Test {
             z.startUsingItem(InteractionHand.OFF_HAND);
         }
 
-        // 쌍권총: 왼손에 무언가 있으면 못 씀
-        ItemStack dual = new ItemStack(ModItems.DUAL_PISTOLS.get());
-        GunItem.setAmmo(dual, 10);
-        sp.setItemInHand(InteractionHand.MAIN_HAND, dual);
-        sp.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
-        var r1 = dual.getItem().use(sl, sp, InteractionHand.MAIN_HAND).getResult();
-        int ammo1 = GunItem.ammo(sp.getMainHandItem());
-        sp.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-        sp.getCooldowns().removeCooldown(dual.getItem());
-        var r2 = dual.getItem().use(sl, sp, InteractionHand.MAIN_HAND).getResult();
-        int ammo2 = GunItem.ammo(sp.getMainHandItem());
-        System.out.println("[AUTOTEST] v183 dual withOffhand=" + r1 + " ammo=" + ammo1 + " emptyOffhand=" + r2 + " ammo=" + ammo2);
+        dualCheck(sp);
         sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         sp.stopUsingItem();
     }
