@@ -4,9 +4,9 @@
   "spawners": [
     {
       "type": "tycooncraft:gangster",
-      "weight": 18,
+      "weight": 3,
       "minCount": 1,
-      "maxCount": 3
+      "maxCount": 2
     },
     {
       "type": "tycooncraft:mercenary",
