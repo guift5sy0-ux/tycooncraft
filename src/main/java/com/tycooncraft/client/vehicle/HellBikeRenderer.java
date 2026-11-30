@@ -81,31 +81,45 @@ public class HellBikeRenderer extends EntityRenderer<HellBikeEntity> {
 
     @Override
     public void render(HellBikeEntity bike, float entityYaw, float pt, PoseStack ps, MultiBufferSource buffers, int light) {
-        Minecraft mc = Minecraft.getInstance();
-        float time = (bike.tickCount + pt);
+        float time = bike.tickCount + pt;
         boolean on = bike.engineRunning();
         float speed = Math.abs(Mth.lerp(pt, bike.forwardSpeedO, bike.forwardSpeed));
         int full = LightTexture.FULL_BRIGHT;
-        FireBuf fire = new FireBuf(buffers);
-        var atlas = mc.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
-        TextureAtlasSprite fire0 = atlas.apply(ResourceLocation.withDefaultNamespace("block/fire_0"));
-        TextureAtlasSprite fire1 = atlas.apply(ResourceLocation.withDefaultNamespace("block/fire_1"));
-        TextureAtlasSprite soul = atlas.apply(ResourceLocation.withDefaultNamespace("block/soul_fire_0"));
+        float pulse = 0.82f + 0.18f * Mth.sin(time * 0.21f);              // 심장박동처럼 맥동하는 지옥불
+        float sinceIgn = time - bike.ignitedAt;
+        float burst = 1f + 1.1f * (float) Math.exp(-Math.max(0f, sinceIgn) / 9f);
 
-        // ── 땅에 남는 불자국 (월드 축 그대로) ──
+        // ── 땅에 남는 자국: 빛나는 균열 → 식어서 검은 그을음 (월드 축) ──
         if (!bike.trail.isEmpty()) {
             Vec3 bp = bike.getPosition(pt);
             double now = bike.level().getGameTime() + pt;
+            double[] prev = null;
             int i = 0;
             for (double[] t : bike.trail) {
-                float age = (float) ((now - t[3]) / 26.0);
-                if (age >= 1f || age < 0f) continue;
-                float h = 0.62f * (1f - age) * (1f - age) * (0.75f + 0.25f * Mth.sin(time * 0.7f + i * 1.9f));
-                float w = 0.42f * (1f - age * 0.5f);
-                ps.pushPose();
-                ps.translate(t[0] - bp.x, t[1] - bp.y + 0.02, t[2] - bp.z);
-                flame(ps, fire, i % 2 == 0 ? fire0 : fire1, new Vector3f(), new Vector3f(0, 1, 0), w, h, 0.5f + i * 0.7f);
-                ps.popPose();
+                if (prev != null) {
+                    double gap = (t[0] - prev[0]) * (t[0] - prev[0]) + (t[2] - prev[2]) * (t[2] - prev[2]);
+                    float age = (float) ((now - t[3]) / TRAIL_LIFE);
+                    if (gap < 1.2 && age < 1f && age >= 0f) {
+                        Vector3f pa = new Vector3f((float) (prev[0] - bp.x), (float) (prev[1] - bp.y) + 0.015f, (float) (prev[2] - bp.z));
+                        Vector3f pb = new Vector3f((float) (t[0] - bp.x), (float) (t[1] - bp.y) + 0.015f, (float) (t[2] - bp.z));
+                        float u0 = (i * 0.137f) % 0.8f, u1 = u0 + 0.2f;
+                        int dark = (int) (235 * Math.min(1f, (1f - age) * 2.2f));
+                        HellFx.strip(ps, HellFx.alpha(buffers, HellFx.SCORCH_DARK), pa, pb, 0.46f, u0, u1, 255, 255, 255, dark);
+                        float glow = Math.max(0f, 1f - age * 2.4f);
+                        glow = glow * glow * (0.75f + 0.25f * Mth.sin(time * 0.6f + i));
+                        if (glow > 0.02f) {
+                            int g = (int) (255 * glow);
+                            pa.y += 0.004f;
+                            pb.y += 0.004f;
+                            HellFx.strip(ps, HellFx.additive(buffers, HellFx.SCORCH_GLOW), pa, pb, 0.46f, u0, u1, g, g, g, 255);
+                        }
+                        // 갓 생긴 자국에서 검붉은 불길이 잠깐 피어오름
+                        float fresh = 1f - age * 6f;
+                        if (fresh > 0f && i % 3 == 0)
+                            HellFx.flame(ps, buffers, pb, new Vector3f(0, 1, 0), 0.34f * (0.6f + fresh * 0.4f), 0.45f * fresh, time, i * 0.37f, 0.7f * fresh, 0f);
+                    }
+                }
+                prev = t;
                 i++;
             }
         }
@@ -114,6 +128,19 @@ public class HellBikeRenderer extends EntityRenderer<HellBikeEntity> {
         float yaw = Mth.rotLerp(pt, bike.yRotO, bike.getYRot());
         ps.mulPose(Axis.YP.rotationDegrees(180f - yaw));
         VehicleModels.hurtWobble(ps, bike.getHurtTime(), pt);
+
+        // 시동 충격파: 핏빛 고리가 바닥으로 퍼져 나감
+        if (on && sinceIgn >= 0f && sinceIgn < 16f) {
+            float k = sinceIgn / 16f;
+            int c = (int) (255 * (1f - k) * (1f - k));
+            HellFx.floor(ps, HellFx.additive(buffers, HellFx.RING), new Vector3f(0, 0.03f, 0.3f), 0.4f + k * 3.6f, c, c, c, 255);
+        }
+        // 바이크 아래 붉게 달아오른 바닥
+        if (on) {
+            int g = (int) (150 * pulse);
+            HellFx.floor(ps, HellFx.additive(buffers, HellFx.GLOW), new Vector3f(0, 0.02f, 0.45f), 1.35f, g, g, g, 255);
+        }
+
         tilt(ps, bike, pt);
         float wheel = Mth.lerp(pt, bike.wheelAngleO, bike.wheelAngle);
 
@@ -131,8 +158,7 @@ public class HellBikeRenderer extends EntityRenderer<HellBikeEntity> {
         VehicleModels.part(ps, VehicleModels.buffer(buffers), VehicleModels.HELL_WHEEL_R, 1f, light);
         if (on) VehicleModels.part(ps, VehicleModels.buffer(buffers), VehicleModels.HELL_GLOW_R, 1f, full);
         ps.popPose();
-        float burst = 0.85f + 0.9f * (float) Math.exp(-(time - bike.ignitedAt) / 10f);
-        if (on) wheelFire(ps, fire, fire0, fire1, soul, REAR_R / 16f, 0.11f, speed, time, 0f, burst);
+        if (on) wheelFire(ps, buffers, REAR_R / 16f, 0.11f, speed, time, 0f, burst * pulse);
         ps.popPose();
 
         // 앞부분 (조향축으로 회전)
@@ -152,94 +178,57 @@ public class HellBikeRenderer extends EntityRenderer<HellBikeEntity> {
         VehicleModels.part(ps, VehicleModels.buffer(buffers), VehicleModels.HELL_WHEEL_F, 1f, light);
         if (on) VehicleModels.part(ps, VehicleModels.buffer(buffers), VehicleModels.HELL_GLOW_F, 1f, full);
         ps.popPose();
-        if (on) wheelFire(ps, fire, fire0, fire1, soul, FRONT_R / 16f, 0.07f, speed, time, 3.1f, burst);
+        if (on) wheelFire(ps, buffers, FRONT_R / 16f, 0.07f, speed, time, 3.1f, burst * pulse);
         ps.popPose();
-        // 헤드라이트 빔 (밤일수록 진하게)
         if (on) beam(ps, buffers, bike, pt);
         ps.popPose();
 
-        // 배기구 불기둥 (가속할수록 길게)
+        // 배기구: 검붉은 불기둥 (가속·포효 때 길게)
         if (on) {
             float accel = Math.max(0f, bike.forwardSpeed - bike.forwardSpeedO);
-            float revK = (float) Math.exp(-Math.max(0f, time - bike.revAt - 4f) / 5f) * (time - bike.revAt < 4f ? (time - bike.revAt) / 4f : 1f);
-            if (time - bike.revAt > 40f) revK = 0f;
-            float len = 0.22f + accel * 26f + speed * 0.28f + revK * 1.6f;
+            float sinceRev = time - bike.revAt;
+            float revK = sinceRev < 0f || sinceRev > 40f ? 0f : (sinceRev < 3f ? sinceRev / 3f : (float) Math.exp(-(sinceRev - 3f) / 6f));
+            float len = 0.28f + accel * 22f + speed * 0.3f + revK * 1.9f;
             Vector3f d = new Vector3f(0, 0.3827f, 0.9239f);
             for (int k = 0; k < 2; k++) {
                 float y0 = k == 0 ? 8.2f : 6.2f;
                 Vector3f tip = u(11.3f, y0 + 0.6f + 4.8f * 0.3827f, 25.6f + 4.8f * 0.9239f);
-                float fl = len * (0.8f + 0.25f * Mth.sin(time * 1.7f + k * 2.1f));
-                flame(ps, fire, k == 0 ? fire0 : fire1, tip, d, 0.16f + revK * 0.22f, fl, k * 1.3f);
-                flame(ps, fire, soul, tip, d, 0.09f, fl * 0.6f, k * 1.3f + 0.7f);
+                float fl = len * (0.85f + 0.2f * Mth.sin(time * 1.9f + k * 2.1f));
+                HellFx.flame(ps, buffers, tip, d, 0.2f + revK * 0.25f, fl, time * 1.6f, k * 0.5f + 0.2f, 1.0f + revK * 0.6f, 0.75f);
             }
         }
         ps.popPose();
         super.render(bike, entityYaw, pt, ps, buffers, light);
     }
 
+    public static final float TRAIL_LIFE = 90f;
+
     /**
-     * 바퀴를 감싼 지옥불: 타이어 둘레 위쪽 3/4 에 겹겹이 피어오르는 큰 불길 (위·뒤쪽일수록 크고 길게),
-     * 속도만큼 뒤로 쓸려 넘어감. 불길 뿌리엔 푸른 영혼불 심지. 바퀴와 같이 돌지 않음.
+     * 바퀴를 감싼 검붉은 지옥불: 타이어 둘레 위쪽에서 겹겹이 피어올라 속도만큼 뒤로 쓸림.
+     * 바퀴와 같이 돌지 않음. 직접 만든 연기+심지 불길 텍스처.
      */
-    private static void wheelFire(PoseStack ps, FireBuf vc, TextureAtlasSprite f0, TextureAtlasSprite f1, TextureAtlasSprite soul,
-                                  float r, float halfW, float speed, float time, float seed, float burst) {
-        int n = 18;
-        float sweep = 0.15f + speed * 2.6f;
+    private static void wheelFire(PoseStack ps, MultiBufferSource buf, float r, float halfW, float speed, float time, float seed, float power) {
+        int n = 14;
+        float sweep = 0.12f + speed * 2.4f;
         for (int i = 0; i < n; i++) {
             float a = (i + 0.5f) / n * Mth.TWO_PI;
             float cy = Mth.cos(a), cz = Mth.sin(a);
-            if (cy < -0.6f) continue;                                    // 땅에 닿는 아랫부분 제외
-            float top = Math.max(0f, cy);
-            float backSide = Math.max(0f, cz);
-            float flick = 0.78f + 0.22f * Mth.sin(time * 0.9f + i * 2.37f + seed) + 0.1f * Mth.sin(time * 2.3f + i * 1.1f);
-            float h = (0.26f + 0.22f * top + 0.12f * backSide) * flick * (1f + speed * 0.7f) * burst;
-            Vector3f dir = new Vector3f(cz * 0.35f * 0, 1f, sweep + cz * 0.25f).normalize();
+            if (cy < -0.55f) continue;                                   // 땅에 닿는 아랫부분 제외
+            float top = Math.max(0f, cy), back = Math.max(0f, cz);
+            float flick = 0.8f + 0.2f * Mth.sin(time * 0.7f + i * 2.37f + seed);
+            float h = (0.32f + 0.26f * top + 0.14f * back) * flick * (1f + speed * 0.6f) * power;
+            Vector3f dir = new Vector3f(0, 1f, sweep + cz * 0.3f).normalize();
             for (int side = -1; side <= 1; side += 2) {
-                Vector3f base = new Vector3f(side * (halfW + 0.02f), cy * r * 0.93f, cz * r * 0.93f);
-                flame(ps, vc, (i + side) % 2 == 0 ? f0 : f1, base, dir, 0.34f, h, i * 0.9f + seed + side);
+                Vector3f base = new Vector3f(side * (halfW + 0.01f), cy * r * 0.9f, cz * r * 0.9f);
+                HellFx.flame(ps, buf, base, dir, 0.34f, h, time, i * 0.61f + seed + side * 0.29f, 0.6f, 0f);
             }
-            if (i % 2 == 0) flame(ps, vc, soul, new Vector3f(0, cy * r * 0.88f, cz * r * 0.88f), dir, 0.18f, h * 0.45f, i + seed);
         }
-        // 접지부 뒤로 길게 끌리는 불꼬리
+        // 접지부 뒤로 끌리는 불꼬리
         if (speed > 0.12f) {
-            Vector3f back = new Vector3f(0, 0.28f, 1f).normalize();
-            for (int k = 0; k < 3; k++) {
-                float fl = (0.35f + speed * 0.8f) * (0.85f + 0.15f * Mth.sin(time * 1.3f + k * 2f));
-                flame(ps, vc, k % 2 == 0 ? f0 : f1, new Vector3f((k - 1) * halfW, -r * 0.8f, r * 0.35f), back, 0.36f, fl, k + seed);
-            }
+            Vector3f back = new Vector3f(0, 0.25f, 1f).normalize();
+            for (int k = 0; k < 2; k++)
+                HellFx.flame(ps, buf, new Vector3f((k == 0 ? -1 : 1) * halfW, -r * 0.82f, r * 0.4f), back, 0.4f, (0.4f + speed * 0.9f) * power, time, k * 0.9f + seed, 1.0f, 0.7f);
         }
-    }
-
-    /** 십자로 교차한 불꽃 면 2장: base 에서 dir 방향으로 높이 h, 폭 w (풀브라이트) */
-    private static void flame(PoseStack ps, FireBuf fb, TextureAtlasSprite sp, Vector3f base, Vector3f dir, float w, float h, float twist) {
-        Matrix4f m = ps.last().pose();
-        VertexConsumer vc = fb.get();
-        Vector3f up = new Vector3f(dir).normalize();
-        Vector3f s1 = new Vector3f(Mth.cos(twist), 0, Mth.sin(twist));
-        s1.sub(new Vector3f(up).mul(s1.dot(up))).normalize();
-        Vector3f s2 = new Vector3f(up).cross(s1).normalize();
-        for (Vector3f s : new Vector3f[]{s1, s2}) {
-            Vector3f a = new Vector3f(base).sub(new Vector3f(s).mul(w / 2));
-            Vector3f b = new Vector3f(base).add(new Vector3f(s).mul(w / 2));
-            Vector3f c = new Vector3f(b).add(new Vector3f(up).mul(h));
-            Vector3f d = new Vector3f(a).add(new Vector3f(up).mul(h));
-            vert(vc, m, a, sp.getU0(), sp.getV1());
-            vert(vc, m, b, sp.getU1(), sp.getV1());
-            vert(vc, m, c, sp.getU1(), sp.getV0());
-            vert(vc, m, d, sp.getU0(), sp.getV0());
-        }
-    }
-
-    /** 버퍼는 쓸 때마다 다시 받음 (다른 렌더 타입을 받으면 앞의 버퍼가 닫히므로) */
-    private record FireBuf(MultiBufferSource src) {
-        VertexConsumer get() {
-            return src.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
-        }
-    }
-
-    private static void vert(VertexConsumer vc, Matrix4f m, Vector3f p, float uu, float vv) {
-        vc.addVertex(m, p.x, p.y, p.z).setColor(255, 255, 255, 255).setUv(uu, vv).setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
     }
 
     /** 헤드라이트 빔: 렌즈에서 앞쪽 아래로 퍼지는 반투명 원뿔 */
@@ -264,7 +253,7 @@ public class HellBikeRenderer extends EntityRenderer<HellBikeEntity> {
             for (int side = 0; side < 2; side++)
                 for (int j = 0; j < 4; j++) {
                     int idx = side == 0 ? j : 3 - j;
-                    vc.addVertex(m, q[idx].x, q[idx].y, q[idx].z).setColor(255, 240, 210, alpha).setUv(uv[idx][0], uv[idx][1])
+                    vc.addVertex(m, q[idx].x, q[idx].y, q[idx].z).setColor(255, 70, 60, alpha).setUv(uv[idx][0], uv[idx][1])
                             .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
                 }
         }
@@ -289,26 +278,25 @@ public class HellBikeRenderer extends EntityRenderer<HellBikeEntity> {
         }
 
         boolean onNow = bike.engineRunning();
+        var cl = (net.minecraft.client.multiplayer.ClientLevel) level;
         if (onNow && !bike.wasOn) {
             bike.ignitedAt = bike.tickCount;
-            // 시동: 바퀴에서 불길이 확 터짐
-            for (int k = 0; k < 40; k++) {
-                boolean front = k % 2 == 0;
+            // 시동: 검은 연기와 핏빛 불씨가 터져 나옴 (충격파 고리는 렌더러가)
+            for (int k = 0; k < 18; k++) {
                 double a = r.nextDouble() * Math.PI * 2;
-                float wr = (front ? FRONT_R : REAR_R) / 16f;
-                Vec3 c = new Vec3((r.nextDouble() - 0.5) * 0.3, (front ? FRONT_Y : REAR_Y) / 16.0 + Math.cos(a) * wr, ((front ? FRONT_Z : REAR_Z) - 8) / 16.0 + Math.sin(a) * wr);
-                Vec3 p = bike.position().add(bike.toWorld(c));
-                level.addParticle(k % 5 == 0 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME, p.x, p.y, p.z, (r.nextDouble() - 0.5) * 0.12, 0.015 + r.nextDouble() * 0.04, (r.nextDouble() - 0.5) * 0.12);
+                Vec3 p = bike.position().add(Math.cos(a) * 0.9, 0.1 + r.nextDouble() * 0.2, Math.sin(a) * 0.9);
+                if (k % 2 == 0) HellFx.smoke(cl, p.x, p.y, p.z, Math.cos(a) * 0.16, 0.01 + r.nextDouble() * 0.02, Math.sin(a) * 0.16, 0.16f);
+                HellFx.ember(cl, p.x, p.y, p.z, Math.cos(a) * 0.08, 0.05 + r.nextDouble() * 0.1, Math.sin(a) * 0.08);
             }
         }
         bike.wasOn = onNow;
         long now = level.getGameTime();
-        while (!bike.trail.isEmpty() && now - bike.trail.peekFirst()[3] > 28) bike.trail.pollFirst();
-        if (!bike.engineRunning()) return;
+        while (!bike.trail.isEmpty() && now - bike.trail.peekFirst()[3] > TRAIL_LIFE + 2) bike.trail.pollFirst();
+        if (!onNow) return;
         float sp = Math.abs(fs);
         Vec3 pos = bike.position();
         if (sp > 0.2f && bike.onGround() && !bike.isInWater()) {
-            // 뒷바퀴 접지점: 지난 점에서 0.3블록 간격으로 메워 끊김 없는 불길 자국
+            // 뒷바퀴 접지점: 지난 점에서 0.3블록 간격으로 메워 끊김 없는 자국
             Vec3 p = pos.add(bike.toWorld(new Vec3(0, 0, (REAR_Z - 8) / 16.0 + 0.1)));
             double[] last = bike.trail.peekLast();
             if (last == null || now - last[3] > 3) bike.trail.addLast(new double[]{p.x, p.y, p.z, now});
@@ -323,22 +311,41 @@ public class HellBikeRenderer extends EntityRenderer<HellBikeEntity> {
             }
         }
         Vec3 back = bike.forward().scale(-0.04 - sp * 0.25);
-        // 바퀴 불씨
-        if (r.nextInt(2) == 0) {
+        // 바퀴에서 튀는 핏빛 불씨
+        int embers = 1 + (int) (sp * 3);
+        for (int k = 0; k < embers; k++) {
+            if (r.nextInt(2) != 0) continue;
             boolean front = r.nextBoolean();
             double a = r.nextDouble() * Math.PI;
             float wr = (front ? FRONT_R : REAR_R) / 16f;
             Vec3 c = new Vec3(0, (front ? FRONT_Y : REAR_Y) / 16.0 + Math.cos(a) * wr, ((front ? FRONT_Z : REAR_Z) - 8) / 16.0 + Math.sin(a) * wr);
             Vec3 p = pos.add(bike.toWorld(c));
-            level.addParticle(ParticleTypes.SMALL_FLAME, p.x, p.y, p.z, back.x * 0.6, 0.04 + r.nextDouble() * 0.05, back.z * 0.6);
+            HellFx.ember(cl, p.x, p.y, p.z, back.x * 0.6 + (r.nextDouble() - 0.5) * 0.05, 0.04 + r.nextDouble() * 0.06, back.z * 0.6 + (r.nextDouble() - 0.5) * 0.05);
         }
-        // 배기 아지랑이 (가끔, 옅게)
-        if (r.nextInt(5) == 0) {
+        // 바퀴 위로 피어오르는 검은 연기 (달릴수록 짙게)
+        if (r.nextInt(sp > 0.3f ? 3 : 6) == 0) {
+            boolean front = r.nextBoolean();
+            Vec3 c = new Vec3((r.nextDouble() - 0.5) * 0.3, (front ? FRONT_Y + FRONT_R : REAR_Y + REAR_R) / 16.0 + 0.2, ((front ? FRONT_Z : REAR_Z) - 8) / 16.0);
+            Vec3 p = pos.add(bike.toWorld(c));
+            HellFx.smoke(cl, p.x, p.y, p.z, back.x * 0.5, 0.03, back.z * 0.5, 0.12f + sp * 0.06f);
+        }
+        // 배기 검은 연기 (가속할수록 많이)
+        if (r.nextInt(accel > 0.01f ? 2 : 5) == 0) {
             for (int k = 0; k < 2; k++) {
                 float y0 = k == 0 ? 8.2f : 6.2f;
                 Vector3f t = u(11.3f, y0 + 2.6f, 30.3f);
                 Vec3 p = pos.add(bike.toWorld(new Vec3(t.x, t.y, t.z)));
-                level.addParticle(ParticleTypes.SMOKE, p.x, p.y, p.z, back.x, 0.02, back.z);
+                HellFx.smoke(cl, p.x, p.y, p.z, back.x * 1.4, 0.02, back.z * 1.4, 0.1f);
+            }
+        }
+        // 포효 직후 배기에서 연기 폭발
+        if (bike.tickCount - bike.revAt == 2) {
+            for (int k = 0; k < 8; k++) {
+                Vector3f t = u(11.3f, 9.4f, 30.3f);
+                Vec3 p = pos.add(bike.toWorld(new Vec3(t.x, t.y, t.z)));
+                Vec3 bv = bike.forward().scale(-0.25 - r.nextDouble() * 0.2);
+                HellFx.smoke(cl, p.x, p.y, p.z, bv.x + (r.nextDouble() - 0.5) * 0.1, 0.03 + r.nextDouble() * 0.05, bv.z + (r.nextDouble() - 0.5) * 0.1, 0.16f);
+                HellFx.ember(cl, p.x, p.y, p.z, bv.x * 1.3, 0.05 + r.nextDouble() * 0.08, bv.z * 1.3);
             }
         }
     }

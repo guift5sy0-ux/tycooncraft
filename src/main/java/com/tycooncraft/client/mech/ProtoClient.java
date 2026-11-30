@@ -49,6 +49,10 @@ public final class ProtoClient {
             return root;
         }
 
+        public Map<String, ModelPart> bones() {
+            return b;
+        }
+
         @Override
         public void setupAnim(ProtoDestroyer e, float limb, float amount, float age, float yaw, float pitch) {
             root.getAllParts().forEach(ModelPart::resetPose);
@@ -73,9 +77,20 @@ public final class ProtoClient {
             b.get("arm_left").xRot += (float) Math.pow(stomp, 4) * 0.12f * amt;    // 팔이 관성으로 출렁
             b.get("arm_right").xRot += (float) Math.pow(stomp, 4) * 0.12f * amt;
             hull.xRot += Mth.sin(age * 0.05f) * 0.008f;                  // 대기 중 미세한 떨림
-            float aimPitch = Mth.clamp(e.getXRot(), -35, 35) * Mth.DEG_TO_RAD;
+            // 팔은 몸통(천천히 도는)과 따로 조종사 시선을 곧바로 따라감: 시선 방향 - 몸통 방향 (좌우 ±50°), 상하는 시선 그대로
+            float ptk = pt();
+            float aimYaw = 0f, aimPitchDeg = e.getXRot();
+            if (e.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player rider) {
+                float ry = Mth.rotLerp(ptk, rider.yRotO, rider.getYRot());
+                float by = Mth.rotLerp(ptk, e.yBodyRotO, e.yBodyRot);
+                aimYaw = Mth.clamp(Mth.wrapDegrees(ry - by), -50f, 50f);
+                aimPitchDeg = Mth.lerp(ptk, rider.xRotO, rider.getXRot());
+            }
+            float aimPitch = Mth.clamp(aimPitchDeg, -35, 35) * Mth.DEG_TO_RAD;
             b.get("arm_left").xRot += aimPitch;
             b.get("arm_right").xRot += aimPitch;
+            b.get("arm_left").yRot += aimYaw * Mth.DEG_TO_RAD;
+            b.get("arm_right").yRot += aimYaw * Mth.DEG_TO_RAD;
             float t = e.animT + pt();
             switch (e.attack()) {
                 case ProtoDestroyer.FIRING -> {

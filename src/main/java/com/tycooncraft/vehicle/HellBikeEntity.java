@@ -109,6 +109,12 @@ public class HellBikeEntity extends CarEntity {
         return 8.5f;
     }
 
+    /** 용암 위에서도 땅처럼 방향을 틈 */
+    @Override
+    protected boolean canSteer() {
+        return onGround() || isInLava() || level().getFluidState(blockPosition().below()).is(net.minecraft.tags.FluidTags.LAVA);
+    }
+
     /** 용암 위를 달림 */
     @Override
     protected double liftY(double vy) {

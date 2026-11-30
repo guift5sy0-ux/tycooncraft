@@ -66,7 +66,7 @@ public class CarEntity extends VehicleEntity {
         } else if (throttle < 0) {
             speed = speed > 0 ? Math.max(0, speed - 0.06) : speed - ACCEL * 0.6 * (1 + speed / MAX_REVERSE);
         } else {
-            speed *= onGround() ? 0.975 : 0.995;
+            speed *= canSteer() ? 0.975 : 0.995;
         }
         if (isInWater()) speed *= 0.85;
         speed = Math.min(speed, maxSpeed() * 1.05);
@@ -74,7 +74,7 @@ public class CarEntity extends VehicleEntity {
 
         float grip = (float) Math.min(1.0, Math.abs(speed) / 0.05);
         float turnRate = turnBase() - 2.6f * (float) Math.min(1.0, Math.abs(speed) / maxSpeed());
-        float turn = onGround() ? -in.strafe() * turnRate * grip * (speed >= 0 ? 1 : -1) : 0;
+        float turn = canSteer() ? -in.strafe() * turnRate * grip * (speed >= 0 ? 1 : -1) : 0;
         deltaRotation = turn;
         setYRot(getYRot() + turn);
 
@@ -86,6 +86,11 @@ public class CarEntity extends VehicleEntity {
         double along = dm.x * fwd.x + dm.z * fwd.z;
         double latX = (dm.x - fwd.x * along) * 0.25, latZ = (dm.z - fwd.z * along) * 0.25;
         setDeltaMovement(nf.x * speed + latX, vy, nf.z * speed + latZ);
+    }
+
+    /** 바퀴가 바닥을 딛고 있어 방향을 틀 수 있음 */
+    protected boolean canSteer() {
+        return onGround();
     }
 
     protected void onRam(Entity e) {

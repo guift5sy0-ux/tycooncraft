@@ -328,7 +328,7 @@ public final class GunAnimTestClient {
                 var sl = sp.serverLevel();
                 sl.setDayTime(6000);
                 com.tycooncraft.vehicle.HellBikeEntity.demo = true;
-                var base = sl.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, sp.blockPosition().offset(40, 0, 44));
+                var base = sl.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, sp.blockPosition().offset(20, 0, 24));
                 var b = com.tycooncraft.registry.ModEntities.HELL_BIKE.get().create(sl);
                 b.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 90f, 0);
                 b.setFuel(5000);
@@ -360,6 +360,7 @@ public final class GunAnimTestClient {
                 com.tycooncraft.vehicle.HellBikeEntity.demoLean = 0f;
                 com.tycooncraft.vehicle.HellBikeEntity.demoWheelie = 15f;
                 cam(sp, bike, 4.6, 1.0, 0.3, 0, 0.8, 0.3);
+                sp.serverLevel().setDayTime(18000);
             });
             case 570 -> AutoTestClient.shotPub(mc, "hb_wheelie");
             case 572 -> AutoTestClient.serverKeepPub(mc, sp -> {
@@ -431,34 +432,155 @@ public final class GunAnimTestClient {
                     bike.discard();
                 });
             }
-            case 662 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 용암 위 주행 확인
+            case 662 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.37 용암 위에서 방향 전환
                 var sl = sp.serverLevel();
                 var c = sp.blockPosition().offset(0, 30, 0);
-                for (int dx = -2; dx <= 2; dx++)
-                    for (int dz = -2; dz <= 2; dz++) {
+                for (int dx = -10; dx <= 10; dx++)
+                    for (int dz = -10; dz <= 10; dz++) {
                         sl.setBlockAndUpdate(c.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
                         sl.setBlockAndUpdate(c.offset(dx, 0, dz), net.minecraft.world.level.block.Blocks.LAVA.defaultBlockState());
                     }
                 lavaC = c;
                 var b = com.tycooncraft.registry.ModEntities.HELL_BIKE.get().create(sl);
-                b.moveTo(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5, 0, 0);
+                b.moveTo(c.getX() + 0.5, c.getY() + 0.9, c.getZ() + 0.5, 0, 0);
+                b.setFuel(5000);
                 sl.addFreshEntity(b);
                 bike = b;
             });
-            case 700 -> AutoTestClient.serverKeepPub(mc, sp -> {
-                System.out.println(String.format("[AUTOTEST] v360 lava y=%.2f surface=%d alive=%s onFire=%s hp=%.1f", bike.getY(), lavaC.getY(), bike.isAlive(), bike.isOnFire(), bike.maxHealth() - bike.getDamage()));
-                var sl = sp.serverLevel();
-                for (int dx = -2; dx <= 2; dx++)
-                    for (int dz = -2; dz <= 2; dz++) {
-                        sl.setBlockAndUpdate(lavaC.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-                        sl.setBlockAndUpdate(lavaC.offset(dx, 0, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-                    }
-                bike.discard();
+            case 670 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                sp.teleportTo(sp.serverLevel(), bike.getX(), bike.getY() + 1, bike.getZ(), bike.getYRot(), 15f);
+                sp.startRiding(bike, true);
+                lavaYaw0 = bike.getYRot();
             });
-            case 704 -> {
+            case 672, 673 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                if (sp.getVehicle() != bike) {
+                    boolean ok = sp.startRiding(bike, true);
+                    System.out.println("[AUTOTEST] v370 lavaMount ok=" + ok + " veh=" + sp.getVehicle() + " bikeAlive=" + bike.isAlive() + " pass=" + bike.getPassengers() + " dist=" + String.format("%.1f", sp.distanceTo(bike)) + " mode=" + sp.gameMode.getGameModeForPlayer() + " removed=" + bike.getRemovalReason());
+                }
+            });
+            case 674 -> {
+                o.setCameraType(CameraType.THIRD_PERSON_BACK);
+                key(o.keyUp, true);
+                key(o.keyLeft, true);
+            }
+            case 675, 676, 677, 678, 679, 680, 681, 682, 686, 690 -> {
+                System.out.println(String.format("[AUTOTEST] v370 lavaClient t=%d pass=%s shift=%s inLava=%s fly=%s", liveT, mc.player.isPassenger(), mc.player.input.shiftKeyDown, mc.player.isInLava(), mc.player.getAbilities().flying));
+                AutoTestClient.serverKeepPub(mc, sp -> System.out.println(String.format("[AUTOTEST] v370 lavaRide t=%d riding=%s y=%.2f bikeInLava=%s hp=%.1f", liveT, sp.getVehicle() == bike, bike.getY(), bike.isInLava(), sp.getHealth())));
+            }
+            case 692 -> AutoTestClient.shotPub(mc, "hb_lava");
+            case 694 -> {
+                key(o.keyUp, false);
+                key(o.keyLeft, false);
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    System.out.println(String.format("[AUTOTEST] v370 lavaTurn yawDelta=%.1f y=%.2f surface=%d alive=%s hp=%.1f rider=%s",
+                            net.minecraft.util.Mth.wrapDegrees(bike.getYRot() - lavaYaw0), bike.getY(), lavaC.getY(), bike.isAlive(), bike.maxHealth() - bike.getDamage(), sp.getVehicle() == bike));
+                    sp.stopRiding();
+                    bike.discard();
+                    var sl = sp.serverLevel();
+                    for (int dx = -10; dx <= 10; dx++)
+                        for (int dz = -10; dz <= 10; dz++) {
+                            sl.setBlockAndUpdate(lavaC.offset(dx, 0, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                            sl.setBlockAndUpdate(lavaC.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                        }
+                });
+            }
+            case 700 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.37 나뭇잎 벽을 부수며 통과
+                var sl = sp.serverLevel();
+                var base = sl.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sp.blockPosition().offset(-40, 0, 44));
+                var b = com.tycooncraft.registry.ModEntities.HELL_BIKE.get().create(sl);
+                b.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0f, 0);   // 남쪽(+z)을 봄
+                b.setFuel(5000);
+                sl.addFreshEntity(b);
+                bike = b;
+                leafCount = 0;
+                var leaves = net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+                for (int dx = -2; dx <= 2; dx++)
+                    for (int dy = 0; dy < 3; dy++) {
+                        sl.setBlockAndUpdate(base.offset(dx, dy, 7), leaves);
+                        leafCount++;
+                    }
+                for (int dz = 2; dz < 6; dz++) sl.setBlockAndUpdate(base.offset(0, 0, dz), net.minecraft.world.level.block.Blocks.POPPY.defaultBlockState());
+                sl.setBlockAndUpdate(base.offset(1, 0, 10), net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());   // 단단한 블록은 그대로
+                leafBase = base;
+                broken0 = com.tycooncraft.vehicle.Trample.broken;
+                sp.teleportTo(sl, b.getX(), b.getY() + 1, b.getZ(), 0f, 15f);
+            });
+            case 704 -> AutoTestClient.serverKeepPub(mc, sp -> sp.startRiding(bike, true));
+            case 708 -> key(o.keyUp, true);
+            case 726 -> AutoTestClient.shotPub(mc, "trample_bike");
+            case 734 -> {
+                key(o.keyUp, false);
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    var sl = sp.serverLevel();
+                    int left = 0;
+                    for (int dx = -2; dx <= 2; dx++)
+                        for (int dy = 0; dy < 3; dy++) if (sl.getBlockState(leafBase.offset(dx, dy, 7)).is(net.minecraft.tags.BlockTags.LEAVES)) left++;
+                    int flowers = 0;
+                    for (int dz = 2; dz < 6; dz++) if (sl.getBlockState(leafBase.offset(0, 0, dz)).is(net.minecraft.world.level.block.Blocks.POPPY)) flowers++;
+                    System.out.println(String.format("[AUTOTEST] v370 trample leaves=%d->%d flowersLeft=%d plank=%s broken=%d bikeZ=%.1f",
+                            leafCount, left, flowers, sl.getBlockState(leafBase.offset(1, 0, 10)).is(net.minecraft.world.level.block.Blocks.OAK_PLANKS),
+                            com.tycooncraft.vehicle.Trample.broken - broken0, bike.getZ() - leafBase.getZ()));
+                    sp.stopRiding();
+                    bike.discard();
+                    // 디스트로이어 골렘: 나뭇잎 덤불로 밀어 넣음
+                    var g = com.tycooncraft.registry.ModEntities.DESTROYER_GOLEM.get().create(sl);
+                    var gb = leafBase.offset(12, 0, 0);
+                    g.moveTo(gb.getX() + 0.5, gb.getY(), gb.getZ() + 0.5, 0, 0);
+                    g.setNoAi(true);
+                    sl.addFreshEntity(g);
+                    golem = g;
+                    var leaves = net.minecraft.world.level.block.Blocks.BIRCH_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+                    for (int dx = -1; dx <= 1; dx++)
+                        for (int dy = 0; dy < 3; dy++) sl.setBlockAndUpdate(gb.offset(dx, dy, 4), leaves);
+                    broken0 = com.tycooncraft.vehicle.Trample.broken;
+                });
+            }
+            case 736, 738, 740, 742, 744, 746, 748, 750, 752, 754, 756, 758 -> AutoTestClient.serverKeepPub(mc, sp -> golem.setPos(golem.getX(), golem.getY(), golem.getZ() + 0.45));
+            case 762 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                var sl = sp.serverLevel();
+                var gb = leafBase.offset(12, 0, 0);
+                int left = 0;
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = 0; dy < 3; dy++) if (sl.getBlockState(gb.offset(dx, dy, 4)).is(net.minecraft.tags.BlockTags.LEAVES)) left++;
+                System.out.println("[AUTOTEST] v370 golemTrample leavesLeft=" + left + "/9 broken=" + (com.tycooncraft.vehicle.Trample.broken - broken0));
+                golem.discard();
+                // 프로토 디스트로이어: 시선 돌리면 팔이 바로 따라오는지
+                var m = com.tycooncraft.registry.ModEntities.PROTO_DESTROYER.get().create(sl);
+                var mb = leafBase.offset(-14, 0, 0);
+                m.moveTo(mb.getX() + 0.5, mb.getY(), mb.getZ() + 0.5, 0, 0);
+                m.setYBodyRot(0);
+                sl.addFreshEntity(m);
+                mech = m;
+                sp.teleportTo(sl, m.getX() + 2, m.getY(), m.getZ(), 0f, 0f);
+            });
+            case 764 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                boolean ok = sp.startRiding(mech, true);
+                System.out.println("[AUTOTEST] v370 mechMount ok=" + ok + " vehicle=" + sp.getVehicle());
+            });
+            case 768 -> o.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            case 772 -> {
+                mc.player.setYRot(mech.getYRot() + 45f);
+                mc.player.yRotO = mc.player.getYRot();
+                mc.player.setXRot(-10f);
+                mc.player.xRotO = -10f;
+            }
+            case 774 -> AutoTestClient.shotPub(mc, "proto_arm");
+            case 776 -> {
+                var model = protoArmInfo();
+                System.out.println("[AUTOTEST] v370 protoArm " + model);
+            }
+            case 778 -> {
+                o.setCameraType(CameraType.FIRST_PERSON);
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    sp.stopRiding();
+                    mech.discard();
+                });
+            }
+            case 784 -> {
                 mc.options.hideGui = true;
                 liveDone = true;
             }
+
             default -> {}
         }
     }
@@ -554,7 +676,21 @@ public final class GunAnimTestClient {
 
     static com.tycooncraft.vehicle.HellBikeEntity bike, bike2;
     static net.minecraft.world.entity.Entity demoRider;
-    static net.minecraft.core.BlockPos lavaC;
+    static net.minecraft.core.BlockPos lavaC, leafBase;
+    static float lavaYaw0;
+    static int leafCount, broken0;
+    static net.minecraft.world.entity.Entity golem, mech;
+
+    /** 프로토 디스트로이어 모델의 팔 회전 (렌더된 직후 값) */
+    static String protoArmInfo() {
+        Object r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(mech);
+        if (r instanceof com.tycooncraft.client.mech.ProtoClient.Renderer pr) {
+            var b = pr.getModel().bones();
+            return String.format("armYaw=%.2f/%.2f riderRel=%.1f", b.get("arm_left").yRot, b.get("arm_right").yRot,
+                    net.minecraft.util.Mth.wrapDegrees(Minecraft.getInstance().player.getYRot() - ((net.minecraft.world.entity.LivingEntity) mech).yBodyRot));
+        }
+        return "?";
+    }
 
     /** 바이크 기준 로컬 위치(+x 오른쪽, +z 뒤)에 카메라를 두고 로컬 목표점을 바라봄 */
     static void cam(net.minecraft.server.level.ServerPlayer sp, net.minecraft.world.entity.Entity b, double lx, double ly, double lz, double tx, double ty, double tz) {
