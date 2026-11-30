@@ -18,6 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * 전투기 "TC-F1": W/S 출력(스로틀) 올림·내림, 기수는 마우스(보는 방향)를 따라감.
@@ -33,7 +34,7 @@ public class JetEntity extends VehicleEntity {
     /** 조종석: 몸은 그대로라 눈높이(좌석 위 약 1.02블록)가 커진 캐노피 안에 오도록 높이를 따로 맞춤 */
     private static final Vec3 SEAT = new Vec3(0, (27 / 32.0 + 1.02) * S - 1.02, -62 / 32.0 * S);
     /** 최고 속도 130 km/h (= 130 / 72 블록/틱) */
-    public static final double MAX_SPEED = 130.0 / 72.0, LIFT_SPEED = 0.85;
+    public static final double MAX_SPEED = 130.0 / 72.0 * 1.2, LIFT_SPEED = 0.85;   // v0.38.3 최고속도 1.2배
     private float yawVel, pitchVel;
     /** 조종자 클라이언트의 스로틀 (0~1) */
     public float throttle;
@@ -70,25 +71,58 @@ public class JetEntity extends VehicleEntity {
         return toWorld(new Vec3(s.x, y2 + PIVOT, z2));
     }
 
-    /** 배럴 롤 (클라이언트 표시): 남은 틱 */
-    public int rollTicks;
-    public static final int ROLL_TIME = 22;
+    /**
+     * v0.38.3 배럴 롤 (F): 기체가 실제로 옆으로 크게 원을 그리며 비켜남 → 판정도 같이 움직여 총알을 피함.
+     * 도는 동안(+잠깐)은 다시 못 씀, 시점도 같이 돎. rollDir: 1 = 오른쪽, -1 = 왼쪽
+     */
+    public int rollTicks, rollDir = 1, rollCooldown;
+    public static final int ROLL_TIME = 22, ROLL_COOLDOWN = 12;
+    /** 원 반지름 (블록): 옆으로 최대 2R 비켜남 */
+    public static final double ROLL_RADIUS = 2.6;
+    public static int rollsStarted, rollsBlocked;
+    /** 테스트용: 롤 중 옆으로 비켜난 최대 거리 */
+    public static double maxRollSide;
+    private Vec3 lastRollV = Vec3.ZERO, rollStart, rollRight;
 
-    public void startRoll() {
-        if (!onGround() && !level().isClientSide) level().broadcastEntityEvent(this, (byte) 61);
+    public void startRoll(Player p) {
+        if (onGround() || level().isClientSide) return;
+        if (rollTicks > 0 || rollCooldown > 0) {
+            rollsBlocked++;
+            return;
+        }
+        rollsStarted++;
+        rollDir = p != null && p.xxa > 0.01f ? -1 : 1;   // A 누르고 있으면 왼쪽
+        rollTicks = ROLL_TIME;
+        rollCooldown = ROLL_TIME + ROLL_COOLDOWN;
+        level().broadcastEntityEvent(this, rollDir > 0 ? (byte) 61 : (byte) 62);
     }
 
     @Override
     public void handleEntityEvent(byte id) {
-        if (id == 61) rollTicks = ROLL_TIME;
-        else super.handleEntityEvent(id);
+        if (id == 61 || id == 62) {
+            rollTicks = ROLL_TIME;
+            rollDir = id == 61 ? 1 : -1;
+        } else super.handleEntityEvent(id);
     }
 
-    /** 0~1 진행도 → 롤 각도 */
+    public boolean rolling() {
+        return rollTicks > 0;
+    }
+
+    /** 0~1 진행도 → 롤 각도 (방향 포함) */
     public float barrelRoll(float pt) {
         if (rollTicks <= 0) return 0;
         float prog = 1f - (rollTicks - pt) / ROLL_TIME;
-        return Mth.clamp(prog, 0f, 1f) * 360f;
+        return Mth.clamp(prog, 0f, 1f) * 360f * rollDir;
+    }
+
+    /** 이번 틱 배럴 롤이 더하는 속도 (옆으로 원을 그림: 옆 R(1-cosθ), 위 R·sinθ) */
+    Vec3 rollVelocity() {
+        if (rollTicks <= 0) return Vec3.ZERO;
+        double dth = Math.PI * 2 / ROLL_TIME;
+        double th = (ROLL_TIME - rollTicks + 0.5) * dth;
+        Vec3 right = Vec3.directionFromRotation(0, getYRot() + 90).scale(-rollDir);
+        return right.scale(ROLL_RADIUS * Math.sin(th) * dth).add(0, ROLL_RADIUS * Math.cos(th) * dth, 0);
     }
 
     @Override
@@ -143,7 +177,8 @@ public class JetEntity extends VehicleEntity {
         else throttle = Math.max(0, throttle - 0.01f);
         boolean brake = manned && in.down();
         if (brake) throttle = Math.max(0, throttle - 0.03f);
-        Vec3 dm = getDeltaMovement();
+        // 지난 틱 배럴 롤이 더한 속도는 빼고 계산 (안 그러면 롤 할 때마다 속도가 불어남)
+        Vec3 dm = getDeltaMovement().subtract(lastRollV);
         double speed = dm.length();
         double target = throttle * MAX_SPEED;
         speed += (target - speed) * (target > speed ? 0.02 : 0.012);
@@ -197,7 +232,16 @@ public class JetEntity extends VehicleEntity {
                 if (vy < maxDescent) vy += (maxDescent - vy) * 0.5;
             }
         }
-        setDeltaMovement(v.x, vy, v.z);
+        Vec3 rv = rollVelocity();
+        if (rollTicks > 0) {
+            if (rollTicks == ROLL_TIME || rollStart == null) {
+                rollStart = position();
+                rollRight = Vec3.directionFromRotation(0, getYRot() + 90);
+            }
+            maxRollSide = Math.max(maxRollSide, Math.abs(position().subtract(rollStart).dot(rollRight)));
+        } else rollStart = null;
+        lastRollV = rv;
+        setDeltaMovement(new Vec3(v.x, vy, v.z).add(rv));
         // 지상: 스로틀을 내리면 굴러가며 서서히 멈춤 (브레이크는 위에서 강하게)
         if (grounded && throttle < 0.05) setDeltaMovement(getDeltaMovement().multiply(0.96, 1, 0.96));
         lastAgl = grounded ? 0 : heightAboveGround(8);
@@ -224,6 +268,8 @@ public class JetEntity extends VehicleEntity {
         super.tick();
         if (gunCooldown > 0) gunCooldown--;
         if (missileCooldown > 0) missileCooldown--;
+        if (rollCooldown > 0) rollCooldown--;
+        if (!level().isClientSide && rollTicks > 0) rollTicks--;
         if (level().isClientSide) {
             if (rollTicks > 0) rollTicks--;
             rollO = roll;

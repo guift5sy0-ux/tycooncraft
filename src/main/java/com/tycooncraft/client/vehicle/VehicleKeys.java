@@ -71,5 +71,17 @@ public final class VehicleKeys {
         else if (v instanceof com.tycooncraft.vehicle.JetEntity) event.setDistance(Math.max(event.getDistance(), 15f * com.tycooncraft.vehicle.JetEntity.S));
     }
 
+    /** v0.38.3 전투기 배럴 롤: 시점도 기체와 같이 한 바퀴 돎 */
+    public static float lastCamRoll;
+
+    @SubscribeEvent
+    public static void jetCameraRoll(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !(mc.player.getVehicle() instanceof com.tycooncraft.vehicle.JetEntity j) || !j.rolling()) return;
+        float r = j.barrelRoll((float) event.getPartialTick());
+        lastCamRoll = r;
+        event.setRoll(event.getRoll() + r);
+    }
+
     private VehicleKeys() {}
 }

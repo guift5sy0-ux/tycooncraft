@@ -202,6 +202,9 @@ public final class AutoTestClient {
         p.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
     }
 
+    static net.minecraft.world.phys.Vec3 jetP0 = net.minecraft.world.phys.Vec3.ZERO, jetRight = net.minecraft.world.phys.Vec3.ZERO, jetFwd = net.minecraft.world.phys.Vec3.ZERO;
+    static double jetMaxSide;
+
     private static void ride(Minecraft mc) {
         var v = mc.player.getVehicle();
         System.out.println("[AUTOTEST] client t=" + t + " ride=" + (v == null ? "none" : v.getType().toShortString())
@@ -286,8 +289,22 @@ public final class AutoTestClient {
                 ride(mc);
             }
             case 470 -> mc.player.setXRot(-4);
+            case 478 -> {   // v0.38.3 배럴 롤: 옆으로 실제로 비켜나는지, 도는 중 다시 못 쓰는지
+                var v = mc.player.getVehicle();
+                if (v != null) {
+                    jetP0 = v.position();
+                    jetRight = net.minecraft.world.phys.Vec3.directionFromRotation(0, v.getYRot() + 90);
+                    jetFwd = net.minecraft.world.phys.Vec3.directionFromRotation(0, v.getYRot());
+                    jetMaxSide = 0;
+                }
+            }
             case 480 -> KeyMapping.click(o.keySwapOffhand.getKey());
+            case 484 -> KeyMapping.click(o.keySwapOffhand.getKey());   // 도는 중 → 막혀야
             case 487 -> shot(mc, "24_jet_roll");
+            case 506 -> System.out.printf("[AUTOTEST] v383 jetRoll started=%d blocked=%d maxSide=%.2f endSide=%.2f camRoll=%.0f maxSpeedKmh=%.0f speedNow=%.2f%n",
+                    com.tycooncraft.vehicle.JetEntity.rollsStarted, com.tycooncraft.vehicle.JetEntity.rollsBlocked, com.tycooncraft.vehicle.JetEntity.maxRollSide,
+                    mc.player.getVehicle() == null ? -1 : mc.player.getVehicle().position().subtract(jetP0).dot(jetRight),
+                    com.tycooncraft.client.vehicle.VehicleKeys.lastCamRoll, com.tycooncraft.vehicle.JetEntity.MAX_SPEED * 72, mc.player.getVehicle() == null ? -1 : mc.player.getVehicle().getDeltaMovement().length());
             case 510 -> {
                 shot(mc, "24b_jet_flying");
                 ride(mc);
@@ -305,7 +322,14 @@ public final class AutoTestClient {
                 if (v != null) System.out.printf("[AUTOTEST] jet fp eyeRel=%.2f,%.2f,%.2f xRot=%.1f%n", mc.player.getEyePosition().x - v.getX(),
                         mc.player.getEyePosition().y - v.getY(), mc.player.getEyePosition().z - v.getZ(), v.getXRot());
             }
-            case 524 -> mc.player.setXRot(-25);
+            case 524 -> {
+                mc.player.setXRot(-25);
+                KeyMapping.click(o.keySwapOffhand.getKey());   // 1인칭 배럴 롤: 시점도 돎
+            }
+            case 529 -> {
+                shot(mc, "25e_jet_fp_roll");
+                System.out.printf("[AUTOTEST] v383 fpRoll camRoll=%.0f%n", com.tycooncraft.client.vehicle.VehicleKeys.lastCamRoll);
+            }
             case 534 -> {
                 shot(mc, "25c_jet_fp_up");
                 var v = mc.player.getVehicle();
@@ -1080,6 +1104,7 @@ public final class AutoTestClient {
         }
         if (t >= 1080) phases(mc);
         Entity v = mc.player.getVehicle();
+        if (t > 478 && t < 506 && v != null) jetMaxSide = Math.max(jetMaxSide, Math.abs(v.position().subtract(jetP0).dot(jetRight)));
         switch (t) {
             case 1 -> o.setCameraType(CameraType.FIRST_PERSON);
             case 115 -> shot(mc, "01_overview");

@@ -20,7 +20,7 @@ public final class GunEvents {
         if (!(event.getEntity() instanceof Player p)) return;
         if (p.getVehicle() instanceof JetEntity jet) {
             event.setCanceled(true);
-            if (jet.getControllingPassenger() == p) jet.startRoll();
+            if (jet.getControllingPassenger() == p) jet.startRoll(p);
             return;
         }
         ItemStack main = p.getMainHandItem();
