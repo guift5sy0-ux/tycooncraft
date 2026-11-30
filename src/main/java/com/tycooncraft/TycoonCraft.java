@@ -108,9 +108,12 @@ public class TycoonCraft {
     }
 
     private void spawnPlacements(net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent event) {
+        // v0.37.2 총 든 몹(갱단원·용병·무법자): 근처 플레이어가 총을 가진 뒤에만 자연 스폰 (맨손 초반 보호)
         for (var type : java.util.List.of(ModEntities.GANGSTER.get(), ModEntities.MERCENARY.get(), ModEntities.OUTLAW.get())) {
             event.register(type, net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules, net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+                    (t, level, reason, pos, random) -> net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(t, level, reason, pos, random)
+                            && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL || armedNearby(level, pos)),
+                    net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         }
         // v0.27.0 정찰 디스트로이어: 밤에 떼로 (조건 통과 후 1/3)
         event.register(ModEntities.SCOUT_DESTROYER.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -125,10 +128,20 @@ public class TycoonCraft {
         // 갱단 트럭: 밤에 드물게 (조건 통과 후 1/4)
         event.register(ModEntities.GANG_TRUCK.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, reason, pos, random) -> net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(type, level, reason, pos, random)
-                        && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL || random.nextInt(4) == 0),
+                        && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL || (random.nextInt(4) == 0 && armedNearby(level, pos))),
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(ModEntities.MUTANT_SPIDER.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules, net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+    }
+
+    /** 가장 가까운 플레이어(128블록 안)가 총을 하나라도 갖고 있는지 — 총 든 몹 자연 스폰 조건 */
+    public static boolean armedNearby(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.core.BlockPos pos) {
+        var p = level.getNearestPlayer(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 128, false);
+        if (p == null) return false;
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++)
+            if (inv.getItem(i).getItem() instanceof com.tycooncraft.gun.GunItem) return true;
+        return false;
     }
 
     /** 호퍼·다른 기계가 아이템을 넣고 뺄 수 있게 */

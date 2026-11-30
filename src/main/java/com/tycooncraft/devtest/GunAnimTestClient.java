@@ -576,6 +576,22 @@ public final class GunAnimTestClient {
                     mech.discard();
                 });
             }
+            case 782 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.37.2 맨손이면 총 든 몹 자연 스폰 안 됨
+                var inv = sp.getInventory();
+                java.util.List<ItemStack> saved = new java.util.ArrayList<>();
+                for (int i = 0; i < inv.getContainerSize(); i++) saved.add(inv.getItem(i).copy());
+                inv.clearContent();
+                var sl = sp.serverLevel();
+                var pos = sp.blockPosition().offset(20, 0, 0);
+                boolean bare = com.tycooncraft.TycoonCraft.armedNearby(sl, pos);
+                boolean bareRule = net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(com.tycooncraft.registry.ModEntities.GANGSTER.get(), sl, net.minecraft.world.entity.MobSpawnType.NATURAL, pos, sl.random);
+                inv.setItem(5, new ItemStack(ModItems.PISTOL.get()));
+                boolean armed = com.tycooncraft.TycoonCraft.armedNearby(sl, pos);
+                boolean spawnerOk = net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(com.tycooncraft.registry.ModEntities.GANGSTER.get(), sl, net.minecraft.world.entity.MobSpawnType.SPAWNER, pos, sl.random);
+                inv.clearContent();
+                for (int i = 0; i < saved.size(); i++) inv.setItem(i, saved.get(i));
+                System.out.println("[AUTOTEST] v372 gunGate bare=" + bare + " bareNaturalRule=" + bareRule + " armed=" + armed + " spawnerUnaffected=" + spawnerOk);
+            });
             case 784 -> {
                 mc.options.hideGui = true;
                 liveDone = true;
