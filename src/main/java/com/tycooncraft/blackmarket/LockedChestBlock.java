@@ -80,6 +80,7 @@ public class LockedChestBlock extends BaseEntityBlock {
 
     /** 열기 시도: 결과 true = 열림 */
     public static boolean tryOpen(ServerPlayer sp, LockedChestBlockEntity be) {
+        if (be == null || be.getLevel() == null) return false;
         Level level = be.getLevel();
         BlockPos pos = be.getBlockPos();
         long now = level.getGameTime();

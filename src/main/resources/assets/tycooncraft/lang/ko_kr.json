@@ -272,7 +272,7 @@
   "subtitles.tycooncraft.emp_charge": "EMP 충전 중",
   "subtitles.tycooncraft.emp_blast": "EMP 방출",
   "block.tycooncraft.emp_generator": "EMP 발생기",
-  "tooltip.tycooncraft.emp_generator": "레드스톤 블록으로 충전(최대 4회) → 빈손 우클릭/레드스톤 신호로 가동: 3초 뒤 반경 48칸 모든 탈것 15초 먹통, 드론 추락",
+  "tooltip.tycooncraft.emp_generator": "레드스톤 블록으로 충전(최대 4회) → 빈손 우클릭/레드스톤 신호로 가동: 3초 뒤 반경 48칸 모든 탈것·포탑·CIWS 15초 먹통, 드론 추락",
   "message.tycooncraft.emp.charged": "⚡ EMP 충전 %s/%s",
   "message.tycooncraft.emp.full": "⚡ 이미 가득 충전됨 (%s회분)",
   "message.tycooncraft.emp.no_charge": "레드스톤 블록을 들고 우클릭해 충전하세요",

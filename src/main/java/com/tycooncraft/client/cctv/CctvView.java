@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Marker;
 import net.minecraft.world.level.block.state.BlockState;
@@ -148,6 +149,43 @@ public final class CctvView {
             BlockPos p = cams.get(index);
             if (!(mc.level.getBlockState(p).getBlock() instanceof CctvBlock)) select(index);   // 카메라가 부서짐 → 신호 없음
         }
+    }
+
+    /**
+     * v0.38.1 매 프레임: 화면(시점)과 CCTV 머리를 마우스에 정확히 맞춤.
+     * 시점은 머리 회전축에서 렌즈 쪽으로 뻗은 위치 → 머리가 돌면 렌즈와 같이 움직임 (따로 놀지 않음)
+     */
+    public static int frameSyncs;
+
+    @SubscribeEvent
+    public static void onFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) {
+        if (!active() || !signal || eye == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || index < 0 || index >= cams.size()) return;
+        BlockPos p = cams.get(index);
+        BlockState s = mc.level.getBlockState(p);
+        if (!(s.getBlock() instanceof CctvBlock)) return;
+        float dy = Mth.clamp(Mth.wrapDegrees(mc.player.getYRot() - yaw0), -60, 60);
+        float dp = Mth.clamp(mc.player.getXRot() - pitch0, -30, 30);
+        float yaw = baseYaw + dy, pitch = 20f + dp;
+        Direction f = s.getValue(CctvBlock.FACING);
+        // 머리 회전축: 블록 중심에서 뒤로 1.5px, 높이 9px
+        Vec3 pivot = new Vec3(p.getX() + 0.5 - f.getStepX() * (1.5 / 16), p.getY() + 9 / 16.0, p.getZ() + 0.5 - f.getStepZ() * (1.5 / 16));
+        Vec3 lens = pivot.add(Vec3.directionFromRotation(pitch, yaw).scale(0.5));
+        eye.setPos(lens.x, lens.y, lens.z);
+        eye.xo = eye.xOld = lens.x;
+        eye.yo = eye.yOld = lens.y;
+        eye.zo = eye.zOld = lens.z;
+        eye.setYRot(yaw);
+        eye.setXRot(pitch);
+        eye.yRotO = yaw;
+        eye.xRotO = pitch;
+        if (mc.level.getBlockEntity(p) instanceof com.tycooncraft.cctv.CctvBlockEntity be) {
+            be.aim(dy, pitch);
+            be.shownYaw = be.shownYawO = dy;
+            be.shownPitch = be.shownPitchO = pitch;
+        }
+        frameSyncs++;
     }
 
     /** 보는 동안 움직이지 않음 */

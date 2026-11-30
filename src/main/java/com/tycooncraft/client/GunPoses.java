@@ -51,8 +51,8 @@ public final class GunPoses {
         float agx = -Mth.HALF_PI + pitch + mainDrop, agy = main * side + yaw;
         float asx = -Mth.HALF_PI + pitch + supportDrop, asy = support * side + yaw;
         // 들고 다니는 자세(로우 레디): 총구를 앞 아래로 내리고 몸 앞에 비스듬히, 시선은 조금만 따라감
-        float bgx = cgx + pitch * 0.25f, bgy = cgy * side + yaw * 0.35f;
-        float bsx = csx == 0f ? s.xRot : csx + pitch * 0.25f, bsy = csx == 0f ? s.yRot : csy * side + yaw * 0.35f;
+        float bgx = cgx + pitch * 0.25f, bgy = cgy * side + yaw;
+        float bsx = csx == 0f ? s.xRot : csx + pitch * 0.25f, bsy = csx == 0f ? s.yRot : csy * side + yaw;   // v0.38.1: 좌우는 시선을 그대로
         float k = GunAnim.kick(e) * kickAmt;
         g.xRot = Mth.lerp(a, bgx, agx) - k;       // 반동: 총구가 위로 튐
         g.yRot = Mth.lerp(a, bgy, agy);
@@ -65,12 +65,12 @@ public final class GunPoses {
         if (u >= 0) {
             float c = smooth(seg(u, 0f, 0.12f)) * (1 - smooth(seg(u, 0.86f, 1f)));
             g.xRot = Mth.lerp(c, g.xRot, -1.05f + pitch * 0.3f);
-            g.yRot = Mth.lerp(c, g.yRot, (main + 0.25f) * side + yaw * 0.5f);
+            g.yRot = Mth.lerp(c, g.yRot, (main + 0.25f) * side + yaw);
             g.zRot = -0.15f * c * side;
             float down = smooth(seg(u, 0.08f, 0.29f)) * (1 - smooth(seg(u, 0.37f, 0.53f)));
-            float sx = Mth.lerp(c, s.xRot, -1.0f + pitch * 0.3f), sy = Mth.lerp(c, s.yRot, (support - 0.1f) * side + yaw * 0.5f);
+            float sx = Mth.lerp(c, s.xRot, -1.0f + pitch * 0.3f), sy = Mth.lerp(c, s.yRot, (support - 0.1f) * side + yaw);
             s.xRot = Mth.lerp(down, sx, 0.15f);
-            s.yRot = Mth.lerp(down, sy, 0.1f * side);
+            s.yRot = Mth.lerp(down, sy, 0.1f * side + yaw);
             s.zRot = Mth.lerp(down, 0f, -0.12f * side);
         }
     }

@@ -176,9 +176,21 @@ public class ProtoDestroyer extends PathfinderMob {
         return (float) getAttributeValue(Attributes.MOVEMENT_SPEED);
     }
 
+    /**
+     * v0.38.1 상체(조종석·양팔) 방향: 조종사가 보는 쪽으로 즉시 (다리는 천천히 따라 돎).
+     * 시점과 팔이 따로 놀지 않게 조종석 위치·총구도 이 방향 기준.
+     */
+    public float torsoYaw() {
+        return getFirstPassenger() instanceof Player p ? p.getYRot() : yBodyRot;
+    }
+
+    public float torsoYaw(float pt) {
+        return getFirstPassenger() instanceof Player p ? Mth.rotLerp(pt, p.yRotO, p.getYRot()) : Mth.rotLerp(pt, yBodyRotO, yBodyRot);
+    }
+
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float scale) {
-        return new Vec3(0, 2.45, 0.55).yRot(-yBodyRot * Mth.DEG_TO_RAD);   // 조종석 안 (기수 뒤)
+        return new Vec3(0, 2.45, 0.55).yRot(-torsoYaw() * Mth.DEG_TO_RAD);   // 조종석 안 (기수 뒤) — 상체와 같이 돎
     }
 
     @Override
@@ -193,7 +205,7 @@ public class ProtoDestroyer extends PathfinderMob {
     // ── 무기 ─────────────────────────────────────────────────────
     /** 몸 기준 국소 좌표(오른쪽+, 위, 앞)를 월드로 */
     public Vec3 local(double right, double up, double fwd) {
-        float yaw = yBodyRot * Mth.DEG_TO_RAD;
+        float yaw = torsoYaw() * Mth.DEG_TO_RAD;   // 무기·조종석은 상체 기준
         double fx = -Mth.sin(yaw), fz = Mth.cos(yaw);
         double rx = -fz, rz = fx;
         return position().add(fx * fwd + rx * right, up, fz * fwd + rz * right);

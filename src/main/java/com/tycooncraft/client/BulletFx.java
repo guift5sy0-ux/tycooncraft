@@ -141,6 +141,8 @@ public final class BulletFx {
         final TextureAtlasSprite sp;
         final float s0, s1, a0, spin, rot0, tint;
         float r = 1, g = 1, b = 1;
+        /** 연막: 밤에도 하얗게 보이도록 최소 밝기 */
+        boolean bright;
 
         Smoke(ClientLevel level, Vec3 at, Vec3 vel, float s0, float s1, float a0, int life, float tint) {
             super(level, at.x, at.y, at.z);
@@ -189,6 +191,7 @@ public final class BulletFx {
             float alpha = a0 * (t < 0.1f ? t / 0.1f : (1 - t) * (1 - t) / 0.81f);
             Vec3 c = new Vec3(Mth.lerp(pt, xo, x), Mth.lerp(pt, yo, y), Mth.lerp(pt, zo, z));
             int light = getLightColor(pt);
+            if (bright) light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;   // 연막은 언제나 하얗게
             billboard(vc, cam, c, size, rot0 + spin * (age + pt), sp, tint * r, tint * g, tint * b, alpha, light);
         }
 
@@ -454,6 +457,11 @@ public final class BulletFx {
                 new Smoke(level, new Vec3(x, y, z), new Vec3(dx, dy, dz), 0.12f, 0.55f, 0.32f, 18 + level.random.nextInt(14), 0.8f));
         e.registerSpecial(com.tycooncraft.registry.ModParticles.SMOKE_LARGE.get(), (t, level, x, y, z, dx, dy, dz) ->
                 new Smoke(level, new Vec3(x, y, z), new Vec3(dx, dy, dz), 0.3f, 1.4f, 0.5f, 30 + level.random.nextInt(25), 0.35f));
+        e.registerSpecial(com.tycooncraft.registry.ModParticles.SMOKE_SCREEN.get(), (t, level, x, y, z, dx, dy, dz) -> {
+            Smoke s = new Smoke(level, new Vec3(x, y, z), new Vec3(dx, dy, dz), 1.3f + level.random.nextFloat() * 0.6f, 3.2f + level.random.nextFloat() * 1.2f, 0.82f, 70 + level.random.nextInt(40), 1.0f);
+            s.bright = true;
+            return s;
+        });
         e.registerSpecial(com.tycooncraft.registry.ModParticles.SPARK.get(), (t, level, x, y, z, dx, dy, dz) ->
                 new Spark(level, new Vec3(x, y, z), new Vec3(dx, dy, dz)));
     }

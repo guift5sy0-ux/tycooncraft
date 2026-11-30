@@ -85,6 +85,7 @@ public class CiwsBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState st, CiwsBlockEntity t) {
+        if (level instanceof ServerLevel esl && t.empDown(esl)) return;
         if (!(level instanceof ServerLevel sl)) return;
         if (Interceptor.tick(sl, t.muzzle(), t.state, t.owner, t::takeAmmo, null) || t.state.target != t.targetId) {
             t.targetId = t.state.target;
@@ -113,9 +114,31 @@ public class CiwsBlockEntity extends BlockEntity implements MenuProvider {
         t.pitch += Mth.clamp(tp - t.pitch, -0.4f, 0.4f);
     }
 
+    /** v0.38.1 EMP: 이 시각(게임 틱)까지 먹통 */
+    public long empUntil;
+    public static int empSkipped;
+
+    public void emp(ServerLevel sl, int ticks) {
+        empUntil = Math.max(empUntil, sl.getGameTime() + ticks);
+        setChanged();
+    }
+
+    /** 먹통이면 true — 가끔 불꽃 튀김 */
+    boolean empDown(ServerLevel sl) {
+        if (sl.getGameTime() >= empUntil) return false;
+        empSkipped++;
+        if (sl.getGameTime() % 12 == 0) {
+            var c = net.minecraft.world.phys.Vec3.atCenterOf(worldPosition);
+            sl.sendParticles(com.tycooncraft.registry.ModParticles.SPARK.get(), c.x, c.y + 0.4, c.z, 4, 0.3, 0.3, 0.3, 0.15);
+            sl.sendParticles(com.tycooncraft.registry.ModParticles.SMOKE.get(), c.x, c.y + 0.6, c.z, 1, 0.1, 0.1, 0.1, 0.01);
+        }
+        return true;
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider reg) {
         super.saveAdditional(tag, reg);
+        if (empUntil > 0) tag.putLong("EmpUntil", empUntil);
         tag.put("Ammo", ammo.createTag(reg));
         if (owner != null) tag.putUUID("Owner", owner);
         tag.putInt("Target", targetId);
@@ -124,6 +147,7 @@ public class CiwsBlockEntity extends BlockEntity implements MenuProvider {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider reg) {
         super.loadAdditional(tag, reg);
+        empUntil = tag.getLong("EmpUntil");
         ammo.fromTag(tag.getList("Ammo", 10), reg);
         if (tag.hasUUID("Owner")) owner = tag.getUUID("Owner");
         targetId = tag.contains("Target") ? tag.getInt("Target") : -1;

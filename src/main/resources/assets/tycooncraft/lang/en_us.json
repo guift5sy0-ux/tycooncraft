@@ -272,7 +272,7 @@
   "subtitles.tycooncraft.emp_charge": "EMP charging",
   "subtitles.tycooncraft.emp_blast": "EMP blast",
   "block.tycooncraft.emp_generator": "EMP Generator",
-  "tooltip.tycooncraft.emp_generator": "Charge with redstone blocks (max 4) → empty-hand click or redstone signal: after 3s every vehicle within 48 blocks dies for 15s, drones crash",
+  "tooltip.tycooncraft.emp_generator": "Charge with redstone blocks (max 4) → empty-hand click or redstone signal: after 3s every vehicle, turret and CIWS within 48 blocks dies for 15s, drones crash",
   "message.tycooncraft.emp.charged": "⚡ EMP charge %s/%s",
   "message.tycooncraft.emp.full": "⚡ Fully charged (%s)",
   "message.tycooncraft.emp.no_charge": "Right click with a redstone block to charge",

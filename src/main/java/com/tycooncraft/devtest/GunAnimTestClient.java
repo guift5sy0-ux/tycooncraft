@@ -163,7 +163,13 @@ public final class GunAnimTestClient {
         var o = mc.options;
         liveT++;
         if (liveT > 316 && liveT < 376) AutoTestClient.serverKeepPub(mc, sp -> helmDrive());
-        if (System.getenv("TC_ADSCAL") != null && liveT >= 930) adsCal(mc, liveT - 930);
+        if (System.getenv("TC_ADSCAL") != null && liveT >= 1116) adsCal(mc, liveT - 1116);
+        // 재장전 중 시점 돌리기: 틱마다 9°씩 돌리고 몇 장 찍음
+        if (mc.player != null && ((liveT > 931 && liveT < 956) || (liveT > 967 && liveT < 992))) {
+            mc.player.setYRot(mc.player.getYRot() + (liveT % 16 < 8 ? 9f : -9f));
+            mc.player.setXRot(net.minecraft.util.Mth.clamp(mc.player.getXRot() + (liveT % 12 < 6 ? 3f : -3f), -30f, 30f));
+            if (liveT % 3 == 0) AutoTestClient.shotPub(mc, "reload_turn_" + liveT);
+        }
         if (liveT >= 786 && liveT <= 850 && liveT % 4 == 0 && mc.player != null)
             System.out.println("[AUTOTEST] v380 trace t=" + liveT + " veh=" + (mc.player.getVehicle() == null ? "-" : mc.player.getVehicle().getType().toShortString()) + String.format(" pos=%.1f,%.1f,%.1f", mc.player.getX(), mc.player.getY(), mc.player.getZ()) + " useDown=" + mc.options.keyUse.isDown());
         switch (liveT) {
@@ -614,10 +620,14 @@ public final class GunAnimTestClient {
                 sp.getInventory().add(new ItemStack(com.tycooncraft.gun.GunParts.item(com.tycooncraft.gun.GunPart.SCOPE)));
                 sp.getInventory().add(new ItemStack(com.tycooncraft.gun.GunParts.item(com.tycooncraft.gun.GunPart.VERTICAL_GRIP)));
                 sp.getInventory().add(new ItemStack(ModItems.SILENCER.get()));
-                var sl = sp.serverLevel();
-                var base = sl.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, sp.blockPosition().offset(-30, 0, -30));
-                sp.teleportTo(sl, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0f, 0f);
+                var sl = sp.server.overworld();
+                var bp = new net.minecraft.core.BlockPos(-60, 0, 40);
+                sl.getChunk(bp.getX() >> 4, bp.getZ() >> 4);   // 청크를 먼저 불러야 높이가 맞음
+                var base = sl.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bp);
+                sp.teleportTo(sl, base.getX() + 0.5, base.getY() + 0.1, base.getZ() + 0.5, 0f, 0f);
                 sp.setHealth(sp.getMaxHealth());
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 600, 4, false, false));
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 200, 0, false, false));
             });
             case 790 -> {
                 o.setCameraType(CameraType.FIRST_PERSON);
@@ -701,7 +711,47 @@ public final class GunAnimTestClient {
                 key(o.keyUse, false);
                 System.out.println("[AUTOTEST] v380 scopeAuto shots=" + (ctlAmmo0 - GunItem.ammo(mc.player.getMainHandItem())) + " qeBound=" + qeBound(mc));
             }
-            case 924 -> {
+            case 924 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.38.1 재장전하며 시점 돌리기
+                ItemStack r = new ItemStack(ModItems.RIFLE.get());
+                GunItem.setAmmo(r, 2);
+                sp.getInventory().setItem(sp.getInventory().selected, r);
+                sp.getInventory().add(new ItemStack(ModItems.HEAVY_AMMO.get(), 64));
+                sp.getCooldowns().removeCooldown(r.getItem());
+            });
+            case 930 -> KeyMapping.click(com.tycooncraft.client.gun.GunInput.RELOAD.getKey());
+            case 960 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                ItemStack r = new ItemStack(ModItems.PISTOL.get());
+                GunItem.setAmmo(r, 1);
+                sp.getInventory().setItem(sp.getInventory().selected, r);
+                sp.getInventory().add(new ItemStack(ModItems.LIGHT_AMMO.get(), 64));
+            });
+            case 966 -> KeyMapping.click(com.tycooncraft.client.gun.GunInput.RELOAD.getKey());
+            case 994 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.38.1 하얀 연막
+                var g = new com.tycooncraft.entity.GrenadeEntity(com.tycooncraft.registry.ModEntities.GRENADE.get(), sp, sp.serverLevel());
+                g.setItem(new ItemStack(ModItems.SMOKE_GRENADE.get()));
+                var at = sp.position().add(sp.getLookAngle().multiply(1, 0, 1).normalize().scale(7));
+                g.setPos(at.x, sp.getY() + 0.5, at.z);
+                g.setDeltaMovement(0, 0, 0);
+                sp.serverLevel().addFreshEntity(g);
+                sp.setXRot(5f);
+            });
+            case 1080 -> AutoTestClient.shotPub(mc, "smoke_white");
+            case 1084 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 3인칭: 머리를 돌린 채 재장전 → 팔이 시선 쪽
+                ItemStack r = new ItemStack(ModItems.RIFLE.get());
+                GunItem.setAmmo(r, 2);
+                sp.getInventory().setItem(sp.getInventory().selected, r);
+                sp.getInventory().add(new ItemStack(ModItems.HEAVY_AMMO.get(), 64));
+                sp.getCooldowns().removeCooldown(r.getItem());
+            });
+            case 1088 -> o.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            case 1090 -> KeyMapping.click(com.tycooncraft.client.gun.GunInput.RELOAD.getKey());
+            case 1092, 1094, 1096, 1098 -> mc.player.setYRot(mc.player.getYRot() + 15f);
+            case 1100 -> {
+                AutoTestClient.shotPub(mc, "reload_tp_turned");
+                System.out.println(String.format("[AUTOTEST] v381 bodyFollow head=%.1f body=%.1f", mc.player.yHeadRot, mc.player.yBodyRot));
+            }
+            case 1104 -> o.setCameraType(CameraType.FIRST_PERSON);
+            case 1110 -> {
                 if (System.getenv("TC_ADSCAL") == null) {
                     mc.options.hideGui = true;
                     liveDone = true;

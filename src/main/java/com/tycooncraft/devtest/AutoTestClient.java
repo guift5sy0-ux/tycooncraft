@@ -793,7 +793,13 @@ public final class AutoTestClient {
                 System.out.println("[AUTOTEST] v189 clientScreen=" + mc.level.getBlockState(V185Test.cctvScreen) + " at " + V185Test.cctvScreen + " player=" + mc.player.blockPosition() + " yaw=" + mc.player.getYRot()); }
             case 3318 -> com.tycooncraft.client.cctv.CctvView.open(V185Test.cctvScreen, V185Test.cctvLinks);
             case 3320 -> { mc.player.setYRot(mc.player.getYRot() + 45f); mc.player.setXRot(mc.player.getXRot() + 15f); }
-            case 3326 -> shot(mc, "90_cctv_cam1");
+            case 3326 -> {
+                shot(mc, "90_cctv_cam1");
+                var cam = mc.getCameraEntity();
+                var be = mc.level.getBlockEntity(V185Test.cctvLinks.get(0)) instanceof com.tycooncraft.cctv.CctvBlockEntity b ? b : null;
+                System.out.println(String.format("[AUTOTEST] v381 cctvSync frames=%d viewYaw=%.1f headYaw=%.1f viewPitch=%.1f headPitch=%.1f", com.tycooncraft.client.cctv.CctvView.frameSyncs,
+                        cam.getYRot(), be == null ? -999 : be.shownYaw, cam.getXRot(), be == null ? -999 : be.shownPitch));
+            }
             case 3328 -> com.tycooncraft.client.cctv.CctvView.select(1);
             case 3336 -> shot(mc, "91_cctv_cam2");
             case 3338 -> com.tycooncraft.client.cctv.CctvView.select(2);
@@ -809,6 +815,10 @@ public final class AutoTestClient {
             // ── v0.19.0: 프로토 디스트로이어 ──
             case 3354 -> serverDo(mc, V185Test::protoSetup);
             case 3362 -> o.setCameraType(CameraType.THIRD_PERSON_BACK);
+            case 3366 -> mc.player.setYRot(mc.player.getYRot() + 70f);   // v0.38.1 시선을 확 돌림 → 상체·팔이 바로 따라와야
+            case 3368 -> System.out.println(String.format("[AUTOTEST] v381 protoTwist twist=%.1f riderRel=%.1f", com.tycooncraft.client.mech.ProtoClient.Model.lastTwist,
+                    net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot() - ((net.minecraft.world.entity.LivingEntity) mc.player.getVehicle()).yBodyRot)));
+            case 3369 -> shot(mc, "93a_proto_twist");
             case 3372 -> { mc.getToasts().clear(); shot(mc, "93_proto_ride"); }
             case 3386 -> shot(mc, "94_proto_fire");
             case 3396 -> serverKeep(mc, V185Test::protoRockets);

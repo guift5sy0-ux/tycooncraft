@@ -14,6 +14,8 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SMOKE = PARTICLES.register("soft_smoke", () -> new SimpleParticleType(false));
     /** 크고 짙은 연기 (폭발·화재·엔진) */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SMOKE_LARGE = PARTICLES.register("soft_smoke_large", () -> new SimpleParticleType(false));
+    /** v0.38.1 연막: 크고 하얀 연기 (멀리서도 보임) */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SMOKE_SCREEN = PARTICLES.register("smoke_screen", () -> new SimpleParticleType(true));
     /** 불꽃 튐 */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SPARK = PARTICLES.register("spark", () -> new SimpleParticleType(false));
 

@@ -166,6 +166,7 @@ public class TurretBlockEntity extends BlockEntity implements MenuProvider {
     // ── 서버 ──
     public static void serverTick(Level level, BlockPos pos, BlockState state, TurretBlockEntity t) {
         if (!(level instanceof ServerLevel sl)) return;
+        if (t.empDown(sl)) return;
         if (t.cooldown > 0) t.cooldown--;
         Entity target = t.targetId >= 0 ? level.getEntity(t.targetId) : null;
         if (target == null || !t.valid(target)) {
@@ -264,9 +265,31 @@ public class TurretBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     // ── 저장·동기화 ──
+    /** v0.38.1 EMP: 이 시각(게임 틱)까지 먹통 */
+    public long empUntil;
+    public static int empSkipped;
+
+    public void emp(ServerLevel sl, int ticks) {
+        empUntil = Math.max(empUntil, sl.getGameTime() + ticks);
+        setChanged();
+    }
+
+    /** 먹통이면 true — 가끔 불꽃 튀김 */
+    boolean empDown(ServerLevel sl) {
+        if (sl.getGameTime() >= empUntil) return false;
+        empSkipped++;
+        if (sl.getGameTime() % 12 == 0) {
+            var c = net.minecraft.world.phys.Vec3.atCenterOf(worldPosition);
+            sl.sendParticles(com.tycooncraft.registry.ModParticles.SPARK.get(), c.x, c.y + 0.4, c.z, 4, 0.3, 0.3, 0.3, 0.15);
+            sl.sendParticles(com.tycooncraft.registry.ModParticles.SMOKE.get(), c.x, c.y + 0.6, c.z, 1, 0.1, 0.1, 0.1, 0.01);
+        }
+        return true;
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        if (empUntil > 0) tag.putLong("EmpUntil", empUntil);
         tag.put("Ammo", ammo.createTag(registries));
         if (owner != null) tag.putUUID("Owner", owner);
         tag.putBoolean("Intruders", intruders);
@@ -277,6 +300,7 @@ public class TurretBlockEntity extends BlockEntity implements MenuProvider {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        empUntil = tag.getLong("EmpUntil");
         ammo.fromTag(tag.getList("Ammo", 10), registries);
         if (tag.hasUUID("Owner")) owner = tag.getUUID("Owner");
         intruders = !tag.contains("Intruders") || tag.getBoolean("Intruders");

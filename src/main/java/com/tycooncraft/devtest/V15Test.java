@@ -72,6 +72,8 @@ public final class V15Test {
             level.addFreshEntity(empCar);
             BlockPos ep = new BlockPos(106, gy, 160);
             level.setBlockAndUpdate(ep, ModBlocks.EMP_GENERATOR.get().defaultBlockState());
+            level.setBlockAndUpdate(new BlockPos(110, gy, 158), ModBlocks.TURRET.get().defaultBlockState());   // v0.38.1 포탑도 먹통
+            level.setBlockAndUpdate(new BlockPos(110, gy, 163), ModBlocks.CIWS.get().defaultBlockState());
             if (level.getBlockEntity(ep) instanceof com.tycooncraft.machine.EmpGeneratorBlockEntity be) {
                 var fp = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
                 be.arm(fp);                       // 충전 없음 → 거부
@@ -81,7 +83,15 @@ public final class V15Test {
             }
         }
         if (t == 100) System.out.println("[AUTOTEST] v15 emp before carEmp=" + empCar.empTicks());
-        if (t == 130) System.out.println("[AUTOTEST] v15 emp after carEmp=" + empCar.empTicks() + " hits=" + com.tycooncraft.machine.EmpPulse.hits);
+        if (t == 130) {
+            long now = level.getGameTime();
+            long tu = level.getBlockEntity(new BlockPos(110, gy, 158)) instanceof com.tycooncraft.turret.TurretBlockEntity tb ? tb.empUntil - now : -1;
+            long cu = level.getBlockEntity(new BlockPos(110, gy, 163)) instanceof com.tycooncraft.turret.CiwsBlockEntity cb ? cb.empUntil - now : -1;
+            System.out.println("[AUTOTEST] v15 emp after carEmp=" + empCar.empTicks() + " hits=" + com.tycooncraft.machine.EmpPulse.hits
+                    + " turretHits=" + com.tycooncraft.machine.EmpPulse.turretHits + " turretLeft=" + tu + " ciwsLeft=" + cu + " skipped=" + com.tycooncraft.turret.TurretBlockEntity.empSkipped);
+            level.removeBlock(new BlockPos(110, gy, 158), false);
+            level.removeBlock(new BlockPos(110, gy, 163), false);
+        }
         // ── 배: 수조 ──
         if (t == 50) {
             for (int x = 98; x <= 126; x++) for (int z = 98; z <= 126; z++) {

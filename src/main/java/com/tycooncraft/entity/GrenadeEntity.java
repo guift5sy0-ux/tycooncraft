@@ -107,13 +107,13 @@ public class GrenadeEntity extends ThrowableItemProjectile {
         float grow = Math.min(1f, st / 30f);
         float fade = st > SMOKE_TIME - 80 ? (SMOKE_TIME - st) / 80f : 1f;
         double r = 1.2 + 3.3 * grow;
-        int n = (int) (18 * fade) + 1;
+        int n = (int) (6 * fade) + 1;   // v0.38.1: 하얀 연막 (큼직하게 오래 남음)
         for (int i = 0; i < n; i++) {
             double a = random.nextDouble() * Math.PI * 2, d = Math.sqrt(random.nextDouble()) * r;
-            double y = random.nextDouble() * (1.2 + 2.2 * grow);
-            level().addAlwaysVisibleParticle(i % 3 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.WHITE_SMOKE, true,
+            double y = random.nextDouble() * (1.0 + 2.0 * grow);
+            level().addAlwaysVisibleParticle(com.tycooncraft.registry.ModParticles.SMOKE_SCREEN.get(), true,
                     getX() + Math.cos(a) * d, getY() + y, getZ() + Math.sin(a) * d,
-                    random.nextGaussian() * 0.01, i % 3 == 0 ? 0.008 : 0.02, random.nextGaussian() * 0.01);
+                    random.nextGaussian() * 0.01, 0.004, random.nextGaussian() * 0.01);
         }
     }
 

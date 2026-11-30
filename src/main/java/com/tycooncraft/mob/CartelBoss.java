@@ -63,7 +63,7 @@ public class CartelBoss extends GunnerEntity {
             g.setTarget(getTarget());
             sl.addFreshEntity(g);
         }
-        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 1, getZ(), 30, 2, 0.5, 2, 0.02);
+        sl.sendParticles(com.tycooncraft.registry.ModParticles.SMOKE_SCREEN.get(), getX(), getY() + 1, getZ(), 24, 2, 0.5, 2, 0.01);   // 하얀 연막
     }
 
     @Override
