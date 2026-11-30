@@ -106,14 +106,14 @@ public final class VehicleClientHooks implements VehicleHooks.Client {
             damageSmoke(t, t.toWorld(new Vec3(0, 1.6, 2.0)), r);
         } else if (v instanceof com.tycooncraft.vehicle.JetEntity j) {
             if (j.engineRunning()) {
-                Vec3 back = Vec3.directionFromRotation(j.getXRot(), j.getYRot()).scale(-4.3);
+                Vec3 back = Vec3.directionFromRotation(j.getXRot(), j.getYRot()).scale(-4.3 * com.tycooncraft.vehicle.JetEntity.S);
                 for (int s = -1; s <= 1; s += 2) {
-                    Vec3 side = Vec3.directionFromRotation(0, j.getYRot() + 90).scale(s * 7 / 32.0);
-                    Vec3 p = v.position().add(0, 0.9, 0).add(back).add(side);
+                    Vec3 side = Vec3.directionFromRotation(0, j.getYRot() + 90).scale(s * 7 / 32.0 * com.tycooncraft.vehicle.JetEntity.S);
+                    Vec3 p = v.position().add(0, 0.9 * com.tycooncraft.vehicle.JetEntity.S, 0).add(back).add(side);
                     level.addParticle(j.forwardSpeed > 1.2 ? ParticleTypes.FLAME : com.tycooncraft.registry.ModParticles.SMOKE.get(), p.x, p.y, p.z, 0, 0, 0);
                 }
             }
-            damageSmoke(j, new Vec3(0, 1.2, 0), r);
+            damageSmoke(j, new Vec3(0, 1.2 * com.tycooncraft.vehicle.JetEntity.S, 0), r);
         } else if (v instanceof LocomotiveEntity loco) {
             loco.wheelAngleO = loco.wheelAngle;
             double sp = Math.sqrt(Math.pow(v.getX() - v.xo, 2) + Math.pow(v.getZ() - v.zo, 2));

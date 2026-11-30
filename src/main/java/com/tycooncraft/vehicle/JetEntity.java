@@ -26,7 +26,12 @@ import net.minecraft.world.phys.Vec3;
  */
 public class JetEntity extends VehicleEntity {
     // 눈이 캐노피 위로 오도록 (1인칭에서 기수·동체에 시야가 가리지 않게)
-    private static final Vec3 SEAT = new Vec3(0, 27 / 32.0, -62 / 32.0);
+    /** v0.38.2 크기 배율 (예전 대비 1.6배: 길이 약 15블록, 날개폭 약 12.7블록) */
+    public static final float S = 1.6f;
+    /** 회전 중심 높이 */
+    public static final double PIVOT = 1.0 * S;
+    /** 조종석: 몸은 그대로라 눈높이(좌석 위 약 1.02블록)가 커진 캐노피 안에 오도록 높이를 따로 맞춤 */
+    private static final Vec3 SEAT = new Vec3(0, (27 / 32.0 + 1.02) * S - 1.02, -62 / 32.0 * S);
     /** 최고 속도 130 km/h (= 130 / 72 블록/틱) */
     public static final double MAX_SPEED = 130.0 / 72.0, LIFT_SPEED = 0.85;
     private float yawVel, pitchVel;
@@ -60,9 +65,9 @@ public class JetEntity extends VehicleEntity {
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, net.minecraft.world.entity.EntityDimensions dims, float pt) {
         Vec3 s = seatLocal(0);
         double th = -getXRot() * Mth.DEG_TO_RAD;
-        double y = s.y - 1.0, z = s.z;
+        double y = s.y - PIVOT, z = s.z;
         double y2 = y * Math.cos(th) - z * Math.sin(th), z2 = y * Math.sin(th) + z * Math.cos(th);
-        return toWorld(new Vec3(s.x, y2 + 1.0, z2));
+        return toWorld(new Vec3(s.x, y2 + PIVOT, z2));
     }
 
     /** 배럴 롤 (클라이언트 표시): 남은 틱 */
@@ -232,7 +237,7 @@ public class JetEntity extends VehicleEntity {
         super.handleAction(player, action);
         if (getControllingPassenger() != player) return;
         Vec3 dir = Vec3.directionFromRotation(getXRot(), getYRot());
-        Vec3 nose = position().add(0, 1.0, 0).add(dir.scale(4.5));
+        Vec3 nose = position().add(0, PIVOT, 0).add(dir.scale(4.5 * S));
         if (action == ACTION_FIRE && gunCooldown == 0) {
             if (!player.getAbilities().instabuild && !take(player, ModItems.HEAVY_AMMO.get())) {
                 {} /* v0.18.9: 전투 안내 문구 제거 */
@@ -240,7 +245,7 @@ public class JetEntity extends VehicleEntity {
             }
             gunCooldown = 2;
             for (int k = -1; k <= 1; k += 2) {
-                Vec3 side = Vec3.directionFromRotation(0, getYRot() + 90).scale(k * 0.6);
+                Vec3 side = Vec3.directionFromRotation(0, getYRot() + 90).scale(k * 0.6 * S);
                 Vec3 spread = dir.add(random.nextGaussian() * 0.012, random.nextGaussian() * 0.012, random.nextGaussian() * 0.012).normalize();
                 Ballistics.nextKind = 3;
                 Ballistics.nextSpeed = 34f;
@@ -255,7 +260,7 @@ public class JetEntity extends VehicleEntity {
             }
             missileCooldown = 30;
             Vec3 v = getDeltaMovement().add(dir.scale(2.2));
-            level().addFreshEntity(RocketEntity.create(ModEntities.ROCKET.get(), level(), player, nose.add(0, -0.8, 0), v, RocketEntity.MISSILE, 4.0f));
+            level().addFreshEntity(RocketEntity.create(ModEntities.ROCKET.get(), level(), player, nose.add(0, -0.8 * S, 0), v, RocketEntity.MISSILE, 4.0f));
             level().playSound(null, nose.x, nose.y, nose.z, ModSounds.RPG_FIRE.get(), SoundSource.PLAYERS, 3.0f, 1.2f);
         }
     }

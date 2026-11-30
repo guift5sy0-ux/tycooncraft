@@ -46,7 +46,7 @@ public final class ModEntities {
                     .sized(3.4f, 2.4f).clientTrackingRange(10).updateInterval(1).build("tank"));
     public static final DeferredHolder<EntityType<?>, EntityType<JetEntity>> FIGHTER_JET = ENTITIES.register("fighter_jet",
             () -> EntityType.Builder.<JetEntity>of(JetEntity::new, MobCategory.MISC)
-                    .sized(3.4f, 2.0f).clientTrackingRange(16).updateInterval(1).build("fighter_jet"));
+                    .sized(3.4f * 1.6f, 2.0f * 1.6f).clientTrackingRange(16).updateInterval(1).build("fighter_jet"));
     public static final DeferredHolder<EntityType<?>, EntityType<RocketEntity>> ROCKET = ENTITIES.register("rocket",
             () -> EntityType.Builder.<RocketEntity>of(RocketEntity::new, MobCategory.MISC)
                     .sized(0.4f, 0.4f).clientTrackingRange(10).updateInterval(1).build("rocket"));

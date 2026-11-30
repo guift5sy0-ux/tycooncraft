@@ -68,7 +68,7 @@ public final class VehicleKeys {
         else if (v instanceof LocomotiveEntity) event.setDistance(Math.max(event.getDistance(), 8f));
         else if (v instanceof CarEntity) event.setDistance(Math.max(event.getDistance(), 7f));
         else if (v instanceof com.tycooncraft.vehicle.TankEntity) event.setDistance(Math.max(event.getDistance(), 10f));
-        else if (v instanceof com.tycooncraft.vehicle.JetEntity) event.setDistance(Math.max(event.getDistance(), 15f));
+        else if (v instanceof com.tycooncraft.vehicle.JetEntity) event.setDistance(Math.max(event.getDistance(), 15f * com.tycooncraft.vehicle.JetEntity.S));
     }
 
     private VehicleKeys() {}
