@@ -8,14 +8,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 헬리콥터 "TC AIR": 4인승. 시동 후 로터가 다 돌아야 이륙.
+ * 군용 헬기 "UH-7" (블랙호크급): 조종석 2 + 객실 2. 시동 후 로터가 다 돌아야 이륙.
  * W/S 전진·후진, A/D 방향 전환, 스페이스 상승, Ctrl 하강, 손 떼면 제자리 비행.
  * 연료가 떨어지면 로터가 천천히 멈추며 자동 회전으로 천천히 내려온다.
  */
 public class HelicopterEntity extends VehicleEntity {
     private static final Vec3[] SEATS = {
-            new Vec3(-12 / 32.0, 24 / 32.0, -26 / 32.0), new Vec3(12 / 32.0, 24 / 32.0, -26 / 32.0),
-            new Vec3(-12 / 32.0, 24 / 32.0, 6 / 32.0), new Vec3(12 / 32.0, 24 / 32.0, 6 / 32.0)};
+            new Vec3(-13 / 32.0, 24 / 32.0, -47 / 32.0), new Vec3(13 / 32.0, 24 / 32.0, -47 / 32.0),
+            new Vec3(-13 / 32.0, 22 / 32.0, -8 / 32.0), new Vec3(13 / 32.0, 22 / 32.0, -8 / 32.0)};
 
     /** 로터 회전 (0~1), 클라이언트 표시용 각도·기울기 */
     public float rotor;

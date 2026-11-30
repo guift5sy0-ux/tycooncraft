@@ -12,11 +12,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 
-/** 헬기: 동체 + 메인 로터(회전) + 꼬리 로터(회전), 전진하면 기수가 숙여지고 선회하면 기울어짐 */
+/** 군용 헬기 UH-7: 동체 + 메인 로터(회전) + 꼬리 로터(회전), 전진하면 기수가 숙여지고 선회하면 기울어짐 */
 public class HelicopterRenderer extends EntityRenderer<HelicopterEntity> {
     private static final float K = 5f;
-    private static final float[] MAST = {0, 100, -6};
-    private static final float[] TAIL = {6, 70, 190};
+    private static final float[] MAST = {0, 98, -6};
+    private static final float[] TAIL = {13, 104, 184};
 
     public HelicopterRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -26,7 +26,7 @@ public class HelicopterRenderer extends EntityRenderer<HelicopterEntity> {
     @Override
     public boolean shouldRender(HelicopterEntity e, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
         // 꼬리와 로터가 히트박스 밖으로 길게 나가므로 넉넉한 상자로 판정
-        AABB box = e.getBoundingBox().inflate(7.0, 2.0, 7.0);
+        AABB box = e.getBoundingBox().inflate(7.5, 2.5, 7.5);
         return frustum.isVisible(box) || super.shouldRender(e, frustum, x, y, z);
     }
 
@@ -52,6 +52,7 @@ public class HelicopterRenderer extends EntityRenderer<HelicopterEntity> {
 
         ps.pushPose();
         VehicleModels.translateUnits(ps, TAIL[0], TAIL[1], TAIL[2]);
+        ps.mulPose(Axis.ZP.rotationDegrees(-20f));   // 꼬리 로터 20° 기울임 (블랙호크식)
         ps.mulPose(Axis.XP.rotation(Mth.lerp(pt, heli.tailAngleO, heli.tailAngle)));
         VehicleModels.part(ps, vc, VehicleModels.HELI_TAIL_ROTOR, K, light);
         ps.popPose();

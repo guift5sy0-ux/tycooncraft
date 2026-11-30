@@ -75,7 +75,11 @@ public final class GunAnimTestClient {
             gi = 0;
             si = -2;
             wait = 0;
-            if (System.getenv("TC_BIKEONLY") != null) {   // 바이크 컷만 빠르게
+            if (System.getenv("TC_VEHVIEW") != null) {   // 차·헬기 외관/실내 컷만 빠르게
+                gi = KINDS.length;
+                liveT = 1999;
+                wait = 40;
+            } else if (System.getenv("TC_BIKEONLY") != null) {   // 바이크 컷만 빠르게
                 gi = KINDS.length;
                 liveT = 530;
                 wait = 40;
@@ -162,6 +166,10 @@ public final class GunAnimTestClient {
     static void live(Minecraft mc, int phaseT) {
         var o = mc.options;
         liveT++;
+        if (liveT >= 2000) {
+            vehView(mc);
+            return;
+        }
         if (liveT > 316 && liveT < 376) AutoTestClient.serverKeepPub(mc, sp -> helmDrive());
         if (System.getenv("TC_ADSCAL") != null && liveT >= 1116) adsCal(mc, liveT - 1116);
         // 재장전 중 시점 돌리기: 틱마다 9°씩 돌리고 몇 장 찍음
@@ -853,6 +861,201 @@ public final class GunAnimTestClient {
 
     static com.tycooncraft.vehicle.HellBikeEntity bike, bike2;
     static net.minecraft.world.entity.Entity demoRider;
+    static com.tycooncraft.vehicle.VehicleEntity vvCar, vvHeli;
+    static java.util.List<net.minecraft.world.entity.Entity> vvDummies = new java.util.ArrayList<>();
+
+    static com.tycooncraft.vehicle.VehicleEntity vvPendV;
+    static int vvPend;
+    static float vvPendYaw, vvPendPitch;
+
+    /** 플레이어를 탈것 옆으로 옮겨 두고, 몇 틱 뒤에 태움 (순간이동과 같은 틱에 타면 클라이언트에서 내려짐) */
+    static void vvRide(Minecraft mc, com.tycooncraft.vehicle.VehicleEntity v, int dummies, float yawOff, float pitch) {
+        AutoTestClient.serverKeepPub(mc, sp -> {
+            sp.stopRiding();
+            for (var d : vvDummies) d.discard();
+            vvDummies.clear();
+            sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            var sl = sp.serverLevel();
+            for (int i = 0; i < dummies; i++) {
+                var g = com.tycooncraft.registry.ModEntities.GANGSTER.get().create(sl);
+                g.moveTo(v.getX(), v.getY(), v.getZ(), v.getYRot(), 0);
+                g.setNoAi(true);
+                sl.addFreshEntity(g);
+                g.startRiding(v, true);
+                vvDummies.add(g);
+            }
+            sp.getInventory().setItem(sp.getInventory().selected, ItemStack.EMPTY);
+            sp.teleportTo(sl, v.getX(), v.getY() + 0.5, v.getZ(), v.getYRot(), pitch);
+        });
+        vvPendV = v;
+        vvPend = 3;
+        vvPendYaw = yawOff;
+        vvPendPitch = pitch;
+    }
+
+    static void vvRideNow(Minecraft mc) {
+        var v = vvPendV;
+        float yawOff = vvPendYaw, pitch = vvPendPitch;
+        var ce = mc.level.getEntity(v.getId());
+        if (ce != null) mc.gameMode.interact(mc.player, ce, net.minecraft.world.InteractionHand.MAIN_HAND);   // 실제 우클릭 탑승
+        AutoTestClient.serverKeepPub(mc, sp -> {
+            boolean ok = sp.getVehicle() == v || sp.startRiding(v, true);
+            sp.setYRot(v.getYRot() + yawOff);
+            sp.setYHeadRot(v.getYRot() + yawOff);
+            sp.setXRot(pitch);
+            System.out.println("[AUTOTEST] vv ride " + v.getType().toShortString() + " ok=" + ok + " seat=" + v.getPassengers().indexOf(sp) + String.format(" eye=%.2f", sp.getEyeY() - v.getY()));
+        });
+    }
+
+    /** 운전석 더미만 남기고 플레이어는 운전석으로 (3인칭 전신 컷용) */
+    static void vvRide0(net.minecraft.server.level.ServerPlayer sp, com.tycooncraft.vehicle.VehicleEntity v) {
+        for (var d : vvDummies) d.discard();
+        vvDummies.clear();
+        sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        sp.getInventory().setItem(sp.getInventory().selected, ItemStack.EMPTY);
+        sp.teleportTo(sp.serverLevel(), v.getX(), v.getY() + 0.5, v.getZ(), v.getYRot(), 10f);
+        vvPendV = v;
+        vvPend = 3;
+        vvPendYaw = 0;
+        vvPendPitch = 10f;
+    }
+
+    static void vvLook(Minecraft mc, com.tycooncraft.vehicle.VehicleEntity v, float yawOff, float pitch) {
+        if (mc.player == null) return;
+        mc.player.setYRot(v.getYRot() + yawOff);
+        mc.player.yRotO = mc.player.getYRot();
+        mc.player.setXRot(pitch);
+        mc.player.xRotO = pitch;
+    }
+
+    static void vehView(Minecraft mc) {
+        var o = mc.options;
+        int t = liveT - 2000;
+        if (t > 0 && t < 60) return;          // 멀리 순간이동한 뒤 청크 로딩 대기
+        if (t >= 60) t -= 55;
+        if (vvPend > 0 && --vvPend == 0) vvRideNow(mc);
+        switch (t) {
+            case 0 -> {
+                o.hideGui = true;
+                o.setCameraType(CameraType.FIRST_PERSON);
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    var sl = sp.serverLevel();
+                    sp.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                    int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 170, 350);
+                    sp.teleportTo(sl, 170.5, y + 3, 350.5, 0f, 0f);
+                });
+            }
+            case 5 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                var sl = sp.serverLevel();
+                sl.setDayTime(6000);
+                for (int cx = 9; cx <= 12; cx++) for (int cz = 20; cz <= 24; cz++) sl.getChunk(cx, cz);
+                var base = sl.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, new net.minecraft.core.BlockPos(170, 0, 350));
+                var c = com.tycooncraft.registry.ModEntities.CAR.get().create(sl);
+                c.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 90f, 0);
+                c.setFuel(5000);
+                sl.addFreshEntity(c);
+                vvCar = c;
+                var h = com.tycooncraft.registry.ModEntities.HELICOPTER.get().create(sl);
+                h.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 18.5, 90f, 0);
+                h.setFuel(5000);
+                sl.addFreshEntity(h);
+                vvHeli = h;
+                System.out.println("[AUTOTEST] vv spawn at " + base);
+                cam(sp, c, -3.4, 1.7, -4.4, 0, 0.6, 0);
+            });
+            case 10 -> AutoTestClient.shotPub(mc, "vv_car_f34");
+            case 12 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, vvCar, 3.6, 1.8, 4.4, 0, 0.6, 0));
+            case 18 -> AutoTestClient.shotPub(mc, "vv_car_r34");
+            case 20 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, vvCar, -6.2, 1.0, 0.05, 0, 0.7, 0.0));
+            case 26 -> AutoTestClient.shotPub(mc, "vv_car_side");
+            case 28 -> vvRide(mc, vvCar, 0, 0, 8f);
+            case 34 -> vvLook(mc, vvCar, 0, 8f);
+            case 36 -> AutoTestClient.shotPub(mc, "vv_car_drv");
+            case 38 -> vvLook(mc, vvCar, 70, 15f);
+            case 41 -> AutoTestClient.shotPub(mc, "vv_car_drv_r");
+            case 43 -> vvLook(mc, vvCar, -80, 10f);
+            case 46 -> AutoTestClient.shotPub(mc, "vv_car_drv_l");
+            case 48 -> {
+                vvLook(mc, vvCar, 0, 15f);
+                o.setCameraType(CameraType.THIRD_PERSON_BACK);
+            }
+            case 54 -> {
+                AutoTestClient.shotPub(mc, "vv_car_tp");
+                System.out.println("[AUTOTEST] vv tp spec=" + mc.player.isSpectator() + " invis=" + mc.player.isInvisible() + " veh=" + mc.player.getVehicle()
+                        + String.format(" pY=%.2f vY=%.2f", mc.player.getY(), mc.player.getVehicle() == null ? 0 : mc.player.getVehicle().getY()) + " cam=" + mc.gameRenderer.getMainCamera().isDetached());
+            }
+            case 56 -> o.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            case 61 -> AutoTestClient.shotPub(mc, "vv_car_tp_full");
+            case 62 -> {
+                o.setCameraType(CameraType.FIRST_PERSON);
+                AutoTestClient.serverKeepPub(mc, sp -> {   // 뒷좌석 시점: 운전석엔 더미, 관전 카메라를 뒷좌석 눈높이에
+                    sp.stopRiding();
+                    var g = com.tycooncraft.registry.ModEntities.GANGSTER.get().create(sp.serverLevel());
+                    g.moveTo(vvCar.getX(), vvCar.getY(), vvCar.getZ(), vvCar.getYRot(), 0);
+                    g.setNoAi(true);
+                    sp.serverLevel().addFreshEntity(g);
+                    g.startRiding(vvCar, true);
+                    vvDummies.add(g);
+                    sp.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                    cam(sp, vvCar, -14 / 32.0, 14 / 32.0 + 1.02, 27 / 32.0, -10 / 32.0, 1.25, -3.0);
+                });
+            }
+            case 68 -> AutoTestClient.shotPub(mc, "vv_car_rear");
+            case 74 -> {
+                o.setCameraType(CameraType.FIRST_PERSON);
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    sp.stopRiding();
+                    for (var d : vvDummies) d.discard();
+                    vvDummies.clear();
+                    sp.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                    cam(sp, vvHeli, -8.5, 4.2, -9.0, 0, 1.6, 1.0);
+                });
+            }
+            case 82 -> AutoTestClient.shotPub(mc, "vv_heli_f34");
+            case 84 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, vvHeli, 9.0, 3.6, 10.0, 0, 1.8, 2.0));
+            case 90 -> AutoTestClient.shotPub(mc, "vv_heli_r34");
+            case 92 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, vvHeli, -12.5, 2.0, 1.5, 0, 1.6, 1.5));
+            case 98 -> AutoTestClient.shotPub(mc, "vv_heli_side");
+            case 100 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, vvHeli, 0.8, 2.0, -7.0, 0, 1.4, 0));
+            case 106 -> AutoTestClient.shotPub(mc, "vv_heli_front");
+            case 108 -> vvRide(mc, vvHeli, 0, 0, 10f);
+            case 114 -> vvLook(mc, vvHeli, 0, 10f);
+            case 116 -> AutoTestClient.shotPub(mc, "vv_heli_pilot");
+            case 118 -> vvLook(mc, vvHeli, 75, 10f);
+            case 121 -> AutoTestClient.shotPub(mc, "vv_heli_pilot_r");
+            case 123 -> vvLook(mc, vvHeli, -75, 10f);
+            case 126 -> AutoTestClient.shotPub(mc, "vv_heli_pilot_l");
+            case 128 -> vvLook(mc, vvHeli, 0, 40f);
+            case 131 -> AutoTestClient.shotPub(mc, "vv_heli_pilot_dn");
+            case 133 -> {
+                vvLook(mc, vvHeli, 0, 15f);
+                o.setCameraType(CameraType.THIRD_PERSON_BACK);
+            }
+            case 139 -> AutoTestClient.shotPub(mc, "vv_heli_tp");
+            case 141 -> {
+                o.setCameraType(CameraType.FIRST_PERSON);
+                vvRide(mc, vvHeli, 1, 0, 10f);
+            }
+            case 147 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                sp.stopRiding();
+                sp.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                cam(sp, vvHeli, -13 / 32.0, 22 / 32.0 + 1.02, -8 / 32.0, -10 / 32.0, 1.4, -4.0);
+            });
+            case 149 -> AutoTestClient.shotPub(mc, "vv_heli_cabin");
+            case 151 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, vvHeli, -13 / 32.0, 22 / 32.0 + 1.02, -8 / 32.0, -4.0, 1.4, 0.0));
+            case 154 -> AutoTestClient.shotPub(mc, "vv_heli_cabin_l");
+            case 156 -> {
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    sp.stopRiding();
+                    for (var d : vvDummies) d.discard();
+                    vvDummies.clear();
+                });
+                liveDone = true;
+            }
+            default -> {
+            }
+        }
+    }
     static net.minecraft.core.BlockPos lavaC, leafBase;
     static float lavaYaw0;
     static int ctlAmmo0;

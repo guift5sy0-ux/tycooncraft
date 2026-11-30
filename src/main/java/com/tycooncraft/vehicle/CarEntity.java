@@ -9,14 +9,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 자동차 "TC 타이쿤 GT": 4인승. W/S 가속·브레이크(후진), A/D 조향(움직일 때만), 스페이스 경적.
+ * 세단 "타이쿤 S": 4인승. W/S 가속·브레이크(후진), A/D 조향(움직일 때만), 스페이스 경적.
  * 1칸 턱은 그대로 올라감. 빠르게 들이받으면 몹에게 피해.
  */
 public class CarEntity extends VehicleEntity {
     public static final double MAX_SPEED = 0.95, MAX_REVERSE = 0.3, ACCEL = 0.022;
     private static final Vec3[] SEATS = {
-            new Vec3(-14 / 32.0, 14 / 32.0, 8 / 32.0), new Vec3(14 / 32.0, 14 / 32.0, 8 / 32.0),
-            new Vec3(-14 / 32.0, 14 / 32.0, 34 / 32.0), new Vec3(14 / 32.0, 14 / 32.0, 34 / 32.0)};
+            new Vec3(-14 / 32.0, 14 / 32.0, 5 / 32.0), new Vec3(14 / 32.0, 14 / 32.0, 5 / 32.0),
+            new Vec3(-14 / 32.0, 14 / 32.0, 27 / 32.0), new Vec3(14 / 32.0, 14 / 32.0, 27 / 32.0)};
 
     /** 클라이언트 표시: 바퀴 회전각, 조향각 */
     public float wheelAngle, wheelAngleO, steer, steerO;

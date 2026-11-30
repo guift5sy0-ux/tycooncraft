@@ -11,11 +11,11 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** 자동차: 차체 + 바퀴 4개(굴러감, 앞바퀴 조향), 회전할 때 차체 기울어짐 */
+/** 세단: 차체 + 바퀴 4개(굴러감, 앞바퀴 조향), 회전할 때 차체 기울어짐 */
 public class CarRenderer extends EntityRenderer<CarEntity> {
     private static final float K = 2f;
     /** 바퀴 중심 (단위 1/32 블록): 앞 = -Z */
-    private static final float[][] WHEELS = {{31, 15, -46}, {-31, 15, -46}, {31, 15, 46}, {-31, 15, 46}};
+    private static final float[][] WHEELS = {{31, 14, -47}, {-31, 14, -47}, {31, 14, 47}, {-31, 14, 47}};
 
     public CarRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
