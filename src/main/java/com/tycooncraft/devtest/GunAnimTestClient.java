@@ -75,7 +75,11 @@ public final class GunAnimTestClient {
             gi = 0;
             si = -2;
             wait = 0;
-            if (System.getenv("TC_VEHVIEW") != null) {   // 차·헬기 외관/실내 컷만 빠르게
+            if (System.getenv("TC_DULLAHAN") != null) {   // 헬 듀라한 테스트
+                gi = KINDS.length;
+                liveT = 2999;
+                wait = 40;
+            } else if (System.getenv("TC_VEHVIEW") != null) {   // 차·헬기 외관/실내 컷만 빠르게
                 gi = KINDS.length;
                 liveT = 1999;
                 wait = 40;
@@ -166,6 +170,10 @@ public final class GunAnimTestClient {
     static void live(Minecraft mc, int phaseT) {
         var o = mc.options;
         liveT++;
+        if (liveT >= 3000) {
+            dullahanTest(mc);
+            return;
+        }
         if (liveT >= 2000) {
             vehView(mc);
             return;
@@ -926,6 +934,130 @@ public final class GunAnimTestClient {
         mc.player.yRotO = mc.player.getYRot();
         mc.player.setXRot(pitch);
         mc.player.xRotO = pitch;
+    }
+
+    static com.tycooncraft.mob.HellDullahan dlh;
+
+    static void dlhLog(net.minecraft.server.level.ServerPlayer sp, String tag) {
+        var b = dlh.bike();
+        System.out.println("[AUTOTEST] v400 " + tag + String.format(" dist=%.1f", dlh.distanceTo(sp)) + " riding=" + (b != null)
+                + (b != null ? String.format(" bikeSpeed=%.2f engine=%s", b.forwardSpeed, b.engineRunning()) : "")
+                + " target=" + (dlh.getTarget() != null) + " rams=" + com.tycooncraft.mob.HellDullahan.RAMS + " slashes=" + com.tycooncraft.mob.HellDullahan.SLASHES
+                + " revs=" + com.tycooncraft.mob.HellDullahan.REVS + String.format(" hp=%.0f", sp.getHealth()) + " fire=" + sp.isOnFire());
+    }
+
+    static void dullahanTest(Minecraft mc) {
+        var o = mc.options;
+        int t = liveT - 3000;
+        if (t > 0 && t < 60) return;
+        if (t >= 60) t -= 55;
+        switch (t) {
+            case 0 -> {
+                o.hideGui = true;
+                o.setCameraType(CameraType.FIRST_PERSON);
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    var sl = sp.serverLevel();
+                    sp.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                    for (int cx = 6; cx <= 16; cx++) for (int cz = 18; cz <= 26; cz++) sl.getChunk(cx, cz);
+                    int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 170, 350);
+                    sp.teleportTo(sl, 170.5, y + 3, 350.5, 0f, 0f);
+                    sl.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, sl.getServer());
+                });
+            }
+            case 5 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                var sl = sp.serverLevel();
+                sl.setDayTime(18000);   // 밤: 발광이 잘 보이게
+                var base = sl.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, new net.minecraft.core.BlockPos(170, 0, 350));
+                dlh = (com.tycooncraft.mob.HellDullahan) com.tycooncraft.registry.ModEntities.HELL_DULLAHAN.get().spawn(sl, base, net.minecraft.world.entity.MobSpawnType.SPAWN_EGG);
+                dlh.setNoAi(true);
+                dlh.setYRot(90f);
+                dlh.bike().setYRot(90f);
+                System.out.println("[AUTOTEST] v400 spawned riding=" + (dlh.bike() != null) + " wild=" + (dlh.bike() != null && dlh.bike().isWild()) + " sword=" + dlh.getMainHandItem());
+                cam(sp, dlh.bike(), -2.6, 1.6, -2.4, 0, 1.0, 0.2);
+            });
+            case 14 -> AutoTestClient.shotPub(mc, "v400_dlh_f34");
+            case 16 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, dlh.bike(), -3.4, 1.3, 0.2, 0, 1.1, 0.2));
+            case 22 -> AutoTestClient.shotPub(mc, "v400_dlh_side");
+            case 24 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, dlh.bike(), 1.6, 2.6, 2.6, 0, 1.3, 0));
+            case 30 -> AutoTestClient.shotPub(mc, "v400_dlh_back");
+            case 32 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 플레이어(생존·무적급 저항) 20블록 앞에 세우고 AI 켬
+                sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 2000, 4, false, false));
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 2000, 4, false, false));
+                sp.getInventory().setItem(sp.getInventory().selected, ItemStack.EMPTY);
+                var b = dlh.bike();
+                var fwd = net.minecraft.world.phys.Vec3.directionFromRotation(0, b.getYRot());
+                var p = b.position().add(fwd.scale(-22));   // 바이크 뒤쪽 22블록 (돌아서 와야 함)
+                sp.teleportTo(sp.serverLevel(), p.x, b.getY(), p.z, b.getYRot(), 5f);
+                dlh.setNoAi(false);
+                dlh.setTarget(sp);
+            });
+            case 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                dlhLog(sp, "chase");
+                sp.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, dlh.position().add(0, 1, 0));
+            });
+            case 70 -> AutoTestClient.shotPub(mc, "v400_dlh_charge1");
+            case 90 -> AutoTestClient.shotPub(mc, "v400_dlh_charge2");
+            case 110 -> AutoTestClient.shotPub(mc, "v400_dlh_charge3");
+            case 245 -> {
+                o.setCameraType(CameraType.THIRD_PERSON_BACK);
+                AutoTestClient.serverKeepPub(mc, sp -> sp.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, dlh.position().add(0, 1, 0)));
+            }
+            case 250 -> AutoTestClient.shotPub(mc, "v400_dlh_tp");
+            case 252 -> {
+                o.setCameraType(CameraType.FIRST_PERSON);
+                AutoTestClient.serverKeepPub(mc, sp -> {   // 처치: 바이크 드롭 확률 100%로 강제
+                    var b = dlh.bike();
+                    int bikeId = b == null ? -1 : b.getId();
+                    com.tycooncraft.mob.HellDullahan.dropChanceOverride = 1.0;
+                    dlh.hurt(sp.damageSources().playerAttack(sp), 1000f);
+                    com.tycooncraft.mob.HellDullahan.dropChanceOverride = Double.NaN;
+                    var sl = sp.serverLevel();
+                    boolean bikeGone = bikeId < 0 || sl.getEntity(bikeId) == null || sl.getEntity(bikeId).isRemoved();
+                    var items = sl.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, dlh.getBoundingBox().inflate(4));
+                    boolean bikeItem = items.stream().anyMatch(ie -> ie.getItem().is(com.tycooncraft.registry.ModItems.HELL_BIKE.get()));
+                    System.out.println("[AUTOTEST] v400 kill dead=" + dlh.isDeadOrDying() + " bikeGone=" + bikeGone + " bikeItem=" + bikeItem + " drops=" + items.stream().map(ie -> ie.getItem().getItem().toString()).toList());
+                    for (var ie : items) ie.discard();
+                });
+            }
+            case 256 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 바이크 잃은 듀라한: 걸어서 공격
+                var sl = sp.serverLevel();
+                var p = sp.position().add(8, 0, 0);
+                dlh = (com.tycooncraft.mob.HellDullahan) com.tycooncraft.registry.ModEntities.HELL_DULLAHAN.get().spawn(sl, net.minecraft.core.BlockPos.containing(p), net.minecraft.world.entity.MobSpawnType.SPAWN_EGG);
+                var b = dlh.bike();
+                b.hurt(sp.damageSources().explosion(null, null), 999f);
+                System.out.println("[AUTOTEST] v400 bikeDestroyed removed=" + b.isRemoved() + " riding=" + (dlh.bike() != null));
+                dlh.setTarget(sp);
+            });
+            case 300 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                dlhLog(sp, "onfoot");
+                sp.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, dlh.position().add(0, 1.2, 0));
+            });
+            case 303 -> AutoTestClient.shotPub(mc, "v400_dlh_onfoot");
+            case 306 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 스트라이더 자연 스폰 → 약 10% 교체
+                dlh.discard();
+                var sl = sp.serverLevel();
+                int n = 400, swapped = 0;
+                int before = com.tycooncraft.mob.StriderSwap.SWAPS;
+                for (int i = 0; i < n; i++) {
+                    var st = net.minecraft.world.entity.EntityType.STRIDER.create(sl);
+                    st.moveTo(sp.getX() + 30, sp.getY(), sp.getZ() + 30, 0, 0);
+                    net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(st, sl, sl.getCurrentDifficultyAt(st.blockPosition()), net.minecraft.world.entity.MobSpawnType.NATURAL, null);
+                    if (st.isSpawnCancelled()) swapped++;
+                    st.discard();
+                }
+                var ds = sl.getEntitiesOfClass(com.tycooncraft.mob.HellDullahan.class, sp.getBoundingBox().inflate(80));
+                long riding = ds.stream().filter(d -> d.bike() != null).count();
+                System.out.println("[AUTOTEST] v400 striderSwap n=" + n + " cancelled=" + swapped + " swaps=" + (com.tycooncraft.mob.StriderSwap.SWAPS - before) + " dullahans=" + ds.size() + " riding=" + riding);
+                for (var d : ds) {
+                    if (d.bike() != null) d.bike().discard();
+                    d.discard();
+                }
+            });
+            case 310 -> liveDone = true;
+            default -> {
+            }
+        }
     }
 
     static void vehView(Minecraft mc) {

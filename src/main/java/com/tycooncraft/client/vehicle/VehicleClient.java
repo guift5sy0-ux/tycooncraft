@@ -55,6 +55,7 @@ public final class VehicleClient {
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(com.tycooncraft.client.mob.HellDullahanRenderer.LAYER, com.tycooncraft.client.mob.HellDullahanRenderer::createLayer);
         event.registerLayerDefinition(com.tycooncraft.client.mob.BossModels.GOLEM, com.tycooncraft.client.mob.DestroyerGolemGeo::createBodyLayer);
         event.registerLayerDefinition(com.tycooncraft.client.mob.CarrierModels.SCOUT, com.tycooncraft.client.mob.CarrierModels::scoutLayer);
         event.registerLayerDefinition(com.tycooncraft.client.mob.CarrierModels.CARRIER, com.tycooncraft.client.mob.CarrierModels::carrierLayer);
@@ -99,6 +100,7 @@ public final class VehicleClient {
         event.registerEntityRenderer(ModEntities.MARKSMAN.get(), com.tycooncraft.client.mob.GunnerRenderer::new);
         event.registerEntityRenderer(ModEntities.CARTEL_BOSS.get(), com.tycooncraft.client.mob.GunnerRenderer::new);
         event.registerEntityRenderer(ModEntities.MUTANT_SPIDER.get(), com.tycooncraft.client.mob.MutantSpiderRenderer::new);
+        event.registerEntityRenderer(ModEntities.HELL_DULLAHAN.get(), com.tycooncraft.client.mob.HellDullahanRenderer::new);
         event.registerBlockEntityRenderer(com.tycooncraft.registry.ModBlockEntities.TURRET.get(), TurretRenderer::new);
         event.registerBlockEntityRenderer(com.tycooncraft.registry.ModBlockEntities.CIWS.get(), CiwsRenderer::new);
         event.registerBlockEntityRenderer(com.tycooncraft.registry.ModBlockEntities.CCTV.get(), com.tycooncraft.client.cctv.CctvRenderer::new);

@@ -119,6 +119,11 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
     }
 
     /** 운전자가 있고 연료가 있으면 시동이 걸린 상태 (양쪽에서 같게 계산됨) */
+    /** 서버에서 몹이 운전할 때의 입력 (기본: 없음) */
+    protected VehicleHooks.Input aiInput() {
+        return VehicleHooks.Input.NONE;
+    }
+
     public boolean engineRunning() {
         return getFirstPassenger() instanceof Player && getFuel() > 0;
     }
@@ -142,7 +147,7 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
         if (isControlledByLocalInstance()) {
             boolean manned = getControllingPassenger() != null;
             boolean dead = empTicks() > 0;
-            VehicleHooks.Input in = manned && level().isClientSide && !dead ? VehicleHooks.client.input() : VehicleHooks.Input.NONE;
+            VehicleHooks.Input in = !manned || dead ? VehicleHooks.Input.NONE : level().isClientSide ? VehicleHooks.client.input() : aiInput();
             drive(in, getFuel() > 0 && !dead);
             Vec3 before = getDeltaMovement();
             move(MoverType.SELF, before);
