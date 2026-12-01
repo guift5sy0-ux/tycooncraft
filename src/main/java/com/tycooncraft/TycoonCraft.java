@@ -100,7 +100,6 @@ public class TycoonCraft {
         event.put(ModEntities.MARKSMAN.get(), GunnerEntity.attributes(GunnerEntity.Kind.MARKSMAN).build());
         event.put(ModEntities.CARTEL_BOSS.get(), GunnerEntity.attributes(GunnerEntity.Kind.BOSS).build());
         event.put(ModEntities.MUTANT_SPIDER.get(), com.tycooncraft.mob.MutantSpider.attributes().build());
-        event.put(ModEntities.HELL_DULLAHAN.get(), com.tycooncraft.mob.HellDullahan.attributes().build());
         event.put(ModEntities.GANG_TRUCK.get(), com.tycooncraft.mob.GangTruck.attributes().build());
         event.put(ModEntities.DESTROYER_GOLEM.get(), com.tycooncraft.mob.DestroyerGolem.attributes().build());
         event.put(ModEntities.PROTO_DESTROYER.get(), com.tycooncraft.mech.ProtoDestroyer.attributes().build());

@@ -44,18 +44,6 @@ public final class HellBikePose {
             aim(m.leftLeg, new Vector3f(6.1f, HIP_Y, HIP_Z), new Vector3f(PEG_L, PEG_Y, PEG_Z));
             m.rightArm.zRot = m.leftArm.zRot = 0;
             m.rightLeg.zRot = m.leftLeg.zRot = 0;
-            if (e instanceof com.tycooncraft.mob.HellDullahan) {
-                // 헬 듀라한: 한 손 운전 — 왼손은 자기 머리를 옆으로 내밀어 들고, 오른손 칼로 스치며 벰
-                m.leftArm.xRot = -0.55f;
-                m.leftArm.yRot = 0f;
-                m.leftArm.zRot = -1.0f;
-                if (m.attackTime > 0f) {
-                    float a = Mth.sin(m.attackTime * Mth.PI);
-                    m.rightArm.xRot = -1.9f + m.attackTime * 2.2f;
-                    m.rightArm.yRot = -0.5f + a * 0.6f;
-                    m.rightArm.zRot = 0.5f * a;
-                }
-            }
         } else {
             // 동승자: 앞사람 허리를 감싸 잡음
             m.rightArm.xRot = -0.95f;

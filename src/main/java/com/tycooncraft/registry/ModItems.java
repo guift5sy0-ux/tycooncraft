@@ -174,8 +174,6 @@ public final class ModItems {
     public static final DeferredItem<DeferredSpawnEggItem> BOSS_EGG = ITEMS.register("cartel_boss_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.CARTEL_BOSS, 0xE8E6DE, 0xAA1A1E, new Item.Properties()));
 
-    public static final DeferredItem<DeferredSpawnEggItem> DULLAHAN_EGG = ITEMS.register("hell_dullahan_spawn_egg",
-            () -> new DeferredSpawnEggItem(ModEntities.HELL_DULLAHAN, 0x1C1618, 0x3FD8E8, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> GANG_TRUCK_EGG = ITEMS.register("gang_truck_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.GANG_TRUCK, 0x1E1D1C, 0xA81414, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> GOLEM_EGG = ITEMS.register("destroyer_golem_spawn_egg",

@@ -65,7 +65,7 @@ public final class Trample {
         boolean client = level.isClientSide;
         if (client) {
             if (!e.isControlledByLocalInstance() || e.getControllingPassenger() == null) return;
-        } else if ((e instanceof Enemy || e instanceof HellBikeEntity hb && hb.isWild()) && !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
+        } else if (e instanceof Enemy && !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
         AABB bb = e.getBoundingBox();
         for (Entity p : e.getPassengers()) bb = bb.minmax(p.getBoundingBox());   // 탄 사람 머리도 길을 틈
         double pad = Math.min(0.6, 0.3 + bb.getXsize() * 0.04);

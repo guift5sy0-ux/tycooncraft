@@ -23,7 +23,6 @@ public final class VehicleArmor {
             return;
         }
         if (!(e.getVehicle() instanceof VehicleEntity v) || v.isRemoved()) return;
-        if (v instanceof HellBikeEntity hb && hb.isWild()) return;   // 헬 듀라한: 맨몸 바이크라 기수가 그대로 맞음
         if (src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;   // /kill, 공허
         if (src.is(DamageTypeTags.IS_EXPLOSION)) {   // 폭발은 차체가 따로 맞으므로 탑승자는 보호만
             v.hurt(src, event.getAmount() * 0.5f);

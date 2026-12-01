@@ -110,10 +110,6 @@ public final class ModEntities {
             () -> EntityType.Builder.<MutantSpider>of(MutantSpider::new, MobCategory.MONSTER)
                     .sized(4.2f, 2.7f).clientTrackingRange(10).build("mutant_spider"));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<com.tycooncraft.mob.HellDullahan>> HELL_DULLAHAN = ENTITIES.register("hell_dullahan",
-            () -> EntityType.Builder.<com.tycooncraft.mob.HellDullahan>of(com.tycooncraft.mob.HellDullahan::new, MobCategory.MONSTER)
-                    .sized(0.6f, 1.8f).eyeHeight(1.5f).clientTrackingRange(10).fireImmune().build("hell_dullahan"));
-
     private static DeferredHolder<EntityType<?>, EntityType<GunnerEntity>> mob(String name, EntityType.EntityFactory<GunnerEntity> f) {
         return ENTITIES.register(name, () -> EntityType.Builder.of(f, MobCategory.MONSTER).sized(0.6f, 1.95f).clientTrackingRange(8).build(name));
     }
