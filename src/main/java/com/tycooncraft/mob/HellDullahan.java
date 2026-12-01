@@ -43,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
  * - 바이크를 잃으면 걸어서 칼싸움.
  */
 public class HellDullahan extends Monster {
-    public static int RAMS, SLASHES, BIKE_DROPS, REVS;
+    public static int RAMS, SLASHES, BIKE_DROPS, REVS, SCRAP_DROPS;
     /** 테스트용: 바이크 드롭 확률 강제 (NaN = 기본 0.1%) */
     public static double dropChanceOverride = Double.NaN;
 
@@ -204,8 +204,13 @@ public class HellDullahan extends Monster {
         super.dropCustomDeathLoot(level, source, recentlyHit);
         spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.MAGMA_CREAM, 1 + random.nextInt(3)));
         spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.GOLD_INGOT, 1 + random.nextInt(2)));
-        if (random.nextInt(3) == 0) spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.BLAZE_ROD, 1 + random.nextInt(2)));
-        if (random.nextInt(4) == 0) spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.SOUL_LANTERN));
+        spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.BLAZE_ROD, 2 + random.nextInt(3)));      // 2~4개 확정
+        spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.SOUL_CAMPFIRE));                        // 확정
+        double scrap = Double.isNaN(dropChanceOverride) ? 0.002 : dropChanceOverride;
+        if (recentlyHit && random.nextDouble() < scrap) {                                                    // 0.2%
+            spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.NETHERITE_SCRAP));
+            SCRAP_DROPS++;
+        }
         double chance = Double.isNaN(dropChanceOverride) ? 0.001 : dropChanceOverride;
         if (recentlyHit && random.nextDouble() < chance) {
             spawnAtLocation(new ItemStack(ModItems.HELL_BIKE.get()));

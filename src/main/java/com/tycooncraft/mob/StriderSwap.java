@@ -18,7 +18,7 @@ public final class StriderSwap {
     public static void onSpawn(FinalizeSpawnEvent ev) {
         if (ev.getEntity().getType() != EntityType.STRIDER || ev.getSpawnType() != MobSpawnType.NATURAL) return;
         var level = ev.getLevel();
-        if (ev.getEntity().getRandom().nextDouble() >= CHANCE) return;
+        if (level.getRandom().nextDouble() >= CHANCE) return;   // (갓 만든 몹의 난수는 첫 값이 치우쳐 월드 난수 사용)
         var d = ModEntities.HELL_DULLAHAN.get().create(level.getLevel());
         if (d == null) return;
         ev.setSpawnCancelled(true);
