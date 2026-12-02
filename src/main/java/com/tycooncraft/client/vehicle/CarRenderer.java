@@ -34,7 +34,11 @@ public class CarRenderer extends EntityRenderer<CarEntity> {
         float wheel = Mth.lerp(pt, car.wheelAngleO, car.wheelAngle);
         // 차체만 바깥으로 살짝 기울임 (바퀴는 땅에)
         ps.pushPose();
-        float lean = Mth.clamp(steer * Math.abs(car.forwardSpeed) * 0.35f, -3.5f, 3.5f);
+        // 1인칭으로 타고 있으면 기울이지 않음 (카메라는 그대로인데 실내만 흔들려 보이던 문제)
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        boolean inside = mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() != null && car.hasPassenger(mc.getCameraEntity());
+        float fs = Math.abs(Mth.lerp(pt, car.forwardSpeedO, car.forwardSpeed));
+        float lean = inside ? 0f : Mth.clamp(steer * fs * 0.3f, -3f, 3f);
         ps.translate(0, 0.45f, 0);
         ps.mulPose(Axis.ZP.rotationDegrees(lean));
         ps.translate(0, -0.45f, 0);

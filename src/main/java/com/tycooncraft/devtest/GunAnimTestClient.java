@@ -928,6 +928,69 @@ public final class GunAnimTestClient {
         mc.player.xRotO = pitch;
     }
 
+    static int driftT = -1;
+    static final java.util.List<double[]> driftFrames = new java.util.ArrayList<>();
+    static boolean driftHooked;
+
+    /** 프레임마다 카메라 위치·각도 기록 */
+    static void driftFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) {
+        var mc = Minecraft.getInstance();
+        if (driftT < 0 || driftT > 200 || mc.player == null) return;
+        var c = mc.gameRenderer.getMainCamera();
+        var v = mc.player.getVehicle();
+        driftFrames.add(new double[]{c.getPosition().x, c.getPosition().y, c.getPosition().z, c.getYRot(), c.getXRot(), driftT,
+                v == null ? 0 : v.getYRot(), e.getPartialTick().getGameTimeDeltaPartialTick(true)});
+    }
+
+    static void driftTick(Minecraft mc) {
+        if (!driftHooked) {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(GunAnimTestClient::driftFrame);
+            driftHooked = true;
+        }
+        driftT++;
+        String mode = System.getenv("TC_DRIFT");
+        boolean steer = driftT > 30 && driftT < 150;
+        KeyMapping.set(mc.options.keyUp.getKey(), driftT < 150);
+        KeyMapping.set(mc.options.keyRight.getKey(), steer);
+        mc.options.setCameraType(mode.equals("tp") ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+        if (driftT == 90) AutoTestClient.shotPub(mc, "drift_mid");
+        if (driftT % 10 == 0 && mc.player.getVehicle() instanceof com.tycooncraft.vehicle.VehicleEntity v)
+            System.out.println(String.format("[AUTOTEST] drift t=%d speed=%.3f yaw=%.1f yawRate=%.2f y=%.3f ground=%s", driftT, v.forwardSpeed, v.getYRot(), v.yawRate, v.getY(), v.onGround()));
+        if (driftT == 170) {
+            KeyMapping.set(mc.options.keyUp.getKey(), false);
+            KeyMapping.set(mc.options.keyRight.getKey(), false);
+            // 프레임 간 흔들림: 2차 차분(가속) 크기 — 매끄러우면 작음
+            double maxPos = 0, sumPos = 0, maxYaw = 0, sumYaw = 0, maxPY = 0;
+            int n = 0, flips = 0;
+            for (int i = 2; i < driftFrames.size(); i++) {
+                double[] a = driftFrames.get(i - 2), b = driftFrames.get(i - 1), c = driftFrames.get(i);
+                if (c[5] < 40 || c[5] > 145) continue;
+                double ax = c[0] - 2 * b[0] + a[0], ay = c[1] - 2 * b[1] + a[1], az = c[2] - 2 * b[2] + a[2];
+                double acc = Math.sqrt(ax * ax + ay * ay + az * az);
+                double dy1 = net.minecraft.util.Mth.wrapDegrees(b[3] - a[3]), dy2 = net.minecraft.util.Mth.wrapDegrees(c[3] - b[3]);
+                double yawAcc = Math.abs(dy2 - dy1);
+                maxPos = Math.max(maxPos, acc);
+                sumPos += acc;
+                maxYaw = Math.max(maxYaw, yawAcc);
+                sumYaw += yawAcc;
+                maxPY = Math.max(maxPY, Math.abs(ay));
+                if (dy1 * dy2 < 0) flips++;
+                n++;
+            }
+            System.out.println(String.format("[AUTOTEST] drift %s frames=%d posJerkAvg=%.4f posJerkMax=%.4f yJerkMax=%.4f yawJerkAvg=%.3f yawJerkMax=%.3f yawFlips=%d",
+                    mode, n, sumPos / Math.max(1, n), maxPos, maxPY, sumYaw / Math.max(1, n), maxYaw, flips));
+            // 최악 구간 몇 프레임 덤프
+            for (int i = 2; i < driftFrames.size() && i < 2000; i++) {
+                double[] a = driftFrames.get(i - 2), b = driftFrames.get(i - 1), c = driftFrames.get(i);
+                if (c[5] < 60 || c[5] > 64) continue;
+                System.out.println(String.format("[AUTOTEST] driftF t=%.0f pt=%.2f cam=%.3f,%.3f,%.3f yaw=%.2f vehYaw=%.2f", c[5], c[7], c[0], c[1], c[2], c[3], c[6]));
+            }
+            driftFrames.clear();
+            driftT = -1;
+            liveDone = true;
+        }
+    }
+
     static void vehView(Minecraft mc) {
         var o = mc.options;
         int t = liveT - 2000;
@@ -966,11 +1029,35 @@ public final class GunAnimTestClient {
             case 10 -> AutoTestClient.shotPub(mc, "vv_car_f34");
             case 12 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, vvCar, 3.6, 1.8, 4.4, 0, 0.6, 0));
             case 18 -> AutoTestClient.shotPub(mc, "vv_car_r34");
-            case 20 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, vvCar, -6.2, 1.0, 0.05, 0, 0.7, 0.0));
-            case 26 -> AutoTestClient.shotPub(mc, "vv_car_side");
+            case 20 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, vvCar, -1.6, 1.0, -4.0, 0, 0.7, -2.0));
+            case 23 -> AutoTestClient.shotPub(mc, "vv_car_front");
+            case 24 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, vvCar, -6.2, 1.0, 0.05, 0, 0.7, 0.0));
+            case 27 -> AutoTestClient.shotPub(mc, "vv_car_side");
             case 28 -> vvRide(mc, vvCar, 0, 0, 8f);
-            case 34 -> vvLook(mc, vvCar, 0, 8f);
-            case 36 -> AutoTestClient.shotPub(mc, "vv_car_drv");
+            case 34 -> {
+                vvLook(mc, vvCar, 0, 8f);
+                if (System.getenv("TC_DRIFT") != null) {
+                    AutoTestClient.serverKeepPub(mc, sp -> {   // 넓은 평지로
+                        var sl = sp.serverLevel();
+                        for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) {
+                            var bp = vvCar.blockPosition().offset(x * 4, -1, z * 4);
+                            for (int dx = 0; dx < 4; dx++) for (int dz = 0; dz < 4; dz++) {
+                                sl.setBlockAndUpdate(bp.offset(dx, 0, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                                for (int dy = 1; dy <= 4; dy++) sl.setBlockAndUpdate(bp.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                            }
+                        }
+                    });
+                    driftT = 0;
+                }
+            }
+            case 36 -> {
+                if (System.getenv("TC_DRIFT") != null) {
+                    liveT--;   // 드리프트 측정 동안 여기서 머묾
+                    driftTick(mc);
+                    return;
+                }
+                AutoTestClient.shotPub(mc, "vv_car_drv");
+            }
             case 38 -> vvLook(mc, vvCar, 70, 15f);
             case 41 -> AutoTestClient.shotPub(mc, "vv_car_drv_r");
             case 43 -> vvLook(mc, vvCar, -80, 10f);
