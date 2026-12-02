@@ -47,5 +47,12 @@ public final class ModComponents {
                     .networkSynchronized(ByteBufCodecs.VAR_INT)
                     .build());
 
+    /** v0.42 미사일 불발탄 여부 (제작할 때 정해짐) */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> MISSILE_DUD =
+            COMPONENTS.register("missile_dud", () -> DataComponentType.<Boolean>builder()
+                    .persistent(Codec.BOOL)
+                    .networkSynchronized(ByteBufCodecs.BOOL)
+                    .build());
+
     private ModComponents() {}
 }

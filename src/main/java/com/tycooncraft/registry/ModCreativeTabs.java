@@ -37,6 +37,10 @@ public final class ModCreativeTabs {
                         out.accept(ModItems.FIGHTER_JET.get());
                         out.accept(ModItems.TURRET.get());
                         out.accept(ModItems.CIWS.get());
+                        out.accept(ModItems.MISSILE_LAUNCHER.get());
+                        out.accept(ModItems.MISSILE.get());
+                        out.accept(ModItems.MISSILE_EXPLOSIVE.get());
+                        out.accept(ModItems.COMPRESSED_HDX.get());
                         out.accept(ModItems.WHEEL.get());
                         out.accept(ModItems.ENGINE.get());
                         out.accept(ModItems.PARACHUTE.get());

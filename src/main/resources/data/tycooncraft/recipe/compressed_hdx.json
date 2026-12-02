@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HHH",
+    "HHH",
+    "HHH"
+  ],
+  "key": {
+    "H": {
+      "item": "tycooncraft:hdx"
+    }
+  },
+  "result": {
+    "id": "tycooncraft:compressed_hdx",
+    "count": 1
+  }
+}

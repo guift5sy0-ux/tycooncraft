@@ -75,7 +75,11 @@ public final class GunAnimTestClient {
             gi = 0;
             si = -2;
             wait = 0;
-            if (System.getenv("TC_VEHVIEW") != null) {   // 차·헬기 외관/실내 컷만 빠르게
+            if (System.getenv("TC_MISSILE") != null) {   // v0.42 탄도 미사일 테스트
+                gi = KINDS.length;
+                liveT = 3999;
+                wait = 40;
+            } else if (System.getenv("TC_VEHVIEW") != null) {   // 차·헬기 외관/실내 컷만 빠르게
                 gi = KINDS.length;
                 liveT = 1999;
                 wait = 40;
@@ -166,6 +170,10 @@ public final class GunAnimTestClient {
     static void live(Minecraft mc, int phaseT) {
         var o = mc.options;
         liveT++;
+        if (liveT >= 4000) {
+            missileTest(mc);
+            return;
+        }
         if (liveT >= 2000) {
             vehView(mc);
             return;
@@ -988,6 +996,173 @@ public final class GunAnimTestClient {
             driftFrames.clear();
             driftT = -1;
             liveDone = true;
+        }
+    }
+
+    static net.minecraft.core.BlockPos msBase, msT1, msT2, msT3;
+    static com.tycooncraft.missile.BallisticMissile msM1;
+
+    static net.minecraft.core.BlockPos msGround(net.minecraft.server.level.ServerLevel sl, int x, int z) {
+        sl.getChunk(x >> 4, z >> 4);
+        return sl.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, new net.minecraft.core.BlockPos(x, 0, z));
+    }
+
+    static com.tycooncraft.missile.MissileLauncherBlockEntity msLauncher(net.minecraft.server.level.ServerLevel sl, net.minecraft.core.BlockPos p, boolean dud) {
+        sl.setBlockAndUpdate(p, com.tycooncraft.registry.ModBlocks.MISSILE_LAUNCHER.get().defaultBlockState());
+        var be = (com.tycooncraft.missile.MissileLauncherBlockEntity) sl.getBlockEntity(p);
+        ItemStack m = new ItemStack(ModItems.MISSILE.get());
+        if (dud) m.set(com.tycooncraft.registry.ModComponents.MISSILE_DUD.get(), true);
+        be.inv().setItem(0, m);
+        be.inv().setItem(1, new ItemStack(net.minecraft.world.item.Items.REDSTONE_BLOCK, 64));
+        return be;
+    }
+
+    static int msSolid(net.minecraft.server.level.ServerLevel sl, net.minecraft.core.BlockPos c, int r) {
+        int n = 0;
+        for (var p : net.minecraft.core.BlockPos.betweenClosed(c.offset(-r, -r, -r), c.offset(r, r, r))) if (!sl.getBlockState(p).isAir()) n++;
+        return n;
+    }
+
+    static void missileTest(Minecraft mc) {
+        var o = mc.options;
+        int t = liveT - 4000;
+        if (t > 0 && t < 60) return;
+        if (t >= 60) t -= 55;
+        switch (t) {
+            case 0 -> {
+                o.hideGui = true;
+                o.setCameraType(CameraType.FIRST_PERSON);
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    var sl = sp.serverLevel();
+                    sp.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                    sl.setDayTime(6000);
+                    sl.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, sl.getServer());
+                    msBase = msGround(sl, 170, 350);
+                    sp.teleportTo(sl, 170.5, msBase.getY() + 6, 345.5, 0f, 20f);
+                });
+            }
+            case 5 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                var sl = sp.serverLevel();
+                msT1 = msGround(sl, 170 + 260, 350);
+                msT2 = msGround(sl, 170, 350 + 260);
+                msT3 = msGround(sl, 170 - 200, 350);
+                // 목표 1에 돌 건물 (크레이터 확인용)
+                for (var p : net.minecraft.core.BlockPos.betweenClosed(msT1.offset(-6, 0, -6), msT1.offset(6, 10, 6)))
+                    if (Math.abs(p.getX() - msT1.getX()) == 6 || Math.abs(p.getZ() - msT1.getZ()) == 6 || p.getY() == msT1.getY() + 10)
+                        sl.setBlockAndUpdate(p, net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState());
+                // 목표 2 곁에 방공 포대 2대 (탄약 가득)
+                for (int dx : new int[]{-5, 5}) {
+                    var cp = msGround(sl, msT2.getX() + dx, msT2.getZ() + 8);
+                    sl.setBlockAndUpdate(cp, com.tycooncraft.registry.ModBlocks.CIWS.get().defaultBlockState());
+                    var ce = (com.tycooncraft.turret.CiwsBlockEntity) sl.getBlockEntity(cp);
+                    for (int i = 0; i < 9; i++) ce.ammo().setItem(i, new ItemStack(ModItems.HEAVY_AMMO.get(), 64));
+                }
+                var l1 = msLauncher(sl, msBase, false);
+                msLauncher(sl, msBase.offset(8, 0, 0), false);
+                msLauncher(sl, msBase.offset(-8, 0, 0), true);
+                int before = msSolid(sl, msT1.above(4), 8);
+                System.out.println("[AUTOTEST] v420 setup base=" + msBase + " t1=" + msT1 + " t2=" + msT2 + " t3=" + msT3 + " solidT1=" + before
+                        + " tooFar=" + l1.check(170 + 700, 350) + " tooClose=" + l1.check(175, 352) + " ok=" + l1.check(msT1.getX(), msT1.getZ()));
+                // 제작 불발 판정 (확률 100%·0%로 강제해 확인)
+                for (double pr : new double[]{1.0, 0.0}) {
+                    com.tycooncraft.missile.MissileEvents.dudOverride = pr;
+                    ItemStack m = new ItemStack(ModItems.MISSILE.get());
+                    com.tycooncraft.missile.MissileEvents.onCraft(new net.neoforged.neoforge.event.entity.player.PlayerEvent.ItemCraftedEvent(sp, m, new net.minecraft.world.SimpleContainer(9)));
+                    System.out.println("[AUTOTEST] v420 craft p=" + pr + " dud=" + com.tycooncraft.missile.MissileItem.isDud(m) + " name=" + m.getHoverName().getString());
+                }
+                com.tycooncraft.missile.MissileEvents.dudOverride = Double.NaN;
+                var rm = sl.getRecipeManager();
+                for (String r : new String[]{"compressed_hdx", "missile_explosive", "missile", "missile_launcher"})
+                    System.out.println("[AUTOTEST] v420 recipe " + r + "=" + rm.byKey(com.tycooncraft.TycoonCraft.id(r)).isPresent());
+            });
+            case 8 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                var p = msBase;
+                sp.teleportTo(sp.serverLevel(), p.getX() - 7.5, p.getY() + 4, p.getZ() - 8.5, -40f, 5f);
+            });
+            case 14 -> AutoTestClient.shotPub(mc, "v420_launcher");
+            case 16 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 발사대 화면 (가까이 가서 열어야 안 닫힘)
+                sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                sp.teleportTo(sp.serverLevel(), msBase.getX() + 0.5, msBase.getY() + 1, msBase.getZ() - 3.5, 0f, 10f);
+                var be = (com.tycooncraft.missile.MissileLauncherBlockEntity) sp.serverLevel().getBlockEntity(msBase);
+                sp.openMenu(be, buf -> {
+                    buf.writeBlockPos(msBase);
+                    buf.writeInt(msT1.getX());
+                    buf.writeInt(msT1.getZ());
+                });
+            });
+            case 22 -> {
+                o.hideGui = false;
+                AutoTestClient.shotPub(mc, "v420_gui");
+            }
+            case 24 -> {
+                o.hideGui = true;
+                if (mc.player != null) mc.player.closeContainer();
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    var sl = sp.serverLevel();
+                    sp.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                    var b0 = (com.tycooncraft.missile.MissileLauncherBlockEntity) sl.getBlockEntity(msBase);
+                    var b1 = (com.tycooncraft.missile.MissileLauncherBlockEntity) sl.getBlockEntity(msBase.offset(8, 0, 0));
+                    var b2 = (com.tycooncraft.missile.MissileLauncherBlockEntity) sl.getBlockEntity(msBase.offset(-8, 0, 0));
+                    var r0 = b0.launch(sp, msT1.getX(), msT1.getZ());
+                    var r1 = b1.launch(sp, msT2.getX(), msT2.getZ());
+                    var r2 = b2.launch(sp, msT3.getX(), msT3.getZ());
+                    var ms = sl.getEntitiesOfClass(com.tycooncraft.missile.BallisticMissile.class, new net.minecraft.world.phys.AABB(msBase).inflate(20));
+                    for (var m : ms) if (Math.abs(m.targetX() - msT1.getX()) < 1) msM1 = m;
+                    System.out.println("[AUTOTEST] v420 launch " + r0 + "," + r1 + "," + r2 + " missiles=" + ms.size() + " redstoneLeft=" + b0.inv().getItem(1).getCount()
+                            + " missileLeft=" + b0.inv().getItem(0).isEmpty() + " again=" + b0.check(msT1.getX(), msT1.getZ()));
+                    sp.teleportTo(sl, msBase.getX() + 14, msBase.getY() + 3, msBase.getZ() - 14, 45f, -25f);
+                });
+            }
+            case 40 -> AutoTestClient.shotPub(mc, "v420_liftoff");
+            case 41, 61, 81, 101, 121, 141, 161, 181, 201, 221, 241, 261 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                var m = msM1;
+                System.out.println("[AUTOTEST] v420 fly t=" + liveT + (m != null && !m.isRemoved() ? String.format(" pos=%.0f,%.0f,%.0f", m.getX(), m.getY(), m.getZ()) : " gone")
+                        + " impacts=" + com.tycooncraft.missile.BallisticMissile.IMPACTS + " intercepts=" + com.tycooncraft.missile.BallisticMissile.INTERCEPTS
+                        + " ciwsHits=" + com.tycooncraft.missile.BallisticMissile.CIWS_HITS + " duds=" + com.tycooncraft.missile.BallisticMissile.DUD_LANDINGS
+                        + " removed=" + com.tycooncraft.missile.MegaBlast.BLOCKS_REMOVED + String.format(" maxMs=%.1f", com.tycooncraft.missile.MegaBlast.maxTickMs));
+            });
+            case 120 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 비행 중인 미사일 옆으로
+                var m = msM1;
+                if (m != null && !m.isRemoved()) {
+                    var v = m.getDeltaMovement().normalize();
+                    var side = v.cross(new net.minecraft.world.phys.Vec3(0, 1, 0)).normalize().scale(14);
+                    var at = m.position().add(side).add(v.scale(6));
+                    sp.teleportTo(sp.serverLevel(), at.x, at.y, at.z, 0, 0);
+                    sp.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, m.position());
+                }
+            });
+            case 122 -> AutoTestClient.shotPub(mc, "v420_flight");
+            case 254 -> AutoTestClient.shotPub(mc, "v420_incoming");
+            case 190 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 목표 1 내려다보기 (낙하·폭발 장면)
+                var c = msT1;
+                sp.teleportTo(sp.serverLevel(), c.getX() - 45.5, c.getY() + 30, c.getZ() - 45.5, -45f, 22f);
+            });
+            case 270 -> AutoTestClient.shotPub(mc, "v420_blast_wide");
+            case 300 -> AutoTestClient.shotPub(mc, "v420_cloud");
+            case 380 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                var sl = sp.serverLevel();
+                int after = msSolid(sl, msT1.above(4), 8);
+                int depth = 0;
+                for (int y = msT1.getY(); y > msT1.getY() - 40; y--) {
+                    if (!sl.getBlockState(new net.minecraft.core.BlockPos(msT1.getX(), y, msT1.getZ())).isAir()) break;
+                    depth++;
+                }
+                int w = 0;
+                for (int x = 0; x < 40; x++) {
+                    if (!sl.getBlockState(new net.minecraft.core.BlockPos(msT1.getX() + x, msT1.getY() - 1, msT1.getZ())).isAir()) break;
+                    w++;
+                }
+                int t2solid = msSolid(sl, msT2.above(2), 4), t3solid = msSolid(sl, msT3.below(3), 4);
+                System.out.println("[AUTOTEST] v420 blastMs=" + String.format("%.1f carve=%.1f cloud=%.1f", com.tycooncraft.missile.MegaBlast.maxTickMs, com.tycooncraft.missile.MegaBlast.maxCarveMs, com.tycooncraft.missile.MegaBlast.maxCloudMs) + " removed=" + com.tycooncraft.missile.MegaBlast.BLOCKS_REMOVED);
+                System.out.println("[AUTOTEST] v420 crater solidT1=" + after + " depth=" + depth + " radiusAtSurface=" + w + " t2solid=" + t2solid + " t3solid=" + t3solid
+                        + " started=" + com.tycooncraft.missile.MegaBlast.STARTED + " ciwsKills=" + com.tycooncraft.turret.Interceptor.KILLS);
+                var c = msT1;
+                sp.teleportTo(sl, c.getX() - 30.5, c.getY() + 26, c.getZ() - 30.5, -45f, 35f);
+            });
+            case 386 -> AutoTestClient.shotPub(mc, "v420_crater");
+            case 390 -> liveDone = true;
+            default -> {
+            }
         }
     }
 

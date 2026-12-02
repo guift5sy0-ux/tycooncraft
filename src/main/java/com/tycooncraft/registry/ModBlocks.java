@@ -87,6 +87,8 @@ public final class ModBlocks {
             () -> new LiftBlock(machineProps().strength(1.5f), false));
 
     // ── 폐공장 장식 ──
+    public static final DeferredBlock<com.tycooncraft.missile.MissileLauncherBlock> MISSILE_LAUNCHER = BLOCKS.register("missile_launcher",
+            () -> new com.tycooncraft.missile.MissileLauncherBlock(machineProps().strength(8.0f, 1200.0f).requiresCorrectToolForDrops().noOcclusion()));
     public static final DeferredBlock<com.tycooncraft.turret.CiwsBlock> CIWS = BLOCKS.register("ciws",
             () -> new com.tycooncraft.turret.CiwsBlock(machineProps().strength(5.0f, 12.0f).requiresCorrectToolForDrops().noOcclusion()));
     public static final DeferredBlock<com.tycooncraft.turret.TurretBlock> TURRET = BLOCKS.register("turret",

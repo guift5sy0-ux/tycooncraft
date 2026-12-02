@@ -15,6 +15,9 @@ public final class ModBlockEntities {
 
     public static final java.util.function.Supplier<BlockEntityType<com.tycooncraft.blackmarket.LockedChestBlockEntity>> LOCKED_CHEST =
             BLOCK_ENTITY_TYPES.register("locked_chest", () -> BlockEntityType.Builder.of(com.tycooncraft.blackmarket.LockedChestBlockEntity::new, ModBlocks.LOCKED_CHEST.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.tycooncraft.missile.MissileLauncherBlockEntity>> MISSILE_LAUNCHER =
+            BLOCK_ENTITY_TYPES.register("missile_launcher",
+                    () -> BlockEntityType.Builder.of(com.tycooncraft.missile.MissileLauncherBlockEntity::new, ModBlocks.MISSILE_LAUNCHER.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.tycooncraft.turret.CiwsBlockEntity>> CIWS =
             BLOCK_ENTITY_TYPES.register("ciws",
                     () -> BlockEntityType.Builder.of(com.tycooncraft.turret.CiwsBlockEntity::new, ModBlocks.CIWS.get()).build(null));

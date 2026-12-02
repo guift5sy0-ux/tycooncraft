@@ -74,6 +74,7 @@ public final class VehicleClient {
         event.registerEntityRenderer(ModEntities.TANK.get(), TankRenderer::new);
         event.registerEntityRenderer(ModEntities.FIGHTER_JET.get(), JetRenderer::new);
         event.registerEntityRenderer(ModEntities.ROCKET.get(), RocketRenderer::new);
+        event.registerEntityRenderer(ModEntities.BALLISTIC_MISSILE.get(), com.tycooncraft.client.missile.BallisticMissileRenderer::new);
         event.registerEntityRenderer(ModEntities.DESTROYER_GOLEM.get(), com.tycooncraft.client.mob.BossRenderers.Golem::new);
         event.registerEntityRenderer(ModEntities.PROTO_DESTROYER.get(), com.tycooncraft.client.mech.ProtoClient.Renderer::new);
         event.registerEntityRenderer(ModEntities.PROTO_SCOUT.get(), com.tycooncraft.client.mob.CarrierModels.ProtoScoutRenderer::new);
@@ -101,6 +102,7 @@ public final class VehicleClient {
         event.registerEntityRenderer(ModEntities.MUTANT_SPIDER.get(), com.tycooncraft.client.mob.MutantSpiderRenderer::new);
         event.registerBlockEntityRenderer(com.tycooncraft.registry.ModBlockEntities.TURRET.get(), TurretRenderer::new);
         event.registerBlockEntityRenderer(com.tycooncraft.registry.ModBlockEntities.CIWS.get(), CiwsRenderer::new);
+        event.registerBlockEntityRenderer(com.tycooncraft.registry.ModBlockEntities.MISSILE_LAUNCHER.get(), com.tycooncraft.client.missile.MissileLauncherRenderer::new);
         event.registerBlockEntityRenderer(com.tycooncraft.registry.ModBlockEntities.CCTV.get(), com.tycooncraft.client.cctv.CctvRenderer::new);
     }
 

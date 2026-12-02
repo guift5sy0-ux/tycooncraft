@@ -219,6 +219,13 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> BROKEN_MACHINE = ITEMS.registerSimpleBlockItem(ModBlocks.BROKEN_MACHINE);
     public static final DeferredItem<BlockItem> TURRET = ITEMS.registerSimpleBlockItem(ModBlocks.TURRET);
     public static final DeferredItem<BlockItem> CIWS = ITEMS.registerSimpleBlockItem(ModBlocks.CIWS);
+    // v0.42 탄도 미사일
+    public static final DeferredItem<Item> COMPRESSED_HDX = ITEMS.registerSimpleItem("compressed_hdx");
+    public static final DeferredItem<Item> MISSILE_EXPLOSIVE = ITEMS.register("missile_explosive", () -> new Item(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final DeferredItem<com.tycooncraft.missile.MissileItem> MISSILE = ITEMS.register("missile",
+            () -> new com.tycooncraft.missile.MissileItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final DeferredItem<BlockItem> MISSILE_LAUNCHER = ITEMS.register("missile_launcher",
+            () -> new BlockItem(ModBlocks.MISSILE_LAUNCHER.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final DeferredItem<Item> BLACK_MARKET_PASS = ITEMS.register("black_market_pass",
             () -> new Item(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final DeferredItem<BlockItem> MANHOLE = ITEMS.registerSimpleBlockItem(ModBlocks.MANHOLE);

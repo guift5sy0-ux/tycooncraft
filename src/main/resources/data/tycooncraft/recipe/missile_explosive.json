@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "CCC",
+    "CCC"
+  ],
+  "key": {
+    "C": {
+      "item": "tycooncraft:compressed_hdx"
+    }
+  },
+  "result": {
+    "id": "tycooncraft:missile_explosive",
+    "count": 1
+  }
+}

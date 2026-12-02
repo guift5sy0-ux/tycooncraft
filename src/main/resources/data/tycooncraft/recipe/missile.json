@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PAP",
+    "PWP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "tycooncraft:steel_plate"
+    },
+    "A": {
+      "item": "tycooncraft:advanced_circuit"
+    },
+    "W": {
+      "item": "tycooncraft:missile_explosive"
+    }
+  },
+  "result": {
+    "id": "tycooncraft:missile",
+    "count": 1
+  }
+}

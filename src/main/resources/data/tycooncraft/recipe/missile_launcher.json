@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NNN",
+    "ASA",
+    "PPP"
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:netherite_block"
+    },
+    "A": {
+      "item": "tycooncraft:advanced_circuit"
+    },
+    "S": {
+      "item": "minecraft:nether_star"
+    },
+    "P": {
+      "item": "tycooncraft:steel_plate"
+    }
+  },
+  "result": {
+    "id": "tycooncraft:missile_launcher",
+    "count": 1
+  }
+}

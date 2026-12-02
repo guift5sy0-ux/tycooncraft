@@ -38,7 +38,8 @@ public final class Interceptor {
     }
 
     public static boolean isThreat(Entity e) {
-        return e.isAlive() && (e instanceof RocketEntity || e instanceof GrenadeEntity || e instanceof AbstractHurtingProjectile || e instanceof DroneEntity);
+        return e.isAlive() && (e instanceof RocketEntity || e instanceof GrenadeEntity || e instanceof AbstractHurtingProjectile || e instanceof DroneEntity
+                || e instanceof com.tycooncraft.missile.BallisticMissile);
     }
 
     @Nullable
@@ -62,7 +63,8 @@ public final class Interceptor {
         if (v.lengthSqr() < 1e-4 || v.dot(to) <= 0) return false;
         // 지금 경로대로 가장 가까이 오는 거리
         double t = v.dot(to) / v.lengthSqr();
-        return e.position().add(v.scale(t)).distanceTo(at) < 18;
+        // 탄도 미사일은 근처(45칸)에 떨어질 것도 막음 (폭발 반경이 큼)
+        return e.position().add(v.scale(t)).distanceTo(at) < (e instanceof com.tycooncraft.missile.BallisticMissile ? 45 : 18);
     }
 
     static boolean sees(ServerLevel sl, Vec3 from, Entity e) {
@@ -130,6 +132,10 @@ public final class Interceptor {
     static void kill(ServerLevel sl, Entity e) {
         KILLS++;
         Vec3 p = e.position();
+        if (e instanceof com.tycooncraft.missile.BallisticMissile bm) {
+            bm.hitByCiws();   // 여러 발 맞아야 격추
+            return;
+        }
         if (e instanceof RocketEntity r) r.intercept();
         else if (e instanceof DroneEntity d) d.detonate();
         else {
