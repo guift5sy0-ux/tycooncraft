@@ -991,12 +991,44 @@ public final class GunAnimTestClient {
         }
     }
 
+    static int gapT = -1;
+    // 이음새 점검 컷: {차=0/헬기=1, 카메라 lx,ly,lz, 보는 곳 tx,ty,tz}
+    static final double[][] GAPS = {
+            {0, -2.2, 1.6, -3.4, -0.6, 0.7, -2.0}, {0, 2.2, 1.6, -3.4, 0.6, 0.7, -2.0}, {0, -2.4, 2.4, -1.2, -0.7, 1.2, -1.0},
+            {0, -2.6, 1.3, 3.2, -0.7, 0.6, 2.0}, {0, 2.4, 2.6, 2.0, 0.6, 1.4, 0.6}, {0, 0.0, 3.4, 0.2, 0.0, 1.6, 0.0},
+            {0, -2.8, 0.6, -1.4, -0.9, 0.5, -1.4}, {0, -2.8, 0.6, 1.4, -0.9, 0.5, 1.4}, {0, 0.0, 1.2, -4.0, 0.0, 0.7, -2.3},
+            {1, -3.6, 1.6, -5.0, -0.4, 1.0, -2.6}, {1, 3.6, 2.2, -4.6, 0.4, 1.4, -2.4}, {1, -3.8, 3.4, -1.0, -0.6, 2.0, -0.6},
+            {1, -4.0, 0.4, -1.5, -0.6, 0.5, -1.2}, {1, -4.0, 2.6, 2.6, 0, 2.0, 2.8}, {1, 3.6, 3.0, 4.6, 0, 2.0, 4.6},
+            {1, 0.0, 1.2, -6.0, 0.0, 1.0, -2.8}, {1, -2.0, 4.6, 0.4, 0, 2.2, -0.4},
+    };
+
+    static void gapTick(Minecraft mc) {
+        int i = gapT / 6, ph = gapT % 6;
+        gapT++;
+        if (i >= GAPS.length) {
+            gapT = -1;
+            liveDone = true;
+            return;
+        }
+        double[] g = GAPS[i];
+        if (ph == 0) AutoTestClient.serverKeepPub(mc, sp -> {
+            sp.serverLevel().setDayTime(6000);
+            cam(sp, g[0] == 0 ? vvCar : vvHeli, g[1], g[2], g[3], g[4], g[5], g[6]);
+        });
+        if (ph == 4) AutoTestClient.shotPub(mc, "gap_" + i);
+    }
+
     static void vehView(Minecraft mc) {
         var o = mc.options;
         int t = liveT - 2000;
         if (t > 0 && t < 60) return;          // 멀리 순간이동한 뒤 청크 로딩 대기
         if (t >= 60) t -= 55;
         if (vvPend > 0 && --vvPend == 0) vvRideNow(mc);
+        if (gapT >= 0) {
+            liveT--;
+            gapTick(mc);
+            return;
+        }
         switch (t) {
             case 0 -> {
                 o.hideGui = true;
@@ -1026,7 +1058,10 @@ public final class GunAnimTestClient {
                 System.out.println("[AUTOTEST] vv spawn at " + base);
                 cam(sp, c, -3.4, 1.7, -4.4, 0, 0.6, 0);
             });
-            case 10 -> AutoTestClient.shotPub(mc, "vv_car_f34");
+            case 10 -> {
+                AutoTestClient.shotPub(mc, "vv_car_f34");
+                if (System.getenv("TC_GAPS") != null) gapT = 0;
+            }
             case 12 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, vvCar, 3.6, 1.8, 4.4, 0, 0.6, 0));
             case 18 -> AutoTestClient.shotPub(mc, "vv_car_r34");
             case 20 -> AutoTestClient.serverKeepPub(mc, sp -> cam(sp, vvCar, -1.6, 1.0, -4.0, 0, 0.7, -2.0));

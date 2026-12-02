@@ -62,6 +62,7 @@ neoForge {
         autoClient {
             client()
             programArguments.addAll '--quickPlaySingleplayer', 'autotest'
+            if (System.getenv('TC_HIRES') != null) programArguments.addAll '--width', '1280', '--height', '720'   // 이음새 점검용 고해상도 스크린샷
             systemProperty 'tycooncraft.autotest', 'true'
         }
 
