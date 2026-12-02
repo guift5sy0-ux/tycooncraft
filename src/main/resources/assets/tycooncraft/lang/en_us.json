@@ -868,5 +868,7 @@
   "gui.tycooncraft.missile.need_target": "Enter coordinates",
   "gui.tycooncraft.missile.too_far": "Beyond %s blocks",
   "gui.tycooncraft.missile.too_close": "Too close (40+)",
-  "gui.tycooncraft.missile.ready": "Ready to fire"
+  "gui.tycooncraft.missile.ready": "Ready to fire",
+  "death.attack.tycooncraft.missile": "%1$s was vaporized by a ballistic missile",
+  "death.attack.tycooncraft.missile.player": "%1$s was vaporized by %2$s's ballistic missile"
 }

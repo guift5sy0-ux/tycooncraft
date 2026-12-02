@@ -1160,7 +1160,64 @@ public final class GunAnimTestClient {
                 sp.teleportTo(sl, c.getX() - 30.5, c.getY() + 26, c.getZ() - 30.5, -45f, 35f);
             });
             case 386 -> AutoTestClient.shotPub(mc, "v420_crater");
-            case 390 -> liveDone = true;
+            case 390, 430 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 즉사 판정: 풀 네더라이트(보호 IV)+저항 IV 플레이어, 여러 몹
+                var sl = sp.serverLevel();
+                boolean near = liveT - 4055 == 390;
+                var c = msGround(sl, 170, near ? 150 : 50);
+                for (int cx = -4; cx <= 4; cx++) for (int cz = -4; cz <= 4; cz++) sl.getChunk((c.getX() >> 4) + cx, (c.getZ() >> 4) + cz);
+                sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                sp.setHealth(sp.getMaxHealth());
+                var reg = sl.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+                var prot = reg.getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION);
+                var blast = reg.getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.BLAST_PROTECTION);
+                net.minecraft.world.item.Item[] arm = {net.minecraft.world.item.Items.NETHERITE_HELMET, net.minecraft.world.item.Items.NETHERITE_CHESTPLATE,
+                        net.minecraft.world.item.Items.NETHERITE_LEGGINGS, net.minecraft.world.item.Items.NETHERITE_BOOTS};
+                net.minecraft.world.entity.EquipmentSlot[] sl4 = {net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                        net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+                for (int i = 0; i < 4; i++) {
+                    ItemStack st = new ItemStack(arm[i]);
+                    st.enchant(i == 1 ? blast : prot, 4);
+                    sp.setItemSlot(sl4[i], st);
+                }
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 400, 3));
+                double pd = near ? 12 : 30;
+                sp.teleportTo(sl, c.getX() + pd + 0.5, c.getY(), c.getZ() + 0.5, 90f, 0f);
+                java.util.List<net.minecraft.world.entity.LivingEntity> mobs = new java.util.ArrayList<>();
+                if (near) {
+                    Object[][] spec = {{net.minecraft.world.entity.EntityType.ZOMBIE, 5}, {net.minecraft.world.entity.EntityType.IRON_GOLEM, 20},
+                            {net.minecraft.world.entity.EntityType.WARDEN, 30}, {com.tycooncraft.registry.ModEntities.DESTROYER_GOLEM.get(), 45},
+                            {net.minecraft.world.entity.EntityType.ZOMBIE, 50}};
+                    for (Object[] sp2 : spec) {
+                        @SuppressWarnings("unchecked") var type = (net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.LivingEntity>) sp2[0];
+                        var m = type.create(sl);
+                        int dz = (Integer) sp2[1];
+                        m.moveTo(c.getX() + 0.5, c.getY(), c.getZ() + dz + 0.5, 0, 0);
+                        if (m instanceof net.minecraft.world.entity.Mob mm) mm.setNoAi(true);
+                        boolean added = sl.addFreshEntity(m);
+                        if (!added) System.out.println("[AUTOTEST] v421 notAdded " + m.getType().toShortString());
+                        mobs.add(m);
+                    }
+                }
+                float hp0 = sp.getHealth();
+                System.out.println("[AUTOTEST] v421 pre player=" + sp.position() + " c=" + c + " mode=" + sp.gameMode.getGameModeForPlayer() + " invul=" + sp.getAbilities().invulnerable);
+                com.tycooncraft.missile.MegaBlast.start(sl, net.minecraft.world.phys.Vec3.atBottomCenterOf(c), null);
+                StringBuilder sb = new StringBuilder();
+                for (var m : mobs) sb.append(m.getType().toShortString()).append("@").append((int) m.distanceTo(sp) - 0).append(m.isAlive() ? "=ALIVE " : "=dead ");
+                System.out.println("[AUTOTEST] v421 lethal playerDist=" + (int) pd + String.format(" hp %.1f→%.1f", hp0, sp.getHealth()) + " dead=" + sp.isDeadOrDying()
+                        + " mobs: " + sb + " killedMobs=" + com.tycooncraft.missile.MegaBlast.KILLED_MOBS + " killedPlayers=" + com.tycooncraft.missile.MegaBlast.KILLED_PLAYERS);
+            });
+            case 396, 400, 404, 408, 412, 416, 420, 440, 444 -> {
+                if (mc.player != null && (mc.player.isDeadOrDying() || mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen)) {
+                    mc.player.respawn();
+                    mc.setScreen(null);
+                    System.out.println("[AUTOTEST] v421 respawn t=" + liveT);
+                }
+            }
+            case 424 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                sp.removeAllEffects();
+                System.out.println("[AUTOTEST] v421 afterRespawn alive=" + sp.isAlive());
+            });
+            case 450 -> liveDone = true;
             default -> {
             }
         }

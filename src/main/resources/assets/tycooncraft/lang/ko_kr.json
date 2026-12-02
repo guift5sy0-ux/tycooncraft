@@ -868,5 +868,7 @@
   "gui.tycooncraft.missile.need_target": "좌표를 입력하세요",
   "gui.tycooncraft.missile.too_far": "사거리 %s칸 초과",
   "gui.tycooncraft.missile.too_close": "너무 가까움 (40칸↑)",
-  "gui.tycooncraft.missile.ready": "발사 준비 완료"
+  "gui.tycooncraft.missile.ready": "발사 준비 완료",
+  "death.attack.tycooncraft.missile": "%1$s이(가) 탄도 미사일에 증발했습니다",
+  "death.attack.tycooncraft.missile.player": "%1$s이(가) %2$s의 탄도 미사일에 증발했습니다"
 }

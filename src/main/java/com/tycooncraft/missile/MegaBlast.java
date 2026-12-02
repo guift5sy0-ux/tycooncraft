@@ -191,9 +191,28 @@ public final class MegaBlast {
         }
     }
 
-    /** 폭발 순간: 반경 2.2R 안 생물 피해·넉백, 반경 R 안 떨어진 아이템 소멸 */
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> MISSILE_BLAST =
+            net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, com.tycooncraft.TycoonCraft.id("missile_blast"));
+    /** 플레이어 즉사 반경 (풀인챈트 갑옷·저항 효과·방패·탈것 무시) */
+    public static final double LETHAL = 15;
+    public static int KILLED_MOBS, KILLED_PLAYERS;
+    public static boolean DEBUG = Boolean.getBoolean("tycooncraft.autotest");
+
+    public static boolean isMissile(net.minecraft.world.damagesource.DamageSource s) {
+        return s.is(MISSILE_BLAST);
+    }
+
+    /**
+     * 폭발 순간 (반경 2.2R ≈ 53칸):
+     *  - 몹(플레이어 아닌 생물)은 거리와 상관없이 무조건 즉사
+     *  - 플레이어는 15칸 안이면 즉사 (갑옷·인챈트·저항·방패·탈것 무시. 불사의 토템은 발동),
+     *    그 밖은 거리에 따라 줄어드는 일반 폭발 피해 (방어구로 줄일 수 있음)
+     *  - 반경 R 안 떨어진 아이템 소멸
+     */
     private void blastEntities() {
         double reach = R * 2.2;
+        var lethalSrc = new net.minecraft.world.damagesource.DamageSource(
+                level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(MISSILE_BLAST), null, owner, cv);
         var src = level.damageSources().explosion(null, owner);
         for (Entity e : level.getEntities((Entity) null, new AABB(cv, cv).inflate(reach), Entity::isAlive)) {
             double d = e.position().distanceTo(cv);
@@ -204,7 +223,19 @@ public final class MegaBlast {
                 continue;
             }
             e.invulnerableTime = 0;
-            e.hurt(src, (float) (6 + 110 * Math.pow(k, 1.3)));
+            if (DEBUG) System.out.println("[AUTOTEST] v421 blast hit " + e.getType().toShortString() + String.format(" d=%.1f", d) + " alive=" + e.isAlive());
+            if (e instanceof net.minecraft.world.entity.player.Player pl) {
+                if (d <= LETHAL) {
+                    if (pl.hurt(lethalSrc, 100000f) && !pl.isAlive()) KILLED_PLAYERS++;
+                } else pl.hurt(src, (float) (6 + 110 * Math.pow(k, 1.3)));
+            } else if (e instanceof LivingEntity le) {
+                le.hurt(lethalSrc, 1.0e7f);
+                if (le.isAlive() && !le.isInvulnerable()) {   // 자체 피해 감소가 있는 보스도 확실히
+                    le.setHealth(0f);
+                    le.die(lethalSrc);
+                }
+                if (!le.isAlive()) KILLED_MOBS++;
+            } else e.hurt(src, (float) (6 + 110 * Math.pow(k, 1.3)));
             Vec3 push = e.position().subtract(cv).normalize().scale(3.2 * k).add(0, 0.9 * k, 0);
             e.push(push.x, push.y, push.z);
             e.hurtMarked = true;

@@ -13,6 +13,7 @@ public final class VehicleArmor {
         LivingEntity e = event.getEntity();
         if (e.level().isClientSide) return;
         var src = event.getSource();
+        if (com.tycooncraft.missile.MegaBlast.isMissile(src)) return;   // 탄도 미사일: 탈것도 못 막음
         if (e.getVehicle() instanceof com.tycooncraft.mech.ProtoDestroyer m && m.isAlive()) {   // 프로토 디스트로이어 조종석
             if (src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
             if (src.is(DamageTypeTags.IS_EXPLOSION)) { event.setCanceled(true); return; }
