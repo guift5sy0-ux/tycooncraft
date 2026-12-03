@@ -28,7 +28,6 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MINIGUN_SPINDOWN = sound("gun.minigun.spindown");
     public static final DeferredHolder<SoundEvent, SoundEvent> MINIGUN_LOOP = sound("gun.minigun.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> DMR_FIRE = sound("gun.dmr.fire");
-    public static final DeferredHolder<SoundEvent, SoundEvent> AUTOSHOTGUN_FIRE = sound("gun.autoshotgun.fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLAME_BURST = sound("gun.flame.burst");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLAME_IGNITE = sound("gun.flame.ignite");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLAME_END = sound("gun.flame.end");

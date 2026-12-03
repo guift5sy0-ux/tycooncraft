@@ -138,6 +138,41 @@ public final class GunViewModel {
         };
     }
 
+    /** v0.43.1 조준선 기준 요소 (그 윗면 가운데가 눈높이에 옴). 스코프 총은 스코프 화면이라 없음 */
+    static final java.util.Map<String, String> SIGHT = java.util.Map.of(
+            "pistol", "rear_sight_l", "judge", "rear_sight_l", "smg", "rear_drum", "rifle", "optic_body", "shotgun", "receiver",
+            "lmg", "rear_sight", "minigun", "front_handle", "flamethrower", "rear_sight");
+    /** 조준선을 그 윗면보다 더 올림 (모델 블록 단위) — 산탄총은 개머리판이 높아 시야를 가리지 않게 */
+    static final java.util.Map<String, Float> SIGHT_LIFT = java.util.Map.of("shotgun", 0.05f);
+
+    /**
+     * v0.43.1 조준 자세를 모델에서 바로 계산: 총열 방향(모델 -z)을 시선 방향으로 돌리고,
+     * 가늠자 윗면을 화면 정중앙 바로 아래에 둔다. 거리는 개머리판 끝이 눈 뒤로 넘어가도록 (최소 0.4블록).
+     * 반환 {tx, ty, tz, pitch, yaw, roll} — 총을 grip 기준으로 돌리는 G 와 같은 순서 (Y·X·Z)
+     */
+    @Nullable
+    static float[] adsSolve(GunKind k, GunRig.Def def, Matrix4f M, Vector3f grip, String variant) {
+        String name = SIGHT.get(k.rig);
+        if (name == null || k == GunKind.DUAL) return null;
+        var els = def.variantElements.getOrDefault(variant, def.variantElements.get(""));
+        Vector3f mz = def.muzzle.getOrDefault(variant, def.muzzle.get(""));
+        Float rz = def.rearZ.getOrDefault(variant, def.rearZ.get(""));
+        if (els == null || mz == null || rz == null || !els.containsKey(name)) return null;
+        GunRig.Box b = els.get(name);
+        Vector3f sm = new Vector3f(mz.x, b.max().y + 0.004f + SIGHT_LIFT.getOrDefault(k.rig, 0f), (b.min().z + b.max().z) / 2);
+        Vector3f s = M.transformPosition(new Vector3f(sm));
+        Vector3f v = M.transformPosition(new Vector3f(sm).add(0, 0, -1)).sub(s).normalize();
+        Quaternionf q = new Quaternionf().rotationTo(v, new Vector3f(0, 0, -1));
+        Vector3f e = q.getEulerAnglesYXZ(new Vector3f());
+        Vector3f s2 = q.transform(new Vector3f(s).sub(grip)).add(grip);
+        Vector3f r = M.transformPosition(new Vector3f(sm.x, sm.y, rz));
+        Vector3f r2 = q.transform(r.sub(grip)).add(grip);
+        float behind = r2.z - s2.z;
+        float sz = Math.min(-0.4f, 0.03f - behind);
+        Vector3f t = new Vector3f(0, -0.014f, sz).sub(s2);
+        return new float[]{t.x, t.y, t.z, e.x * Mth.RAD_TO_DEG, e.y * Mth.RAD_TO_DEG, e.z * Mth.RAD_TO_DEG};
+    }
+
     /** 재장전 동작 중이면 그 정보 (없으면 null) */
     public static Object reloadingNow() {
         return reload;
@@ -441,6 +476,9 @@ public final class GunViewModel {
         float u = -1f;
         if (DEBUG_RELOAD_U >= 0) u = DEBUG_RELOAD_U;
         else if (rl != null) u = (float) Mth.clamp((now - rl.start) / rl.dur, 0, 1);
+        // v0.43.1 탄창식은 동작을 일정 속도로 (재장전이 길면 파우치에서 기다림)
+        if (u >= 0 && DEBUG_RELOAD_U < 0 && switch (k.anim()) { case PISTOL, JUDGE, SMG, RIFLE, VSS, SNIPER -> true; default -> false; })
+            u = Plan.warp(u, rl != null ? rl.dur : 2.5f);
         boolean rlEmpty = rl != null ? rl.wasEmpty : DEBUG_EMPTY;
         int rlShells = rl != null ? rl.shells : 4;
         float rlDur = rl != null ? rl.dur : (k == GunKind.RT20 ? 14f : 2.5f);
@@ -459,13 +497,13 @@ public final class GunViewModel {
         pitch -= 55f * eo;
         roll += 18f * eo * sg;
         yaw += 8f * eo * sg;
-        // 들고 다니는 자세 (로우 레디)
-        tx -= 0.03f * relax * sg;
-        ty -= 0.07f * relax;
-        tz += 0.06f * relax;
-        pitch -= 14f * relax;
-        yaw += 9f * relax * sg;
-        roll -= 6f * relax * sg;
+        // 들고 다니는 자세 (로우 레디) — v0.43.1 조준 자세와 너무 달라 보이지 않게 덜 내림
+        tx -= 0.02f * relax * sg;
+        ty -= 0.045f * relax;
+        tz += 0.04f * relax;
+        pitch -= 8f * relax;
+        yaw += 5f * relax * sg;
+        roll -= 4f * relax * sg;
         // 달리기
         float spr = sp * (u >= 0 ? 0 : 1);
         if (k.pistolGrip()) {
@@ -486,12 +524,20 @@ public final class GunViewModel {
         float adsRaw = Mth.lerp(pt, GunInput.adsO, GunInput.adsT);
         float ads = adsRaw * adsRaw * (3f - 2f * adsRaw);
         if (ads > 0.001f && !leftGun && k != GunKind.DUAL) {
-            float[] o = adsOffset(k);
+            int tierA = GunItem.silencerTier(stack);
+            float[] o = DEBUG_ADS == null ? adsSolve(k, def, M, grip, tierA == 2 ? "_silenced2" : tierA == 1 ? "_silenced" : "") : null;
+            if (o == null) o = adsOffset(k);
+            else if (k == GunKind.PISTOL || k == GunKind.JUDGE) {   // 권총 기본 위치 보정은 조준 땐 빼고
+                tx += 0.08f * ads;
+                ty -= 0.075f * ads;
+                tz -= 0.02f * ads;
+            }
             tx += o[0] * ads;
             ty += o[1] * ads;
             tz += o[2] * ads;
             pitch += o[3] * ads;
             yaw += o[4] * ads;
+            if (o.length > 5) roll += o[5] * ads;
         }
         // 걷기
         float bob = Mth.lerp(pt, p.oBob, p.bob);
@@ -911,13 +957,25 @@ public final class GunViewModel {
                 Vector3f pouch = body.apply(new Vector3f(0.02f, -1.0f, 0.12f));
                 Vector3f entry = L.apply(new Vector3f(bottom).add(0, -0.34f, 0.03f));
                 Vector3f seat = L.apply(bottom).add(0, -0.025f, 0);
-                if (u >= Plan.MAG_RELEASE && u < Plan.NEW_MAG) {
-                    float q = seg(u, Plan.MAG_RELEASE, Plan.DROP_END);
-                    mp.off.set(0, -q * q * 1.1f, 0.06f * q);
+                float magH = mag.max().y - mag.min().y;
+                float pullD = magH * 1.05f + 0.02f;   // 탄창 높이만큼 뽑으면 완전히 빠짐
+                Vector3f grabAt = L.apply(new Vector3f(bottom).add(0, -0.012f, 0.004f));
+                if (u >= Plan.MAG_RELEASE && u < Plan.PULL_END) {
+                    // 왼손이 탄창을 쥐고 같이 아래로 뽑음 (살짝 앞으로 기울며)
+                    float q = smooth(seg(u, Plan.MAG_RELEASE, Plan.PULL_END));
+                    mp.off.set(0, -pullD * q, 0.015f * q);
                     mp.pivot.set(top);
                     mp.axis.set(1, 0, 0);
-                    mp.angle = -14f * q;
-                    if (q > 0.97f || u >= Plan.DROP_END) mp.hidden = true;
+                    mp.angle = -8f * q;
+                    f.leftHand = L.apply(new Vector3f(bottom).add(mp.off).add(0, -0.012f, 0.004f));
+                } else if (u >= Plan.PULL_END && u < Plan.NEW_MAG) {
+                    // 손을 놓으면 떨어짐 (중력), 손은 파우치로
+                    float tq = (u - Plan.PULL_END) / (Plan.DROP_END - Plan.PULL_END);
+                    mp.off.set(0, -pullD - tq * tq * 1.2f, 0.015f + 0.05f * tq);
+                    mp.pivot.set(top);
+                    mp.axis.set(1, 0, 0);
+                    mp.angle = -8f - 26f * tq;
+                    if (tq >= 1f) mp.hidden = true;
                 } else if (u >= Plan.NEW_MAG && u < Plan.SEAT) {
                     Vector3f hand = u < Plan.ENTRY ? arc(pouch, entry, smooth(seg(u, Plan.NEW_MAG, Plan.ENTRY)), new Vector3f(-0.08f, 0.02f, 0.02f))
                             : lerp(entry, seat, smooth(seg(u, Plan.ENTRY, Plan.SEAT)));
@@ -928,10 +986,12 @@ public final class GunViewModel {
                     mp.axis.set(1, 0, 0);
                     mp.angle = 16f * (1 - smooth(seg(u, Plan.ENTRY - 0.06f, Plan.SEAT - 0.02f)));
                 }
-                // 손 경로
-                if (u >= Plan.HAND_OUT && u < Plan.NEW_MAG) {
-                    float q = smooth(seg(u, Plan.HAND_OUT, Plan.POUCH));
-                    f.leftHand = arc(support, pouch, q, new Vector3f(-0.12f, 0.02f, 0.05f));
+                // 손 경로: 탄창 잡으러 → (같이 뽑기는 위에서) → 파우치
+                if (u >= Plan.HAND_OUT && u < Plan.MAG_GRAB) {
+                    f.leftHand = arc(support, grabAt, smooth(seg(u, Plan.HAND_OUT, Plan.MAG_GRAB)), new Vector3f(-0.04f, -0.02f, 0.02f));
+                } else if (u >= Plan.PULL_END && u < Plan.NEW_MAG) {
+                    Vector3f relPt = L.apply(new Vector3f(bottom).add(0, -pullD, 0.015f).add(0, -0.012f, 0.004f));
+                    f.leftHand = arc(relPt, pouch, smooth(seg(u, Plan.PULL_END, Plan.POUCH)), new Vector3f(-0.1f, 0.0f, 0.04f));
                 } else if (u >= Plan.SEAT) {
                     boolean charge = wasEmpty && (k == GunKind.SMG || k == GunKind.VSS);
                     if (wasEmpty && k == GunKind.RIFLE) {

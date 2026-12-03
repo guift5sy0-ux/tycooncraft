@@ -47,23 +47,23 @@ public final class GunCues {
             case PISTOL, JUDGE, SMG, RIFLE, VSS, SNIPER -> {
                 float p = real == GunKind.LMG || real == GunKind.MINIGUN || real == GunKind.FLAMETHROWER ? 0.78f
                         : k == GunKind.SNIPER || k == GunKind.RIFLE ? 0.92f : k == GunKind.PISTOL || k == GunKind.JUDGE ? 1.06f : 1f;
-                l.add(c(Plan.MAG_RELEASE * dur, ModSounds.MAG_OUT, 0.8f, p));
-                l.add(c(Plan.MAG_RELEASE * dur + 0.5f, ModSounds.MAG_DROP, 0.55f, p));
-                l.add(c(Plan.POUCH * dur, ModSounds.GUN_GRAB, 0.35f));
-                l.add(c(Plan.SEAT * dur, ModSounds.MAG_IN, 0.95f, p));
+                l.add(c(Plan.at(Plan.MAG_RELEASE, dur), ModSounds.MAG_OUT, 0.8f, p));
+                l.add(c(Plan.at(Plan.PULL_END, dur) + 0.42f, ModSounds.MAG_DROP, 0.55f, p));
+                l.add(c(Plan.at(Plan.POUCH, dur), ModSounds.GUN_GRAB, 0.35f));
+                l.add(c(Plan.at(Plan.SEAT, dur), ModSounds.MAG_IN, 0.95f, p));
                 if (wasEmpty) switch (k) {
-                    case PISTOL, JUDGE -> l.add(c(Plan.CH_SNAP * dur, ModSounds.SLIDE_RELEASE, 0.9f));
-                    case SMG -> l.add(c(Plan.CH_SNAP * dur, ModSounds.HK_SLAP, 0.95f));
-                    case RIFLE -> l.add(c(Plan.CH_SNAP * dur, ModSounds.CHARGE_RELEASE, 0.95f));   // 노리쇠 멈치
+                    case PISTOL, JUDGE -> l.add(c(Plan.at(Plan.CH_SNAP, dur), ModSounds.SLIDE_RELEASE, 0.9f));
+                    case SMG -> l.add(c(Plan.at(Plan.CH_SNAP, dur), ModSounds.HK_SLAP, 0.95f));
+                    case RIFLE -> l.add(c(Plan.at(Plan.CH_SNAP, dur), ModSounds.CHARGE_RELEASE, 0.95f));   // 노리쇠 멈치
                     case VSS -> {
-                        l.add(c(Plan.CH_GRAB * dur + 0.02f, ModSounds.CHARGE_BACK, 0.7f, 1.08f));
-                        l.add(c(Plan.CH_SNAP * dur, ModSounds.CHARGE_RELEASE, 0.9f, 1.08f));
+                        l.add(c(Plan.at(Plan.CH_GRAB, dur) + 0.02f, ModSounds.CHARGE_BACK, 0.7f, 1.08f));
+                        l.add(c(Plan.at(Plan.CH_SNAP, dur), ModSounds.CHARGE_RELEASE, 0.9f, 1.08f));
                     }
                     case SNIPER -> {
-                        l.add(c(Plan.CH_GRAB * dur, ModSounds.BOLT_UP, 0.75f));
-                        l.add(c(Plan.CH_PULL * dur, ModSounds.BOLT_BACK, 0.8f));
-                        l.add(c(Plan.CH_SNAP * dur, ModSounds.BOLT_FWD, 0.85f));
-                        l.add(c(Plan.CH_DONE * dur, ModSounds.BOLT_DOWN, 0.8f));
+                        l.add(c(Plan.at(Plan.CH_GRAB, dur), ModSounds.BOLT_UP, 0.75f));
+                        l.add(c(Plan.at(Plan.CH_PULL, dur), ModSounds.BOLT_BACK, 0.8f));
+                        l.add(c(Plan.at(Plan.CH_SNAP, dur), ModSounds.BOLT_FWD, 0.85f));
+                        l.add(c(Plan.at(Plan.CH_DONE, dur), ModSounds.BOLT_DOWN, 0.8f));
                     }
                     default -> {}
                 }
@@ -176,10 +176,29 @@ public final class GunCues {
 
     /** 동작 시각표 (재장전 비율 / 쏜 뒤 초) */
     public static final class Plan {
-        // 탄창식: 기울이기 0~0.12, 탄창 빼기 0.12, 파우치 0.3, 새 탄창 꽂기 0.62, 장전 0.66~0.84, 복귀 ~1
-        public static final float CANT_IN = 0.12f, MAG_RELEASE = 0.12f, DROP_END = 0.3f, HAND_OUT = 0.08f, POUCH = 0.29f,
-                NEW_MAG = 0.37f, ENTRY = 0.53f, SEAT = 0.62f, CH_GRAB = 0.69f, CH_PULL = 0.745f, CH_SNAP = 0.785f, CH_DONE = 0.83f,
-                HAND_BACK = 0.92f, CANT_OUT = 0.86f;
+        // v0.43.1 탄창식 (동작 시간 기준 비율): 왼손이 탄창을 잡고(0.02~0.10) 같이 뽑아(0.10~0.17) 놓아 떨어뜨림,
+        // 파우치 0.32 → 새 탄창 0.36~0.50 → 꽂기 0.56 → 장전 0.63~0.76 → 복귀 ~0.88
+        public static final float CANT_IN = 0.1f, HAND_OUT = 0.02f, MAG_GRAB = 0.1f, MAG_RELEASE = 0.1f, PULL_END = 0.17f, DROP_END = 0.36f,
+                POUCH = 0.32f, NEW_MAG = 0.36f, ENTRY = 0.5f, SEAT = 0.56f, CH_GRAB = 0.63f, CH_PULL = 0.68f, CH_SNAP = 0.715f, CH_DONE = 0.76f,
+                HAND_BACK = 0.88f, CANT_OUT = 0.84f;
+        /** 탄창 동작은 이 시간(초) 안에서 하고, 재장전이 더 길면 남는 시간은 파우치에서 새 탄창을 꺼내는 동안 기다림 */
+        public static final float MAG_MOTION = 2.2f;
+
+        /** 실제 진행도(0~1) → 동작 진행도 */
+        public static float warp(float u, float dur) {
+            if (dur <= MAG_MOTION) return u;
+            float t = u * dur, slack = dur - MAG_MOTION, tp = POUCH * MAG_MOTION;
+            if (t < tp) return t / MAG_MOTION;
+            if (t < tp + slack) return POUCH;
+            return Math.min(1f, (t - slack) / MAG_MOTION);
+        }
+
+        /** 동작 진행도 f 의 실제 시각(초) */
+        public static float at(float f, float dur) {
+            if (dur <= MAG_MOTION) return f * dur;
+            float t = f * MAG_MOTION;
+            return f <= POUCH ? t : t + (dur - MAG_MOTION);
+        }
         // 샷건 한 발씩: 시작 0.12, 끝 0.94 (비었으면 0.84 + 펌프)
         public static final float SG_START = 0.12f, SG_END = 0.92f, SG_END_EMPTY = 0.84f, SG_PUSH = 0.78f;
         // 쏜 뒤 (초)

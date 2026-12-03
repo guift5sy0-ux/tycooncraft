@@ -320,7 +320,6 @@ public class GunItem extends Item {
         if (s.is(ModItems.RPG.get())) return ModSounds.RIFLE_FAR.get();
         if (s.is(ModItems.LMG.get()) || s.is(ModItems.MINIGUN.get())) return ModSounds.RIFLE_FAR.get();
         if (s.is(ModItems.DMR.get())) return ModSounds.SNIPER_FAR.get();
-        if (s.is(ModItems.AUTOSHOTGUN.get())) return ModSounds.SHOTGUN_FAR.get();
         return null;
     }
 

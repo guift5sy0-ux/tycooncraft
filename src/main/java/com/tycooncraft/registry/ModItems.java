@@ -121,9 +121,6 @@ public final class ModItems {
     /** 지정사수소총: 10발 반자동, 저배율 조준경 */
     public static final DeferredItem<GunItem> DMR = ITEMS.register("dmr", () -> new GunItem(new Item.Properties(),
             new GunStats(15f, 1, 0.006f, 140, 10, 7, 50, false, true, 3.5f, HEAVY_AMMO, ModSounds.DMR_FIRE, ModSounds.RIFLE_RELOAD)));
-    /** 자동 산탄총: 드럼 탄창 12발 연사 */
-    public static final DeferredItem<GunItem> AUTOSHOTGUN = ITEMS.register("autoshotgun", () -> new GunItem(new Item.Properties(),
-            new GunStats(3.4f, 8, 0.085f, 22, 12, 5, 75, true, false, 4.2f, SHOTGUN_SHELL, ModSounds.AUTOSHOTGUN_FIRE, ModSounds.SHOTGUN_RELOAD)));
     /** 화염방사기: 연료통 1개 = 가득(10초), 사거리 9칸, 불을 붙임 */
     public static final DeferredItem<com.tycooncraft.gun.FlamethrowerItem> FLAMETHROWER = ITEMS.register("flamethrower", () -> new com.tycooncraft.gun.FlamethrowerItem(new Item.Properties(),
             new GunStats(2f, 1, 0.0f, 9, 200, 1, 60, true, false, 0f, ModItems.FUEL_CANISTER, ModSounds.FLAME_BURST, ModSounds.RIFLE_RELOAD)));

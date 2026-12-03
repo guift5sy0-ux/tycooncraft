@@ -40,7 +40,6 @@ public enum GunPart {
             Map.entry("lmg", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS)),
             Map.entry("minigun", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS)),
             Map.entry("dmr", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS)),
-            Map.entry("autoshotgun", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS)),
             Map.entry("pistol", EnumSet.of(RED_DOT, EXTENDED_MAG, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS)),
             Map.entry("smg", EnumSet.of(HEAVY_BARREL, RED_DOT, VERTICAL_GRIP, EXTENDED_MAG, MAG_COUPLER, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, BRASS_CATCHER)),
             Map.entry("rifle", EnumSet.allOf(GunPart.class)),

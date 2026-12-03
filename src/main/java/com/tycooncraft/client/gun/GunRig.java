@@ -71,8 +71,6 @@ public final class GunRig {
                 "spin_clamp_f", "spin_clamp_m", "spin_core", "spin_drum");
         def("dmr", Part.MAG, "mag_upper", "mag_base");
         def("dmr", Part.CHARGE, "charging_handle");
-        def("autoshotgun", Part.MAG, "mag_drum", "mag_neck", "mag_base", "mag_window");
-        def("autoshotgun", Part.CHARGE, "charging_handle");
         def("flamethrower", Part.MAG, "tank", "tank_cap_f", "tank_valve", "gauge", "mag_base", "tank_hose");
     }
 
@@ -92,6 +90,9 @@ public final class GunRig {
         public final Map<String, Box> elements = new HashMap<>();
         /** v0.43 총구 끝 (모델 공간): 변형("", "_silenced", "_silenced2") → 가장 앞 요소들의 앞면 중심 */
         public final Map<String, Vector3f> muzzle = new HashMap<>();
+        /** v0.43.1 변형별 요소 상자 (조준선 계산용) + 가장 뒤(개머리판 끝) z */
+        public final Map<String, Map<String, Box>> variantElements = new HashMap<>();
+        public final Map<String, Float> rearZ = new HashMap<>();
     }
 
     private static final Map<String, Def> LOADED = new HashMap<>();
@@ -129,6 +130,15 @@ public final class GunRig {
                     mn++;
                 }
             if (mn > 0) d.muzzle.put(variant.substring(gun.length()), mz.div(mn).set(mz.x, mz.y, minZ));
+            float maxZ = -Float.MAX_VALUE;
+            for (Vector3f[] b : boxes) maxZ = Math.max(maxZ, b[1].z);
+            d.rearZ.put(variant.substring(gun.length()), maxZ);
+            Map<String, Box> ve = new HashMap<>();
+            for (JsonElement je : json.getAsJsonArray("elements")) {
+                JsonObject e0 = je.getAsJsonObject();
+                if (e0.has("name")) ve.putIfAbsent(e0.get("name").getAsString(), new Box(vec(e0.getAsJsonArray("from")).div(16f), vec(e0.getAsJsonArray("to")).div(16f)));
+            }
+            d.variantElements.put(variant.substring(gun.length()), ve);
             for (JsonElement je : json.getAsJsonArray("elements")) {
                 JsonObject e = je.getAsJsonObject();
                 String name = e.has("name") ? e.get("name").getAsString() : "";

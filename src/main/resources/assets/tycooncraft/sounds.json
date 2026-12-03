@@ -600,15 +600,6 @@
     ],
     "subtitle": "subtitles.tycooncraft.gun.fire"
   },
-  "gun.autoshotgun.fire": {
-    "sounds": [
-      "tycooncraft:gun/autoshotgun_fire_1",
-      "tycooncraft:gun/autoshotgun_fire_2",
-      "tycooncraft:gun/autoshotgun_fire_3",
-      "tycooncraft:gun/autoshotgun_fire_4"
-    ],
-    "subtitle": "subtitles.tycooncraft.gun.fire"
-  },
   "gun.minigun.spinup": {
     "sounds": [
       "tycooncraft:gun/minigun_spinup_1",
