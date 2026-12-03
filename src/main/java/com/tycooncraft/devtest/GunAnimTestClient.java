@@ -81,6 +81,11 @@ public final class GunAnimTestClient {
             si = -2;
             wait = 0;
             if (System.getenv("TC_NEWGUNS") != null) liveT = 5999;   // v0.43 새 총: 동작 컷 다음 실사격
+            if (System.getenv("TC_UCVIEW") != null) {   // v0.43.4 언더시티 미로
+                gi = KINDS.length;
+                liveT = 8999;
+                wait = 40;
+            }
             if (System.getenv("TC_TPVIEW") != null) {   // v0.43.2 3인칭 총 들기 컷만
                 gi = KINDS.length;
                 liveT = 7999;
@@ -187,6 +192,10 @@ public final class GunAnimTestClient {
     static void live(Minecraft mc, int phaseT) {
         var o = mc.options;
         liveT++;
+        if (liveT >= 9000) {
+            ucView(mc, liveT - 9000);
+            return;
+        }
         if (liveT >= 8000) {
             tpView(mc, liveT - 8000);
             return;
@@ -1050,6 +1059,120 @@ public final class GunAnimTestClient {
         int n = 0;
         for (var p : net.minecraft.core.BlockPos.betweenClosed(c.offset(-r, -r, -r), c.offset(r, r, r))) if (!sl.getBlockState(p).isAir()) n++;
         return n;
+    }
+
+    // ── v0.43.4 언더시티 미로: 입장 → 낙하 지점, 미로로 골목까지 길이 있는지(너비 우선 탐색), 지도 그림, 컷 ──
+    static int ucWait, ucSettle;
+
+    static void ucView(Minecraft mc, int t) {
+        var o = mc.options;
+        // 미로 짓는 동안(서버가 바쁨) 기다림: 블랙마켓 차원에 들어갈 때까지 멈춤
+        if (t == 30 && mc.player != null && !mc.player.level().dimension().location().getPath().equals("black_market") && ucWait++ < 12000) {
+            liveT--;
+            if (ucWait % 200 == 0) System.out.println("[AUTOTEST] v434 waiting build " + ucWait);
+            return;
+        }
+        if (t == 31 && ucSettle++ < 300) {   // 청크가 다 그려질 때까지
+            liveT--;
+            return;
+        }
+        switch (t) {
+            case 1 -> {
+                o.hideGui = false;
+                o.setCameraType(CameraType.FIRST_PERSON);
+                o.renderDistance().set(8);
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                    sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 99999, 4, false, false));
+                    sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 99999, 0, false, false));
+                    long t0 = System.currentTimeMillis();
+                    com.tycooncraft.blackmarket.BlackMarket.enter(sp, sp.blockPosition().below());
+                    System.out.println("[AUTOTEST] v434 enter ms=" + (System.currentTimeMillis() - t0) + " buildMs=" + com.tycooncraft.blackmarket.Undercity.buildMs
+                            + " pos=" + sp.blockPosition() + " dim=" + sp.level().dimension().location() + " hideouts=" + com.tycooncraft.blackmarket.Undercity.HIDEOUTS.size()
+                            + " chests=" + com.tycooncraft.blackmarket.Undercity.CHESTS.size() + " drops=" + com.tycooncraft.blackmarket.Undercity.DROPS);
+                });
+            }
+            case 40 -> AutoTestClient.shotPub(mc, "uc_1drop_fall");
+            case 60 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                var bm = sp.serverLevel();
+                System.out.println("[AUTOTEST] v434 landed pos=" + sp.blockPosition() + " hp=" + sp.getHealth() + " onHay=" + bm.getBlockState(sp.blockPosition().below()).getBlock());
+                // 너비 우선 탐색: 각 낙하 지점 → 골목 서쪽 문
+                int H = com.tycooncraft.blackmarket.Undercity.HALF;
+                int W = 2 * H;
+                boolean[] walk = new boolean[W * W];
+                for (int x = -H; x < H; x++)
+                    for (int z = -H; z < H; z++) {
+                        net.minecraft.core.BlockPos a = new net.minecraft.core.BlockPos(x, 64, z), b = a.above();
+                        walk[(x + H) * W + (z + H)] = bm.getBlockState(a).getCollisionShape(bm, a).isEmpty() && bm.getBlockState(b).getCollisionShape(bm, b).isEmpty()
+                                || bm.getBlockState(a).is(net.minecraft.world.level.block.Blocks.HAY_BLOCK);
+                    }
+                int goal = (-24 + H) * W + (0 + H);
+                int[] dist = new int[W * W];
+                java.util.Arrays.fill(dist, -1);
+                java.util.ArrayDeque<Integer> q = new java.util.ArrayDeque<>();
+                dist[goal] = 0;
+                q.add(goal);
+                while (!q.isEmpty()) {
+                    int c = q.poll(), cx = c / W, cz = c % W;
+                    int[][] nb = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                    for (int[] d : nb) {
+                        int nx = cx + d[0], nz = cz + d[1];
+                        if (nx < 0 || nz < 0 || nx >= W || nz >= W) continue;
+                        int n = nx * W + nz;
+                        if (!walk[n] || dist[n] >= 0) continue;
+                        dist[n] = dist[c] + 1;
+                        q.add(n);
+                    }
+                }
+                StringBuilder sb = new StringBuilder();
+                for (net.minecraft.core.BlockPos d : com.tycooncraft.blackmarket.Undercity.DROPS) {
+                    int k = (d.getX() + H) * W + (d.getZ() + H);
+                    sb.append(d.getX()).append(',').append(d.getZ()).append("=").append(dist[k]).append(String.format("(직선%.0f) ", Math.sqrt(d.getX() * d.getX() + d.getZ() * d.getZ())));
+                }
+                int reach = 0, total = 0;
+                for (int i = 0; i < W * W; i++) if (walk[i]) {
+                    total++;
+                    if (dist[i] >= 0) reach++;
+                }
+                System.out.println("[AUTOTEST] v434 maze pathFromDrops " + sb + " walkable=" + total + " reachable=" + reach);
+                // 지도 그림
+                try {
+                    var img = new java.awt.image.BufferedImage(W, W, java.awt.image.BufferedImage.TYPE_INT_RGB);
+                    for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) {
+                        int i = x * W + z;
+                        int col = !walk[i] ? 0x202024 : dist[i] < 0 ? 0xaa3333 : 0x8a8f99;
+                        img.setRGB(x, z, col);
+                    }
+                    for (net.minecraft.core.BlockPos d : com.tycooncraft.blackmarket.Undercity.DROPS) for (int a = -3; a <= 3; a++) for (int b = -3; b <= 3; b++) img.setRGB(d.getX() + H + a, d.getZ() + H + b, 0x33cc55);
+                    for (net.minecraft.core.BlockPos d : com.tycooncraft.blackmarket.Undercity.HIDEOUTS) for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) img.setRGB(d.getX() + H + a, d.getZ() + H + b, 0xdd2222);
+                    for (int a = -3; a <= 3; a++) for (int b = -3; b <= 3; b++) img.setRGB(H + 10 + a, H + b, 0xffcc00);
+                    javax.imageio.ImageIO.write(img, "png", new java.io.File("/tmp/ucmap.png"));
+                } catch (Exception ex) {
+                    System.out.println("[AUTOTEST] v434 map fail " + ex);
+                }
+            });
+            case 62 -> AutoTestClient.serverKeepPub(mc, sp -> sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), 0f, 5f));
+            case 70 -> AutoTestClient.shotPub(mc, "uc_2drop_n");
+            case 72 -> AutoTestClient.serverKeepPub(mc, sp -> sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), 90f, 5f));
+            case 80 -> AutoTestClient.shotPub(mc, "uc_3drop_w");
+            case 82 -> AutoTestClient.serverKeepPub(mc, sp -> sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), 180f, 5f));
+            case 90 -> AutoTestClient.shotPub(mc, "uc_4drop_s");
+            case 92 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 은신처 앞
+                net.minecraft.core.BlockPos h = com.tycooncraft.blackmarket.Undercity.HIDEOUTS.get(0);
+                sp.teleportTo(sp.serverLevel(), h.getX() + 0.5, h.getY(), h.getZ() - 0.5, 180f, 0f);
+                for (var g : sp.serverLevel().getEntitiesOfClass(com.tycooncraft.mob.GunnerEntity.class, sp.getBoundingBox().inflate(60))) g.discard();
+            });
+            case 190 -> AutoTestClient.shotPub(mc, "uc_5hideout");
+            case 192 -> AutoTestClient.serverKeepPub(mc, sp -> sp.teleportTo(sp.serverLevel(), -40.5, 64, 0.5, 90f, 0f));
+            case 280 -> AutoTestClient.shotPub(mc, "uc_6to_gate");
+            case 282 -> AutoTestClient.serverKeepPub(mc, sp -> sp.getAbilities().flying = false);
+            case 290 -> AutoTestClient.serverKeepPub(mc, sp -> sp.teleportTo(sp.serverLevel(), 112.5, 64, 112.5, 45f, -5f));
+            case 380 -> AutoTestClient.shotPub(mc, "uc_7maze");
+            case 382 -> AutoTestClient.serverKeepPub(mc, sp -> sp.teleportTo(sp.serverLevel(), 112.5, 90, 112.5, 45f, 35f));
+            case 420 -> AutoTestClient.shotPub(mc, "uc_8maze_high");
+            case 430 -> liveDone = true;
+            default -> {}
+        }
     }
 
     // ── v0.43.2 3인칭 총 들기: 옆·앞·뒤 카메라 × (평소 / 조준 정면 / 조준 위 / 조준 아래) ──

@@ -73,8 +73,11 @@ public final class BlackMarket {
         persisted(p).put(RET, t);
         BlackMarketHub.ensure(bm);
         p.stopRiding();
-        p.teleportTo(bm, SPAWN.getX() + 0.5, SPAWN.getY(), SPAWN.getZ() + 0.5, -90f, 0f);
-        bm.playSound(null, SPAWN, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1f, 0.8f);
+        // v0.43.4: 골목이 아니라 미로 가장자리 낙하 지점으로 떨어짐 (건초 더미 위)
+        BlockPos drop = Undercity.dropPoint(p.getRandom());
+        p.teleportTo(bm, drop.getX() + 0.5, drop.getY() + 5, drop.getZ() + 0.5, p.getRandom().nextFloat() * 360f, 10f);
+        p.fallDistance = 0;
+        bm.playSound(null, drop, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1f, 0.8f);
         p.displayClientMessage(Component.translatable("message.tycooncraft.bm.welcome").withStyle(ChatFormatting.DARK_PURPLE), true);
         p.sendSystemMessage(Component.translatable("message.tycooncraft.rep.status", Reputation.describe(p)).withStyle(ChatFormatting.DARK_PURPLE));
         p.sendSystemMessage(Component.translatable("message.tycooncraft.undercity.enter").withStyle(ChatFormatting.DARK_RED));

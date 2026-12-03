@@ -20,7 +20,7 @@ public class RpgItem extends GunItem {
         Vec3 look = player.getViewVector(1f);
         Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 pos = player.getEyePosition().add(look.scale(1.2)).add(right.scale(0.3)).add(0, -0.15, 0);
-        float power = 3.5f * (1 + 0.1f * GunEnchants.level(stack, GunEnchants.FIREPOWER));
+        float power = 3.5f * DAMAGE_SCALE * (1 + 0.1f * GunEnchants.level(stack, GunEnchants.FIREPOWER));   // v0.43.4: 15% 감소
         level.addFreshEntity(RocketEntity.create(ModEntities.ROCKET.get(), level, player, pos, look.scale(1.6), RocketEntity.ROCKET, power));
         // 후폭풍
         Vec3 back = player.getEyePosition().subtract(look.scale(1.2)).add(right.scale(0.3));

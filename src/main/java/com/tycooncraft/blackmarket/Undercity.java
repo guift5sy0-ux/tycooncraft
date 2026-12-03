@@ -23,18 +23,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * v0.29 언더시티: 맨홀 아래 지하 도시 (256×256, 천장 높이 약 36). 블랙마켓 골목은 그 한가운데 일부.
- * - 격자 거리(32칸마다, 폭 6) + 가로등 · 무너진 건물들 · 하수 운하와 다리 · 천장을 받치는 거대 기둥
- * - 갱단 은신처 8곳(그중 3곳은 변종 은신처): 붉은 표식, 잠긴 갱단 금고 상자(열쇠 필요)
- * - 갱단이 거주: 일반(갱단원·무법자·용병) + 변종(집행자·돌격대·저격수). 수가 줄면 사람 눈에 안 띄는 곳에서 다시 채워짐
- * - 블랙마켓 골목(+광장)은 중립 지대: 갱단이 들어오면 밖으로 쫓겨남
+ * v0.29 언더시티: 맨홀 아래 지하 도시. 블랙마켓 골목은 그 한가운데.
+ * v0.43.4 대규모 확장 + 미로: 약 500×500. 천장까지 닿는 건물 벽이 미로를 이루고(위로 넘어갈 수 없음),
+ * 맨홀로 내려오면 골목이 아니라 가장자리 근처 낙하 지점 8곳 중 하나로 떨어진다. 암시장까지는 미로를 헤쳐 가야 함.
+ * - 미로: 16칸 격자, 길 폭 7, 벽 9 (무작위 깊이 우선 탐색 → 길고 구불구불, 일부만 고리)
+ * - 폐허 광장 10곳(무너진 건물), 갱단 은신처 18곳(그중 6곳 변종) — 잠긴 금고 상자
+ * - 낙하 지점마다 건초 더미 + 지상으로 나가는 맨홀
+ * - 갱단 거주·보충은 예전과 같음. 블랙마켓 골목(+광장)은 중립 지대
  */
 public final class Undercity {
-    public static final int HALF = 128, FLOOR = 63, CEIL = 100, CELL = 32, STREET = 6;
+    public static final int FLOOR = 63, CEIL = 100;
+    /** 미로 격자: 마디 간격 P, 길 폭 C, 마디 번호 -N..N */
+    public static final int P = 16, C = 7, N = 15, HALF = N * P + 8;
     /** 골목·카지노 + 둘레 광장 (건물 없음, 갱단 출입 금지) */
     public static final int PX0 = -22, PX1 = 41, PZ0 = -13, PZ1 = 13;
     public static int kills, spawned, built;
-    public static final List<BlockPos> HIDEOUTS = new ArrayList<>(), CHESTS = new ArrayList<>();
+    public static long buildMs;
+    public static final List<BlockPos> HIDEOUTS = new ArrayList<>(), CHESTS = new ArrayList<>(), DROPS = new ArrayList<>();
 
     static boolean plaza(int x, int z) {
         return x >= PX0 && x <= PX1 && z >= PZ0 && z <= PZ1;
@@ -44,9 +49,156 @@ public final class Undercity {
         return x >= -17 && x <= 37 && z >= -8.5 && z <= 8.5;
     }
 
-    static boolean street(int v) {
-        int m = Math.floorMod(v + STREET / 2, CELL);
-        return m < STREET;
+    // ── 미로 설계 (같은 씨앗이면 항상 같은 모양: 짓기·다시 불러오기 둘 다 씀) ──
+    static final class Plan {
+        final int S = 2 * N + 1;
+        final boolean[][] east = new boolean[S][S], south = new boolean[S][S], excluded = new boolean[S][S];
+        /** 통째로 뚫린 방 {x0,z0,x1,z1, 종류(0 폐허 광장 / 1 은신처 / 2 변종 은신처)} */
+        final List<int[]> rooms = new ArrayList<>();
+        final List<int[]> dropNodes = new ArrayList<>();
+
+        boolean ex(int i, int j) {
+            return i < -N || i > N || j < -N || j > N || excluded[i + N][j + N];
+        }
+    }
+
+    static int nv(int i) {
+        return i * P;
+    }
+
+    static boolean band(int v) {
+        return Math.floorMod(v + 3, P) < C;
+    }
+
+    static int idx(int v) {
+        return Math.floorDiv(v + 3, P);
+    }
+
+    private static Plan PLAN;
+
+    static Plan plan() {
+        if (PLAN != null) return PLAN;
+        Plan p = new Plan();
+        java.util.Random r = new java.util.Random(43_2029L);
+        // 골목 광장과 겹치는 마디는 미로에서 뺌
+        for (int i = -N; i <= N; i++)
+            for (int j = -N; j <= N; j++) {
+                int x0 = nv(i) - 3, x1 = nv(i) + 3, z0 = nv(j) - 3, z1 = nv(j) + 3;
+                if (x1 >= PX0 - 1 && x0 <= PX1 + 1 && z1 >= PZ0 - 1 && z0 <= PZ1 + 1) p.excluded[i + N][j + N] = true;
+            }
+        // 깊이 우선 미로 (반복형)
+        boolean[][] seen = new boolean[p.S][p.S];
+        java.util.ArrayDeque<int[]> st = new java.util.ArrayDeque<>();
+        st.push(new int[]{-3, 0});
+        seen[-3 + N][N] = true;
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!st.isEmpty()) {
+            int[] c = st.peek();
+            List<int[]> opts = new ArrayList<>();
+            for (int[] d : dirs) {
+                int ni = c[0] + d[0], nj = c[1] + d[1];
+                if (!p.ex(ni, nj) && !seen[ni + N][nj + N]) opts.add(new int[]{ni, nj});
+            }
+            if (opts.isEmpty()) {
+                st.pop();
+                continue;
+            }
+            int[] n = opts.get(r.nextInt(opts.size()));
+            link(p, c[0], c[1], n[0], n[1]);
+            seen[n[0] + N][n[1] + N] = true;
+            st.push(n);
+        }
+        // 고리 조금 (막다른 길만 있으면 너무 가혹)
+        for (int i = -N; i < N; i++)
+            for (int j = -N; j <= N; j++) {
+                if (!p.ex(i, j) && !p.ex(i + 1, j) && r.nextInt(100) < 5) link(p, i, j, i + 1, j);
+                if (j < N && !p.ex(i, j) && !p.ex(i, j + 1) && r.nextInt(100) < 5) link(p, i, j, i, j + 1);
+            }
+        // 골목 서쪽 문 앞 짧은 길 (테스트 위치·입구 분위기)
+        for (int i = -5; i <= -3; i++) link(p, i, 0, i + 1, 0);
+        // 방: 은신처 18곳(2×2 마디, 변종 6) · 폐허 광장 10곳(3×3 마디)
+        List<int[]> used = new ArrayList<>();
+        int made = 0, guard = 0;
+        while (made < 28 && guard++ < 5000) {
+            boolean ruin = made >= 18;
+            int sz = ruin ? 3 : 2;
+            int i = -N + r.nextInt(2 * N + 2 - sz), j = -N + r.nextInt(2 * N + 2 - sz);
+            if (Math.abs(i) + Math.abs(j) < 5) continue;
+            boolean ok = true;
+            for (int a = i; a < i + sz && ok; a++) for (int b = j; b < j + sz && ok; b++) if (p.ex(a, b)) ok = false;
+            for (int[] u : used) if (ok && i <= u[2] + 1 && i + sz - 1 >= u[0] - 1 && j <= u[3] + 1 && j + sz - 1 >= u[1] - 1) ok = false;
+            if (!ok) continue;
+            used.add(new int[]{i, j, i + sz - 1, j + sz - 1});
+            p.rooms.add(new int[]{nv(i) - 3, nv(j) - 3, nv(i + sz - 1) + 3, nv(j + sz - 1) + 3, ruin ? 0 : made < 6 ? 2 : 1});
+            made++;
+        }
+        // 낙하 지점 8곳: 가장자리 둘레, 방과 겹치지 않는 마디
+        for (int k = 0; k < 8; k++) {
+            double a = Math.PI * 2 * k / 8 + 0.3;
+            int bi = 0, bj = 0;
+            double best = 1e9;
+            for (int i = -N; i <= N; i++)
+                for (int j = -N; j <= N; j++) {
+                    if (p.ex(i, j) || inRoomNode(p, i, j)) continue;
+                    double ti = Math.cos(a) * (N - 1), tj = Math.sin(a) * (N - 1);
+                    double d = (i - ti) * (i - ti) + (j - tj) * (j - tj);
+                    if (d < best) {
+                        best = d;
+                        bi = i;
+                        bj = j;
+                    }
+                }
+            p.dropNodes.add(new int[]{bi, bj});
+        }
+        PLAN = p;
+        return p;
+    }
+
+    static boolean inRoomNode(Plan p, int i, int j) {
+        int x = nv(i), z = nv(j);
+        for (int[] rm : p.rooms) if (x >= rm[0] - P && x <= rm[2] + P && z >= rm[1] - P && z <= rm[3] + P) return true;
+        return false;
+    }
+
+    static void link(Plan p, int i, int j, int ni, int nj) {
+        if (ni < i || nj < j) {
+            link(p, ni, nj, i, j);
+            return;
+        }
+        if (ni > i) p.east[i + N][j + N] = true;
+        else p.south[i + N][j + N] = true;
+    }
+
+    /** 이 칸이 걸어다닐 수 있는 빈 곳인지 (아니면 천장까지 닿는 벽) */
+    static boolean open(Plan p, int x, int z) {
+        if (x <= -HALF || x >= HALF - 1 || z <= -HALF || z >= HALF - 1) return false;
+        if (plaza(x, z)) return true;
+        // 광장 서쪽·동쪽 출입구
+        if (z >= -3 && z <= 3 && ((x >= PX0 - 7 && x < PX0) || (x > PX1 && x <= PX1 + 4))) return true;
+        for (int[] rm : p.rooms) if (x >= rm[0] && x <= rm[2] && z >= rm[1] && z <= rm[3]) return true;
+        boolean bx = band(x), bz = band(z);
+        int i = idx(x), j = idx(z);
+        if (bx && bz) return !p.ex(i, j);
+        if (bx) {   // 남북 사이 벽 띠: (i, j) ↔ (i, j+1)
+            return !p.ex(i, j) && !p.ex(i, j + 1) && p.south[i + N][j + N];
+        }
+        if (bz) return !p.ex(i, j) && !p.ex(i + 1, j) && p.east[i + N][j + N];
+        return false;
+    }
+
+    static final Block[] FACADE = {Blocks.DEEPSLATE_BRICKS, Blocks.STONE_BRICKS, Blocks.MUD_BRICKS, Blocks.BRICKS, Blocks.POLISHED_BLACKSTONE_BRICKS,
+            Blocks.TUFF_BRICKS, Blocks.DEEPSLATE_TILES, Blocks.POLISHED_TUFF};
+
+    static Block cracked(Block w) {
+        return w == Blocks.STONE_BRICKS ? Blocks.CRACKED_STONE_BRICKS : w == Blocks.DEEPSLATE_BRICKS ? Blocks.CRACKED_DEEPSLATE_BRICKS
+                : w == Blocks.POLISHED_BLACKSTONE_BRICKS ? Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS : w == Blocks.DEEPSLATE_TILES ? Blocks.CRACKED_DEEPSLATE_TILES : w;
+    }
+
+    static int hash(int x, int z) {
+        int h = x * 73856093 ^ z * 19349663;
+        h ^= h >>> 13;
+        h *= 0x5bd1e995;
+        return h ^ (h >>> 15);
     }
 
     private static void set(ServerLevel l, int x, int y, int z, BlockState s) {
@@ -67,93 +219,78 @@ public final class Undercity {
         fill(l, x0, y0, z0, x1, y1, z1, b.defaultBlockState());
     }
 
-    /** 허브(골목) 뒤에 이어서 지음. 골목·광장 안은 건드리지 않음 */
+    /** 허브(골목)는 그대로 두고 그 둘레에 미로 도시를 지음 */
     public static void build(ServerLevel l) {
+        long t0 = System.currentTimeMillis();
+        Plan p = plan();
         RandomSource r = RandomSource.create(2029);
         HIDEOUTS.clear();
         CHESTS.clear();
-        for (int cx = -HALF >> 4; cx < HALF >> 4; cx++) for (int cz = -HALF >> 4; cz < HALF >> 4; cz++) l.getChunk(cx, cz);
-        // ── 바닥 · 천장 · 외벽 ──
-        Block[] ground = {Blocks.BLACKSTONE, Blocks.DEEPSLATE, Blocks.TUFF, Blocks.COBBLED_DEEPSLATE, Blocks.POLISHED_BLACKSTONE_BRICKS};
+        DROPS.clear();
+        for (int cx = -HALF >> 4; cx <= HALF >> 4; cx++) for (int cz = -HALF >> 4; cz <= HALF >> 4; cz++) l.getChunk(cx, cz);
+        Block[] ground = {Blocks.BLACKSTONE, Blocks.DEEPSLATE, Blocks.TUFF, Blocks.COBBLED_DEEPSLATE};
+        BlockState air = Blocks.AIR.defaultBlockState();
         for (int x = -HALF; x < HALF; x++)
             for (int z = -HALF; z < HALF; z++) {
-                boolean edge = x == -HALF || z == -HALF || x == HALF - 1 || z == HALF - 1;
+                boolean hubFloor = x >= -17 && x <= 36 && z >= -8 && z <= 8;
                 set(l, x, CEIL, z, (x * 7 + z * 13) % 11 == 0 ? Blocks.BLACKSTONE : Blocks.DEEPSLATE);
                 set(l, x, CEIL + 1, z, Blocks.DEEPSLATE);
                 set(l, x, CEIL + 2, z, Blocks.BARRIER);
-                if (edge) {
-                    fill(l, x, FLOOR, z, x, CEIL, z, Blocks.DEEPSLATE_BRICKS);
+                if (hubFloor) continue;   // 골목·카지노는 허브가 깜
+                set(l, x, FLOOR - 1, z, Blocks.DEEPSLATE);
+                boolean op = open(p, x, z);
+                if (op) {
+                    Block b = r.nextInt(9) == 0 ? Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS : r.nextInt(5) == 0 ? ground[r.nextInt(ground.length)] : Blocks.POLISHED_BLACKSTONE_BRICKS;
+                    if (r.nextInt(60) == 0) b = Blocks.LIGHT_BLUE_STAINED_GLASS;   // 물웅덩이
+                    set(l, x, FLOOR, z, b);
+                    if (!plaza(x, z))   // 예전 언더시티의 건물이 남아 있으면 치움
+                        for (int y = FLOOR + 1; y < CEIL; y++)
+                            if (!l.getBlockState(new BlockPos(x, y, z)).isAir()) l.setBlock(new BlockPos(x, y, z), air, 2 | 16);
                     continue;
                 }
-                if (x >= -17 && x <= 36 && z >= -8 && z <= 8) continue;   // 골목·카지노 바닥은 허브가 깜
-                set(l, x, FLOOR - 1, z, Blocks.DEEPSLATE);
-                boolean st = street(x) || street(z) || plaza(x, z);
-                Block b = st ? (r.nextInt(9) == 0 ? Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS : Blocks.POLISHED_BLACKSTONE_BRICKS) : ground[r.nextInt(ground.length)];
-                if (st && r.nextInt(40) == 0) b = Blocks.LIGHT_BLUE_STAINED_GLASS;   // 물웅덩이
-                set(l, x, FLOOR, z, b);
+                set(l, x, FLOOR, z, Blocks.DEEPSLATE);
+                boolean face = open(p, x + 1, z) || open(p, x - 1, z) || open(p, x, z + 1) || open(p, x, z - 1);
+                if (face) facade(l, x, z, open(p, x + 1, z) && open(p, x, z + 1) || open(p, x - 1, z) && open(p, x, z - 1)
+                        || open(p, x + 1, z) && open(p, x, z - 1) || open(p, x - 1, z) && open(p, x, z + 1));
             }
-        // 천장 종유석
-        for (int i = 0; i < 260; i++) {
+        // 길 조명: 마디 가운데 (일부는 고장나 어두움) + 길 중간
+        for (int i = -N; i <= N; i++)
+            for (int j = -N; j <= N; j++) {
+                if (p.ex(i, j)) continue;
+                int x = nv(i), z = nv(j);
+                if (Math.floorMod(hash(i, j), 100) < 82) {
+                    set(l, x, FLOOR + 5, z, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 12));
+                    if (Math.floorMod(hash(j, i), 3) == 0) lamp(l, x + 3, z + 3);
+                }
+                if (p.east[i + N][j + N]) set(l, x + P / 2, FLOOR + 5, z, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 9));
+                if (p.south[i + N][j + N]) set(l, x, FLOOR + 5, z + P / 2, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 9));
+                // 잔해·드럼통
+                if (Math.floorMod(hash(i * 3, j * 5), 4) == 0) set(l, x - 2, FLOOR + 1, z + 2, Math.floorMod(hash(i, j * 7), 2) == 0 ? Blocks.BARREL : Blocks.COBBLED_DEEPSLATE_SLAB);
+            }
+        // 천장 종유석 (길 위에만)
+        for (int k = 0; k < 900; k++) {
             int x = -HALF + 2 + r.nextInt(HALF * 2 - 4), z = -HALF + 2 + r.nextInt(HALF * 2 - 4), len = 2 + r.nextInt(7);
+            if (!open(p, x, z) || plaza(x, z)) continue;
             fill(l, x, CEIL - len, z, x, CEIL - 1, z, r.nextBoolean() ? Blocks.POINTED_DRIPSTONE : Blocks.DEEPSLATE);
             if (r.nextInt(5) == 0) set(l, x, CEIL - len - 1, z, Blocks.SHROOMLIGHT);
         }
-        // ── 하수 운하 (z = 96 ~ 100, 동서로) + 다리 ──
-        for (int x = -HALF + 1; x < HALF - 1; x++) {
-            for (int z = 96; z <= 100; z++) {
-                set(l, x, FLOOR - 3, z, Blocks.MUD_BRICKS);
-                if (z == 96 || z == 100) {
-                    fill(l, x, FLOOR - 2, z, x, FLOOR, z, Blocks.MUD_BRICKS);
-                } else {
-                    fill(l, x, FLOOR - 2, z, x, FLOOR - 1, z, Blocks.WATER);
-                    set(l, x, FLOOR, z, street(x) ? Blocks.DARK_OAK_PLANKS : Blocks.AIR);
-                }
-            }
-            if (Math.floorMod(x, 8) == 0) set(l, x, FLOOR + 1, 96, Blocks.IRON_BARS);
+        // 방: 은신처 · 폐허 광장
+        for (int[] rm : p.rooms) {
+            int[] c = {rm[0] + 1, rm[1] + 1, rm[2] - 1, rm[3] - 1};
+            if (rm[4] == 0) {
+                block(l, r, c);
+                for (int x = rm[0] + 2; x < rm[2]; x += 9) for (int z = rm[1] + 2; z < rm[3]; z += 9) set(l, x, FLOOR + 6, z, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 11));
+            } else hideout(l, r, c, rm[4] == 2 ? 1 : 0);
         }
-        // ── 천장 받치는 거대 기둥 (거리 교차로 모서리) ──
-        for (int gx = -HALF + CELL; gx < HALF; gx += CELL * 2)
-            for (int gz = -HALF + CELL; gz < HALF; gz += CELL * 2) {
-                int x = gx + STREET / 2 + 1, z = gz + STREET / 2 + 1;
-                if (plaza(x, z) || plaza(x + 3, z + 3)) continue;
-                fill(l, x, FLOOR + 1, z, x + 3, CEIL - 1, z + 3, Blocks.DEEPSLATE_TILES);
-                fill(l, x - 1, FLOOR + 1, z - 1, x + 4, FLOOR + 2, z + 4, Blocks.POLISHED_DEEPSLATE);
-                for (int y = FLOOR + 8; y < CEIL; y += 9) {
-                    set(l, x - 1, y, z + 1, Blocks.SEA_LANTERN);
-                    set(l, x + 4, y, z + 2, Blocks.SEA_LANTERN);
-                }
-            }
-        // ── 가로등 ──
-        for (int x = -HALF + 4; x < HALF - 4; x += 9)
-            for (int z = -HALF + 4; z < HALF - 4; z += 9) {
-                if (!(street(x) ^ street(z)) || plaza(x, z) || (z >= 95 && z <= 101)) continue;
-                int sx = x, sz = z;
-                lamp(l, sx, sz);
-            }
-        // ── 블록마다 건물 / 은신처 ──
-        int cells = (HALF * 2) / CELL;
-        List<int[]> cellList = new ArrayList<>();
-        for (int i = 0; i < cells; i++)
-            for (int j = 0; j < cells; j++) {
-                int x0 = -HALF + i * CELL + STREET / 2 + 1, z0 = -HALF + j * CELL + STREET / 2 + 1;
-                int x1 = x0 + CELL - STREET - 2, z1 = z0 + CELL - STREET - 2;
-                if (x1 >= HALF - 1) x1 = HALF - 3;
-                if (z1 >= HALF - 1) z1 = HALF - 3;
-                if (x0 <= -HALF) x0 = -HALF + 2;
-                if (z0 <= -HALF) z0 = -HALF + 2;
-                if (overlapsPlaza(x0, z0, x1, z1) || (z0 <= 101 && z1 >= 95)) continue;
-                cellList.add(new int[]{x0, z0, x1, z1});
-            }
-        // 은신처 8곳: 골목에서 적당히 떨어진 칸
-        java.util.Collections.shuffle(cellList, new java.util.Random(7));
-        int hide = 0;
-        for (int[] c : cellList) {
-            int mx = (c[0] + c[2]) / 2, mz = (c[1] + c[3]) / 2;
-            boolean farEnough = Math.abs(mx) + Math.abs(mz) > 48;
-            if (hide < 8 && farEnough) {
-                hideout(l, r, c, hide < 3 ? 1 : 0);
-                hide++;
-            } else block(l, r, c);
+        // 낙하 지점: 천장의 뚫린 구멍 + 건초 더미 + 지상으로 나가는 맨홀
+        for (int[] d : p.dropNodes) {
+            int x = nv(d[0]), z = nv(d[1]);
+            fill(l, x - 1, CEIL, z - 1, x + 1, CEIL + 1, z + 1, Blocks.AIR);
+            fill(l, x - 1, FLOOR + 1, z - 1, x + 1, FLOOR + 1, z + 1, Blocks.HAY_BLOCK);
+            set(l, x + 3, FLOOR, z - 3, ModBlocks.MANHOLE.get());
+            set(l, x + 3, FLOOR + 3, z - 3, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 14));
+            set(l, x, CEIL - 2, z, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 15));
+            DROPS.add(new BlockPos(x, FLOOR + 1, z));
         }
         // ── 허브 서쪽 벽에 언더시티로 나가는 문 ──
         fill(l, -17, 64, -1, -17, 66, 1, Blocks.AIR);
@@ -169,6 +306,29 @@ public final class Undercity {
         }
         for (int z = PZ0 + 1; z < PZ1; z += 6) set(l, PX0 + 1, 68, z, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 12));
         built++;
+        buildMs = System.currentTimeMillis() - t0;
+    }
+
+    /** 미로 벽의 길 쪽 면: 천장까지 닿는 건물 정면 (창문·불 켜진 창·벽등·금 간 벽돌) */
+    static void facade(ServerLevel l, int x, int z, boolean corner) {
+        int h = hash(Math.floorDiv(x + 3, P) * 2 + (band(x) ? 1 : 0), Math.floorDiv(z + 3, P) * 2 + (band(z) ? 1 : 0));
+        Block wall = FACADE[Math.floorMod(h, FACADE.length)], crack = cracked(wall);
+        int cut = 16 + Math.floorMod(h >> 5, 8);   // 이 높이 위로는 어두운 암반 (천장까지 막힘)
+        for (int y = FLOOR + 1; y < CEIL; y++) {
+            int dy = y - FLOOR;
+            int hh = hash(x * 31 + y, z * 17 - y);
+            Block b;
+            if (dy > cut) b = Math.floorMod(hh, 7) == 0 ? Blocks.COBBLED_DEEPSLATE : Blocks.DEEPSLATE;
+            else if (corner) b = Blocks.POLISHED_DEEPSLATE;
+            else if (dy <= 2) b = Math.floorMod(hh, 13) == 0 ? Blocks.MOSSY_STONE_BRICKS : dy == 1 ? Blocks.POLISHED_BLACKSTONE_BRICKS : wall;
+            else if (dy % 4 == 2 && Math.floorMod(x + z, 3) == 0) {
+                int k = Math.floorMod(hh, 9);
+                b = k == 0 ? Blocks.ORANGE_STAINED_GLASS : k == 1 ? Blocks.YELLOW_STAINED_GLASS : k < 5 ? Blocks.IRON_BARS : Blocks.TINTED_GLASS;
+            } else if (dy == 4 && Math.floorMod(hh, 17) == 0) b = Blocks.SEA_LANTERN;
+            else if (dy % 4 == 0) b = Blocks.POLISHED_DEEPSLATE;   // 층 띠
+            else b = Math.floorMod(hh, 8) == 0 ? crack : wall;
+            set(l, x, y, z, b);
+        }
     }
 
     static boolean overlapsPlaza(int x0, int z0, int x1, int z1) {
@@ -282,8 +442,8 @@ public final class Undercity {
             if (l.getBlockEntity(p) instanceof LockedChestBlockEntity be) be.restock(r, tier);
             CHESTS.add(p);
         }
-        HIDEOUTS.add(new BlockPos(mx, FLOOR + 1, z0 - 3).immutable());
-        if (tier == 1) HIDEOUTS.add(new BlockPos(mx, FLOOR + 1, z0 - 2).immutable());   // 변종 은신처는 표시를 두 번 (더 자주 뽑힘)
+        HIDEOUTS.add(new BlockPos(mx, FLOOR + 1, z0 - 2).immutable());
+        if (tier == 1) HIDEOUTS.add(new BlockPos(mx + 2, FLOOR + 1, z0 - 2).immutable());   // 변종 은신처는 표시를 두 번 (더 자주 뽑힘)
     }
 
     // ── 갱단 거주 ──
@@ -319,7 +479,7 @@ public final class Undercity {
             for (GunnerEntity g : near)
                 if (inHub(g.getX(), g.getZ()) || plaza(g.getBlockX(), g.getBlockZ())) {
                     g.setTarget(null);
-                    g.teleportTo(-30.5, FLOOR + 1, g.getZ() < 0 ? -20.5 : 20.5);   // 광장 밖 거리로
+                    g.teleportTo(-48.5, FLOOR + 1, g.getZ() < 0 ? -1.5 : 2.5);   // 광장 밖 서쪽 길로 (v0.43.4 미로: 벽 속이 아닌 길)
                 }
             int need = Math.min(3, LOCAL_CAP - near.size());
             for (int i = 0; i < need; i++) {
@@ -359,6 +519,8 @@ public final class Undercity {
                 p = new BlockPos(x, FLOOR + 1, z);
             }
             if (plaza(p.getX(), p.getZ()) || p.distSqr(GATE) < GATE_SAFE * GATE_SAFE || !l.isPositionEntityTicking(p)) continue;
+            final BlockPos fp0 = p;
+            if (DROPS.stream().anyMatch(d -> d.distSqr(fp0) < 18 * 18)) continue;   // 막 떨어진 사람 바로 앞엔 안 생김
             if (!l.getBlockState(p).isAir() || !l.getBlockState(p.above()).isAir() || l.getBlockState(p.below()).isAir()) continue;
             final BlockPos fp = p;
             if (l.players().stream().anyMatch(o -> o.blockPosition().distSqr(fp) < 24 * 24)) continue;
@@ -367,37 +529,27 @@ public final class Undercity {
         return null;
     }
 
-    /** 다시 들어왔을 때 은신처 목록을 되살림 (저장된 금고 상자 위치에서) */
+    /** 다시 들어왔을 때 은신처·낙하 지점 목록을 되살림 (같은 설계에서 위치만 다시 계산) */
     public static void recall(ServerLevel l) {
-        if (!HIDEOUTS.isEmpty()) return;
-        RandomSource r = RandomSource.create(2029);
-        // build() 와 같은 순서로 칸을 골라 은신처 위치만 다시 계산
-        int cells = (HALF * 2) / CELL;
-        List<int[]> cellList = new ArrayList<>();
-        for (int i = 0; i < cells; i++)
-            for (int j = 0; j < cells; j++) {
-                int x0 = -HALF + i * CELL + STREET / 2 + 1, z0 = -HALF + j * CELL + STREET / 2 + 1;
-                int x1 = x0 + CELL - STREET - 2, z1 = z0 + CELL - STREET - 2;
-                if (x1 >= HALF - 1) x1 = HALF - 3;
-                if (z1 >= HALF - 1) z1 = HALF - 3;
-                if (x0 <= -HALF) x0 = -HALF + 2;
-                if (z0 <= -HALF) z0 = -HALF + 2;
-                if (overlapsPlaza(x0, z0, x1, z1) || (z0 <= 101 && z1 >= 95)) continue;
-                cellList.add(new int[]{x0, z0, x1, z1});
-            }
-        java.util.Collections.shuffle(cellList, new java.util.Random(7));
-        int hide = 0;
-        for (int[] c : cellList) {
-            int mx = (c[0] + c[2]) / 2, mz = (c[1] + c[3]) / 2;
-            if (hide < 8 && Math.abs(mx) + Math.abs(mz) > 48) {
-                int x0 = c[0] + 2, z0 = c[1] + 2, x1 = c[2] - 2;
-                int hx = (x0 + x1) / 2;
-                HIDEOUTS.add(new BlockPos(hx, FLOOR + 1, z0 - 3));
-                if (hide < 3) HIDEOUTS.add(new BlockPos(hx, FLOOR + 1, z0 - 2));
-                hide++;
-            }
+        if (!HIDEOUTS.isEmpty() && !DROPS.isEmpty()) return;
+        Plan p = plan();
+        HIDEOUTS.clear();
+        DROPS.clear();
+        for (int[] rm : p.rooms) {
+            if (rm[4] == 0) continue;
+            int x0 = rm[0] + 3, z0 = rm[1] + 3, x1 = rm[2] - 3;
+            int mx = (x0 + x1) / 2;
+            HIDEOUTS.add(new BlockPos(mx, FLOOR + 1, z0 - 2));
+            if (rm[4] == 2) HIDEOUTS.add(new BlockPos(mx + 2, FLOOR + 1, z0 - 2));
         }
+        for (int[] d : p.dropNodes) DROPS.add(new BlockPos(nv(d[0]), FLOOR + 1, nv(d[1])));
         built = Math.max(built, 1);
+    }
+
+    /** 맨홀로 내려올 때 떨어질 곳 (가장자리 낙하 지점 중 하나) */
+    public static BlockPos dropPoint(RandomSource r) {
+        if (DROPS.isEmpty()) for (int[] d : plan().dropNodes) DROPS.add(new BlockPos(nv(d[0]), FLOOR + 1, nv(d[1])));
+        return DROPS.get(r.nextInt(DROPS.size()));
     }
 
     private Undercity() {}
