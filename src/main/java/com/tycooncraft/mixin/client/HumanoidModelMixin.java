@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class HumanoidModelMixin {
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void tycooncraft$bikePose(LivingEntity e, float limbSwing, float limbAmount, float age, float headYaw, float headPitch, CallbackInfo ci) {
+        com.tycooncraft.client.GunTpPose.apply((HumanoidModel<?>) (Object) this, e);   // v0.43.2 총 들기 (바이크 자세가 이어서 덮어씀)
         com.tycooncraft.client.vehicle.HellBikePose.apply((HumanoidModel<?>) (Object) this, e);
     }
 }

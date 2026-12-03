@@ -81,6 +81,11 @@ public final class GunAnimTestClient {
             si = -2;
             wait = 0;
             if (System.getenv("TC_NEWGUNS") != null) liveT = 5999;   // v0.43 새 총: 동작 컷 다음 실사격
+            if (System.getenv("TC_TPVIEW") != null) {   // v0.43.2 3인칭 총 들기 컷만
+                gi = KINDS.length;
+                liveT = 7999;
+                wait = 40;
+            }
             if (System.getenv("TC_ADSVIEW") != null) {   // v0.43.1 허리 사격 ↔ 조준 비교 컷만
                 gi = KINDS.length;
                 liveT = 6999;
@@ -182,6 +187,10 @@ public final class GunAnimTestClient {
     static void live(Minecraft mc, int phaseT) {
         var o = mc.options;
         liveT++;
+        if (liveT >= 8000) {
+            tpView(mc, liveT - 8000);
+            return;
+        }
         if (liveT >= 7000) {
             adsView(mc, liveT - 7000);
             return;
@@ -1041,6 +1050,108 @@ public final class GunAnimTestClient {
         int n = 0;
         for (var p : net.minecraft.core.BlockPos.betweenClosed(c.offset(-r, -r, -r), c.offset(r, r, r))) if (!sl.getBlockState(p).isAir()) n++;
         return n;
+    }
+
+    // ── v0.43.2 3인칭 총 들기: 옆·앞·뒤 카메라 × (평소 / 조준 정면 / 조준 위 / 조준 아래) ──
+    static int tpCam = -1;
+    static double tpX, tpY, tpZ;
+
+    static void tpCamAt(Minecraft mc, double dx, double dy, double dz) {
+        // 플레이어 기준 (dx 오른쪽+, dz 앞+) 에 카메라용 갑옷 거치대를 두고 플레이어를 바라봄
+        AutoTestClient.serverKeepPub(mc, sp -> {
+            var sl = sp.serverLevel();
+            net.minecraft.world.entity.Entity cam = tpCam >= 0 ? sl.getEntity(tpCam) : null;
+            if (cam == null) {
+                var as = new net.minecraft.world.entity.decoration.ArmorStand(sl, tpX, tpY, tpZ);
+                as.setInvisible(true);
+                as.setNoGravity(true);
+                sl.addFreshEntity(as);
+                cam = as;
+                tpCam = as.getId();
+            }
+            // 플레이어는 -90° (동쪽 +x) 를 봄: 앞 = +x, 오른쪽 = +z
+            double cx = tpX + dz, cz = tpZ + dx, cy = tpY + dy;
+            double tx = tpX, ty = tpY + 1.25, tz = tpZ;
+            float yaw = (float) (Math.toDegrees(Math.atan2(tz - cz, tx - cx)) - 90.0);
+            float pitch = (float) -Math.toDegrees(Math.atan2(ty - (cy + 1.62), Math.hypot(tx - cx, tz - cz)));
+            cam.moveTo(cx, cy, cz, yaw, pitch);
+            cam.setYHeadRot(yaw);
+        });
+    }
+
+    static void tpView(Minecraft mc, int t) {
+        Item[] guns = {ModItems.RIFLE.get(), ModItems.PISTOL.get(), ModItems.SHOTGUN.get(), ModItems.SNIPER.get(), ModItems.LMG.get(),
+                ModItems.MINIGUN.get(), ModItems.RPG.get(), ModItems.FLAMETHROWER.get(), ModItems.SMG.get()};
+        var o = mc.options;
+        if (t == 1) {
+            o.hideGui = true;
+            o.setCameraType(CameraType.FIRST_PERSON);
+            AutoTestClient.serverKeepPub(mc, sp -> {
+                var sl = sp.serverLevel();
+                sl.setDayTime(6000);
+                sp.stopRiding();
+                sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                for (int cx = 14; cx <= 18; cx++) for (int cz = 14; cz <= 18; cz++) sl.getChunk(cx, cz);
+                int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 262, 262);
+                tpX = 262.5; tpY = y; tpZ = 262.5;
+                sp.teleportTo(sl, tpX, tpY, tpZ, -90f, 0f);
+                sp.getAbilities().flying = false;
+            });
+        }
+        if (t < 60) return;
+        // 컷: 0 옆 평소, 1 옆 조준, 2 옆 조준↑, 3 옆 조준↓, 4 앞 평소, 5 앞 조준, 6 뒤 조준, 7 앞비스듬 조준↓
+        int per = 8 * 14 + 10, g = (t - 60) / per, k = (t - 60) % per;
+        if (g >= guns.length) {
+            key(o.keyUse, false);
+            mc.setCameraEntity(mc.player);
+            o.hideGui = false;
+            System.out.println("[AUTOTEST] v440 tp posed=" + com.tycooncraft.client.GunTpPose.posed + " drawn=" + com.tycooncraft.client.GunTpPose.drawn);
+            liveDone = true;
+            return;
+        }
+        Item it = guns[g];
+        String n = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(it).getPath();
+        if (k == 0) {
+            key(o.keyUse, false);
+            AutoTestClient.serverKeepPub(mc, sp -> {
+                ItemStack st = new ItemStack(it);
+                if (it instanceof GunItem gi3) GunItem.setAmmo(st, gi3.magazine(st));
+                sp.getInventory().selected = 0;
+                sp.getInventory().setItem(0, st);
+                sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));
+            });
+            return;
+        }
+        if (k < 10) return;
+        int shot = (k - 10) / 14, s2 = (k - 10) % 14;
+        String[] names = {"side_hold", "side_aim", "side_up", "side_down", "front_hold", "front_aim", "back_aim", "diag_down"};
+        if (s2 == 0) {
+            boolean aim = shot != 0 && shot != 4;
+            key(o.keyUse, aim);
+            float pitch = shot == 2 ? -45f : shot == 3 || shot == 7 ? 40f : 0f;
+            if (mc.player != null) {
+                mc.player.setXRot(pitch);
+                mc.player.setYRot(-90f);
+                mc.player.setYHeadRot(-90f);
+                mc.player.yBodyRot = -90f;
+            }
+            switch (shot) {
+                case 0, 1, 2, 3 -> tpCamAt(mc, 1.5, 0.15, 0.3);
+                case 4, 5 -> tpCamAt(mc, 0.2, 0.0, 1.8);
+                case 6 -> tpCamAt(mc, -0.6, 0.35, -1.6);
+                default -> tpCamAt(mc, 1.1, 0.35, 1.2);
+            }
+        }
+        if (s2 == 3 && tpCam >= 0 && mc.level != null) {
+            var ce = mc.level.getEntity(tpCam);
+            if (ce != null) mc.setCameraEntity(ce);
+        }
+        if (s2 == 12) {
+            AutoTestClient.shotPub(mc, "tp_" + n + "_" + shot + names[shot]);
+            var ce = mc.getCameraEntity();
+            System.out.println("[AUTOTEST] v440 cam " + n + shot + " cam=" + (ce == null ? "null" : ce.getType().toShortString() + String.format(" %.1f,%.1f,%.1f y%.0f p%.0f", ce.getX(), ce.getY(), ce.getZ(), ce.getYRot(), ce.getXRot()))
+                    + String.format(" player=%.1f,%.1f,%.1f", mc.player.getX(), mc.player.getY(), mc.player.getZ()) + " posed=" + com.tycooncraft.client.GunTpPose.posed);
+        }
     }
 
     // ── v0.43.1 허리 ↔ 조준 비교: 총마다 [들고 다님] [허리 사격 직후] [우클릭 조준] ──
