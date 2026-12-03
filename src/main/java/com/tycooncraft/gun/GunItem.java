@@ -96,9 +96,9 @@ public class GunItem extends Item {
     }
     public static ReloadHook CLIENT_RELOAD = (a, b, c, d) -> {};
 
-    public static final int RT20_RELOAD = 252;   // 12.6초 고정 (인챈트·파츠 무시) — v0.43.9: 14초에서 10% 빠르게
-    /** v0.43.9 재장전 10% 빠르게 */
-    public static final float RELOAD_SCALE = 0.9f;
+    public static final int RT20_RELOAD = 308;   // 15.4초 고정 (인챈트·파츠 무시) — v0.43.10: 14초에서 10% 늘림
+    /** v0.43.10 재장전 시간 10% 늘림 */
+    public static final float RELOAD_SCALE = 1.1f;
     /** v0.43.9 탄 퍼짐 25% 넓게 (밀집도 하향) */
     public static final float SPREAD_SCALE = 1.25f;
     public static final float RT20_RECOIL_DMG = 4f;

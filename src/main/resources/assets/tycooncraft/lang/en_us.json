@@ -585,7 +585,7 @@
   "item.tycooncraft.rt20": "RT-20 Anti-Materiel Rifle",
   "item.tycooncraft.hispano_ammo": "Hispano Round (20mm)",
   "death.attack.tycooncraft.recoil": "%1$s was knocked out by RT-20 recoil",
-  "tooltip.tycooncraft.rt20": "Recoil: 4 true damage · pushed back 2 blocks (1 when sneaking) · reload 12.6s",
+  "tooltip.tycooncraft.rt20": "Recoil: 4 true damage · pushed back 2 blocks (1 when sneaking) · reload 15.4s",
   "tooltip.tycooncraft.rt20_2": "x1.1 damage to tanks & Destroyers · pierces 1 target",
   "message.tycooncraft.boiler.status": "Water %s/%s mB · Fuel %s · Steam %s/%s",
   "message.tycooncraft.boiler.no_fuel": "none",

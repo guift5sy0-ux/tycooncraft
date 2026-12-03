@@ -46,8 +46,7 @@ import java.util.List;
  */
 public class AerialDestroyer extends Monster {
     /** v0.28 하향: 동력원 체력 -20% (150→120), 정찰기 최대 2, 드론 최대 6, 드론 피해 -10% */
-    public static final float CORE_HP = 102f,   // v0.43.9: 120 → 102 (체력 15% 하향)
-            BLAST = 6f * 1.2f;
+    public static final float CORE_HP = 120f, BLAST = 6f * 1.2f;
     public static final int MAX_SCOUTS = 2, MAX_DRONES = 6, HANGAR_EVERY = 260, DRONE_EVERY = 80;
     /** 드론이 모체에서 벗어날 수 있는 최대 거리 */
     public static final double DRONE_LEASH = 50;
