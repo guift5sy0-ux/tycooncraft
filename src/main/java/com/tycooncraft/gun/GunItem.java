@@ -39,7 +39,7 @@ import java.util.List;
  */
 public class GunItem extends Item {
     /** 전체 총기 피해 배율 (v0.15.6: 하향 평준화 — 기본값 자체를 낮춤) */
-    public static final float DAMAGE_SCALE = 0.85f;   // v0.43.4: 총기 전체 피해 15% 감소
+    public static final float DAMAGE_SCALE = 0.68f;   // v0.43.4: 15% 감소(0.85) → v0.43.8: 20% 더 감소 (0.85 × 0.8)
 
     private static final int USE_DURATION = 72000;
     private final GunStats stats;
