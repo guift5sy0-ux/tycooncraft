@@ -1169,6 +1169,10 @@ public final class GunViewModel {
         ps.scale(0.82f, 1f, 0.82f);
         ps.translate(-cx / 16f, -9.5f / 16f, 0);
         float ax = arm.x, ay = arm.y, az = arm.z, rx = arm.xRot, ry = arm.yRot, rz = arm.zRot;
+        // v0.43.3: 3인칭 자세(GunTpPose)가 늘려 둔 팔 길이가 1인칭에 남지 않게 (같은 모델을 같이 씀)
+        float sx = arm.xScale, sy = arm.yScale, sz = arm.zScale, lx = sleeve.xScale, lyS = sleeve.yScale, lz = sleeve.zScale;
+        arm.xScale = arm.yScale = arm.zScale = 1f;
+        sleeve.xScale = sleeve.yScale = sleeve.zScale = 1f;
         arm.setPos(0, 0, 0);
         arm.setRotation(0, 0, 0);
         sleeve.setPos(0, 0, 0);
@@ -1181,6 +1185,12 @@ public final class GunViewModel {
         arm.setRotation(rx, ry, rz);
         sleeve.setPos(ax, ay, az);
         sleeve.setRotation(rx, ry, rz);
+        arm.xScale = sx;
+        arm.yScale = sy;
+        arm.zScale = sz;
+        sleeve.xScale = lx;
+        sleeve.yScale = lyS;
+        sleeve.zScale = lz;
         ps.popPose();
     }
 

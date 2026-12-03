@@ -31,7 +31,14 @@ import java.util.Map;
  *
  * 좌표: 사람 모델 공간(픽셀). -z 앞, -y 위, -x 오른쪽 (오른팔 어깨가 x=-5).
  */
+@net.neoforged.fml.common.EventBusSubscriber(modid = com.tycooncraft.TycoonCraft.MODID, value = net.neoforged.api.distmarker.Dist.CLIENT)
 public final class GunTpPose {
+    /** v0.43.3: 그린 뒤엔 늘린 팔 길이를 되돌림 (같은 모델로 1인칭 팔·다른 엔티티를 그리므로) */
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void afterRender(net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> e) {
+        if (e.getRenderer().getModel() instanceof HumanoidModel<?> m) resetScale(m);
+    }
+
     /** 총 종류별 설정. 위치는 목(머리 회전축) 기준 픽셀, 각도는 라디안 */
     record Cfg(float ts, Vector3f aim, Vector3f low, float lowPitch, float lowYaw, float aimFollow, String grip, String support) {}
 

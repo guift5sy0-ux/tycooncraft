@@ -1101,6 +1101,27 @@ public final class GunAnimTestClient {
         if (t < 60) return;
         // 컷: 0 옆 평소, 1 옆 조준, 2 옆 조준↑, 3 옆 조준↓, 4 앞 평소, 5 앞 조준, 6 뒤 조준, 7 앞비스듬 조준↓
         int per = 8 * 14 + 10, g = (t - 60) / per, k = (t - 60) % per;
+        if (g == guns.length && k < 60) {   // v0.43.3: 3인칭으로 본 뒤 1인칭 왼팔이 늘어나 있지 않은지
+            if (k == 0) {
+                key(o.keyUse, false);
+                mc.setCameraEntity(mc.player);
+                o.setCameraType(CameraType.THIRD_PERSON_BACK);
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    ItemStack st = new ItemStack(ModItems.RIFLE.get());
+                    GunItem.setAmmo(st, 30);
+                    sp.getInventory().setItem(0, st);
+                    sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                });
+            }
+            if (k == 15) AutoTestClient.shotPub(mc, "tp_zz_third");
+            if (k == 20) {
+                o.setCameraType(CameraType.FIRST_PERSON);
+                o.hideGui = false;
+                if (mc.player != null) mc.player.setXRot(5f);
+            }
+            if (k == 40) AutoTestClient.shotPub(mc, "tp_zz_first_after");
+            return;
+        }
         if (g >= guns.length) {
             key(o.keyUse, false);
             mc.setCameraEntity(mc.player);
