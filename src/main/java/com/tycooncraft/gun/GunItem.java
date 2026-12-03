@@ -96,12 +96,16 @@ public class GunItem extends Item {
     }
     public static ReloadHook CLIENT_RELOAD = (a, b, c, d) -> {};
 
-    public static final int RT20_RELOAD = 280;   // 14초 고정 (인챈트·파츠 무시)
+    public static final int RT20_RELOAD = 252;   // 12.6초 고정 (인챈트·파츠 무시) — v0.43.9: 14초에서 10% 빠르게
+    /** v0.43.9 재장전 10% 빠르게 */
+    public static final float RELOAD_SCALE = 0.9f;
+    /** v0.43.9 탄 퍼짐 25% 넓게 (밀집도 하향) */
+    public static final float SPREAD_SCALE = 1.25f;
     public static final float RT20_RECOIL_DMG = 4f;
 
     public int reloadTicks(ItemStack stack) {
         if (stack.is(ModItems.RT20.get())) return RT20_RELOAD;
-        return Math.max(5, Math.round(stats.reloadTicks() * (1 - 0.2f * GunEnchants.level(stack, GunEnchants.QUICK_RELOAD))));
+        return Math.max(5, Math.round(stats.reloadTicks() * RELOAD_SCALE * (1 - 0.2f * GunEnchants.level(stack, GunEnchants.QUICK_RELOAD))));
     }
 
     public float damage(ItemStack stack) {
@@ -355,7 +359,7 @@ public class GunItem extends Item {
         RandomSource r = player.getRandom();
         // 우클릭 조준: 스코프 총은 거의 정확히, 나머지도 크게 모임 (연사도 그대로 가능)
         boolean aim = AIMING.get();
-        float spread = stats.spread() * precision(stack) * (aim ? (isScoped(stack) ? 0.1f : 0.4f) : 1f) * braced(player, stack);
+        float spread = stats.spread() * SPREAD_SCALE * precision(stack) * (aim ? (isScoped(stack) ? 0.1f : 0.4f) : 1f) * braced(player, stack);
         Vec3 dir = player.getViewVector(1f)
                 .add(r.nextGaussian() * spread, r.nextGaussian() * spread, r.nextGaussian() * spread).normalize();
         int hunter = GunEnchants.level(stack, GunEnchants.HEADHUNTER);

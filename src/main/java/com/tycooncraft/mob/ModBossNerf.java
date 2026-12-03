@@ -1,0 +1,50 @@
+package com.tycooncraft.mob;
+
+import com.tycooncraft.TycoonCraft;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+
+/**
+ * v0.43.9: 모드 보스 하향 — 카르텔 두목(갱단 보스)과 디스트로이어 계열(파괴수 골렘·정찰·플라잉·적 드론).
+ * 체력 15% ↓ (속성 배율, 이미 있던 몹도 체력 비율 유지하며 적용 / 플라잉 디스트로이어는 동력원 체력 자체를 102로),
+ * 이들이 주는 피해 10% ↓ (총·로켓·폭발·근접 모두: 피해의 주인이 이들이면)
+ */
+@EventBusSubscriber(modid = TycoonCraft.MODID)
+public final class ModBossNerf {
+    static final ResourceLocation HP_NERF = TycoonCraft.id("boss_hp_nerf");
+    public static final float HP_MULT = 0.85f, DMG_MULT = 0.9f;
+    public static int dmgReduced;
+
+    public static boolean nerfed(Entity e) {
+        return e instanceof CartelBoss || com.tycooncraft.mob.carrier.Destroyers.isDestroyer(e);
+    }
+
+    @SubscribeEvent
+    public static void onJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide || !(event.getEntity() instanceof LivingEntity e) || !nerfed(e)) return;
+        if (e instanceof com.tycooncraft.mob.carrier.AerialDestroyer) return;   // 동력원 체력(CORE_HP)으로 따로 줄임
+        AttributeInstance mh = e.getAttribute(Attributes.MAX_HEALTH);
+        if (mh == null || mh.hasModifier(HP_NERF)) return;
+        float ratio = e.getMaxHealth() > 0 ? e.getHealth() / e.getMaxHealth() : 1f;
+        mh.addPermanentModifier(new AttributeModifier(HP_NERF, HP_MULT - 1f, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        e.setHealth(Math.max(1f, e.getMaxHealth() * Math.min(1f, ratio)));
+    }
+
+    @SubscribeEvent
+    public static void onHurt(LivingIncomingDamageEvent event) {
+        Entity src = event.getSource().getEntity();
+        if (src == null || src == event.getEntity() || !nerfed(src)) return;
+        event.setAmount(event.getAmount() * DMG_MULT);
+        dmgReduced++;
+    }
+
+    private ModBossNerf() {}
+}

@@ -1569,6 +1569,23 @@ public final class GunAnimTestClient {
                             .append(" parts=").append(com.tycooncraft.gun.GunParts.supported(new ItemStack(it)).size()).append(" | ");
                 }
                 System.out.println("[AUTOTEST] v430 items " + b);
+                // v0.43.9 보스 하향: 체력 15% · 주는 피해 10%
+                var sl = sp.serverLevel();
+                var boss = com.tycooncraft.registry.ModEntities.CARTEL_BOSS.get().create(sl);
+                var golem = com.tycooncraft.registry.ModEntities.DESTROYER_GOLEM.get().create(sl);
+                boss.moveTo(sp.getX() + 30, sp.getY(), sp.getZ());
+                golem.moveTo(sp.getX() - 30, sp.getY(), sp.getZ());
+                sl.addFreshEntity(boss);
+                sl.addFreshEntity(golem);
+                float hp0 = sp.getHealth();
+                sp.invulnerableTime = 0;
+                sp.hurt(sl.damageSources().mobAttack(golem), 10f);
+                System.out.println("[AUTOTEST] v439 nerf bossHp=" + boss.getMaxHealth() + "/" + boss.getHealth() + " golemHp=" + golem.getMaxHealth()
+                        + " coreHp=" + com.tycooncraft.mob.carrier.AerialDestroyer.CORE_HP + " dmgReduced=" + com.tycooncraft.mob.ModBossNerf.dmgReduced
+                        + " reload rifle=" + ((GunItem) ModItems.RIFLE.get()).reloadTicks(new ItemStack(ModItems.RIFLE.get())) + " rt20=" + ((GunItem) ModItems.RT20.get()).reloadTicks(new ItemStack(ModItems.RT20.get()))
+                        + " spreadScale=" + GunItem.SPREAD_SCALE);
+                boss.discard();
+                golem.discard();
             });
             case 520 -> {
                 for (int id : ngMobs) AutoTestClient.serverKeepPub(mc, sp -> {

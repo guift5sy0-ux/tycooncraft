@@ -1138,7 +1138,7 @@ public final class GunViewModel {
         if (k == GunKind.RT20) vel = new Vector3f(up).mul(-0.06f).add(new Vector3f(right).mul(0.02f));
         else {
             // 오른쪽 위로, 살짝 뒤(얼굴 쪽)로 튀어 잠깐 화면에 보였다가 떨어짐
-            float side = 0.055f + r.nextFloat() * 0.03f;
+            float side = (0.055f + r.nextFloat() * 0.03f) * (leftGun ? -1f : 1f);   // v0.43.9 쌍권총 왼쪽 총은 왼쪽으로
             vel = new Vector3f(right).mul(side).add(new Vector3f(up).mul(0.13f + r.nextFloat() * 0.05f)).add(new Vector3f(fwd).mul(-0.012f + r.nextFloat() * 0.02f));
             if (k == GunKind.SHOTGUN) vel.mul(0.85f);
         }
