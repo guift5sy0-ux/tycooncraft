@@ -870,5 +870,17 @@
   "gui.tycooncraft.missile.too_close": "Too close (40+)",
   "gui.tycooncraft.missile.ready": "Ready to fire",
   "death.attack.tycooncraft.missile": "%1$s was vaporized by a ballistic missile",
-  "death.attack.tycooncraft.missile.player": "%1$s was vaporized by %2$s's ballistic missile"
+  "death.attack.tycooncraft.missile.player": "%1$s was vaporized by %2$s's ballistic missile",
+  "item.tycooncraft.lmg": "Light Machine Gun (TC-LMG)",
+  "item.tycooncraft.minigun": "Minigun (TC-MG6)",
+  "item.tycooncraft.dmr": "Marksman Rifle (TC-DMR)",
+  "item.tycooncraft.autoshotgun": "Auto Shotgun (TC-AS)",
+  "item.tycooncraft.flamethrower": "Flamethrower (TC-FL)",
+  "tooltip.tycooncraft.lmg_info": "Sneak to halve recoil and spread (braced fire)",
+  "tooltip.tycooncraft.minigun_info": "Hold to spin up for 1s, then 20 rounds/s · slows you down",
+  "tooltip.tycooncraft.dmr_info": "Right-click: low-power scope",
+  "tooltip.tycooncraft.autoshotgun_info": "Drum magazine · full-auto buckshot",
+  "tooltip.tycooncraft.flamethrower_info": "1 fuel canister = full tank (10s) · 9 block range · sets fires · not underwater",
+  "subtitles.tycooncraft.gun.minigun_spin": "Minigun spins",
+  "subtitles.tycooncraft.gun.flame": "Flames roar"
 }

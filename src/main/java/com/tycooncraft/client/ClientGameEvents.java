@@ -22,7 +22,7 @@ public final class ClientGameEvents {
                 && player.getMainHandItem().getItem() instanceof GunItem gun) {
             var st = player.getMainHandItem();
             float t = com.tycooncraft.client.gun.GunInput.adsT;
-            float target = gun.isScoped(st) ? (st.is(com.tycooncraft.registry.ModItems.VSS.get()) ? 0.28f : 0.2f)
+            float target = gun.isScoped(st) ? (st.is(com.tycooncraft.registry.ModItems.VSS.get()) ? 0.28f : st.is(com.tycooncraft.registry.ModItems.DMR.get()) ? 0.4f : 0.2f)
                     : com.tycooncraft.gun.GunParts.has(st, com.tycooncraft.gun.GunPart.RED_DOT) ? 0.72f : 0.82f;
             if (gun.isScoped(st) && t < 0.6f) target = 0.85f;
             event.setNewFovModifier(event.getFovModifier() * (1f - t) + target * t);

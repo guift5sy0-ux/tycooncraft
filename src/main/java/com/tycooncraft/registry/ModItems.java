@@ -110,6 +110,23 @@ public final class ModItems {
                                     net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND).build()),
             new GunStats(11f, 1, 0.005f, 90, 9, 5, 34, false, false, 3.2f, HEAVY_AMMO, ModSounds.JUDGE_FIRE, ModSounds.PISTOL_RELOAD)));
     public static final DeferredItem<Item> ROCKET = ITEMS.register("rocket", () -> new Item(new Item.Properties().stacksTo(16)));
+
+    // ── v0.43 새 총 5종 ──
+    /** 경기관총: 탄통 100발, 웅크리면 반동·퍼짐 절반 */
+    public static final DeferredItem<GunItem> LMG = ITEMS.register("lmg", () -> new GunItem(new Item.Properties(),
+            new GunStats(7.5f, 1, 0.03f, 90, 100, 3, 110, true, false, 1.5f, HEAVY_AMMO, ModSounds.LMG_FIRE, ModSounds.RIFLE_RELOAD)));
+    /** 미니건: 1초 예열 뒤 초당 20발, 들고 있으면 느려짐 */
+    public static final DeferredItem<com.tycooncraft.gun.MinigunItem> MINIGUN = ITEMS.register("minigun", () -> new com.tycooncraft.gun.MinigunItem(new Item.Properties(),
+            new GunStats(4f, 1, 0.06f, 64, 200, 1, 160, true, false, 0.35f, HEAVY_AMMO, ModSounds.MINIGUN_FIRE, ModSounds.RIFLE_RELOAD)));
+    /** 지정사수소총: 10발 반자동, 저배율 조준경 */
+    public static final DeferredItem<GunItem> DMR = ITEMS.register("dmr", () -> new GunItem(new Item.Properties(),
+            new GunStats(15f, 1, 0.006f, 140, 10, 7, 50, false, true, 3.5f, HEAVY_AMMO, ModSounds.DMR_FIRE, ModSounds.RIFLE_RELOAD)));
+    /** 자동 산탄총: 드럼 탄창 12발 연사 */
+    public static final DeferredItem<GunItem> AUTOSHOTGUN = ITEMS.register("autoshotgun", () -> new GunItem(new Item.Properties(),
+            new GunStats(3.4f, 8, 0.085f, 22, 12, 5, 75, true, false, 4.2f, SHOTGUN_SHELL, ModSounds.AUTOSHOTGUN_FIRE, ModSounds.SHOTGUN_RELOAD)));
+    /** 화염방사기: 연료통 1개 = 가득(10초), 사거리 9칸, 불을 붙임 */
+    public static final DeferredItem<com.tycooncraft.gun.FlamethrowerItem> FLAMETHROWER = ITEMS.register("flamethrower", () -> new com.tycooncraft.gun.FlamethrowerItem(new Item.Properties(),
+            new GunStats(2f, 1, 0.0f, 9, 200, 1, 60, true, false, 0f, ModItems.FUEL_CANISTER, ModSounds.FLAME_BURST, ModSounds.RIFLE_RELOAD)));
     public static final DeferredItem<Item> TANK_SHELL = ITEMS.register("tank_shell", () -> new Item(new Item.Properties().stacksTo(16)));
 
     // ── 방탄 장비 & 낙하산 ──

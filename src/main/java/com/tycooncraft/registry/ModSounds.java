@@ -21,6 +21,17 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SMG_FIRE = sound("gun.smg.fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> SMG_RELOAD = sound("gun.smg.reload");
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFLE_FIRE = sound("gun.rifle.fire");
+    // v0.43 새 총
+    public static final DeferredHolder<SoundEvent, SoundEvent> LMG_FIRE = sound("gun.lmg.fire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MINIGUN_FIRE = sound("gun.minigun.fire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MINIGUN_SPINUP = sound("gun.minigun.spinup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MINIGUN_SPINDOWN = sound("gun.minigun.spindown");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MINIGUN_LOOP = sound("gun.minigun.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DMR_FIRE = sound("gun.dmr.fire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AUTOSHOTGUN_FIRE = sound("gun.autoshotgun.fire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLAME_BURST = sound("gun.flame.burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLAME_IGNITE = sound("gun.flame.ignite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLAME_END = sound("gun.flame.end");
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFLE_RELOAD = sound("gun.rifle.reload");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHOTGUN_FIRE = sound("gun.shotgun.fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHOTGUN_RELOAD = sound("gun.shotgun.reload");

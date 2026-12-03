@@ -54,6 +54,11 @@ public final class ModCreativeTabs {
                         out.accept(ModItems.VSS.get());
                         out.accept(ModItems.DUAL_PISTOLS.get());
                         out.accept(ModItems.RPG.get());
+                        out.accept(ModItems.LMG.get());
+                        out.accept(ModItems.MINIGUN.get());
+                        out.accept(ModItems.DMR.get());
+                        out.accept(ModItems.AUTOSHOTGUN.get());
+                        out.accept(ModItems.FLAMETHROWER.get());
                         out.accept(ModItems.ROCKET.get());
                         out.accept(ModItems.TANK_SHELL.get());
                         out.accept(ModItems.LIGHT_AMMO.get());

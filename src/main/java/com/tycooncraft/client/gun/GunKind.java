@@ -20,7 +20,13 @@ public enum GunKind {
     VSS("vss", new float[]{0.31f, -0.33f, -0.62f, 0.29f, -0.285f, -0.98f}, 0.026f, 2.0f, 0.8f, 1.2f, 0.45f, 0.45f, Casing.RIFLE, "receiver", 1f, 0.72f, 0.38f),
     RT20("rt20", new float[]{0.34f, -0.33f, -0.64f, 0.326f, -0.285f, -0.846f}, 0.26f, 17f, 3f, 6f, 0.75f, 1f, Casing.RT20, "loading_port", 0.5f, 0f, 0.5f),
     RPG("rpg", new float[]{0.34f, -0.28f, -0.58f, 0.331f, -0.314f, -0.752f}, 0.12f, 5f, 1f, 2f, 0.6f, 0.8f, null, "tube", 0.5f, 0.5f, 0.9f),
-    DUAL("pistol", new float[]{0.36f, -0.34f, -0.62f, -0.36f, -0.34f, -0.62f}, 0.045f, 7f, 1.5f, 3f, 0.38f, 0.25f, Casing.PISTOL, "slide", 1f, 0.62f, 0.42f);
+    DUAL("pistol", new float[]{0.36f, -0.34f, -0.62f, -0.36f, -0.34f, -0.62f}, 0.045f, 7f, 1.5f, 3f, 0.38f, 0.25f, Casing.PISTOL, "slide", 1f, 0.62f, 0.42f),
+    // v0.43 새 총 (손 위치는 gen_newguns.py 가 계산한 값). 동작은 anim() 의 기존 총 동작을 빌려 씀
+    LMG("lmg", new float[]{0.33f, -0.32f, -0.60f, 0.295f, -0.254f, -1.096f}, 0.03f, 2.2f, 1.2f, 1.8f, 0.6f, 0.75f, Casing.RIFLE, "receiver", 1f, 0.55f, 0.4f),
+    MINIGUN("minigun", new float[]{0.34f, -0.37f, -0.68f, 0.318f, -0.388f, -0.996f}, 0.012f, 0.6f, 0.9f, 0.9f, 0.85f, 1f, Casing.RIFLE, "housing", 1f, 0.45f, 0.3f),
+    DMR("dmr", new float[]{0.33f, -0.32f, -0.60f, 0.30f, -0.225f, -1.025f}, 0.06f, 5.5f, 1.3f, 2.2f, 0.5f, 0.55f, Casing.BIG, "upper", 1f, 0.5f, 0.5f),
+    AUTOSHOTGUN("autoshotgun", new float[]{0.33f, -0.32f, -0.60f, 0.293f, -0.281f, -1.132f}, 0.08f, 6.5f, 1.8f, 3f, 0.5f, 0.55f, Casing.SHOTGUN, "receiver", 1f, 0.55f, 0.4f),
+    FLAMETHROWER("flamethrower", new float[]{0.33f, -0.32f, -0.60f, 0.287f, -0.301f, -1.209f}, 0.004f, 0.25f, 0.5f, 0.6f, 0.5f, 0.55f, null, "valve_body", 1f, 0.5f, 0.5f);
 
     public final String rig;
     public final float[] hands;
@@ -45,6 +51,14 @@ public enum GunKind {
         this.portX = px;
         this.portY = py;
         this.portZ = pz;
+    }
+
+    /** 재장전·손동작에 쓰는 기존 총 종류 (새 총은 탄창식 소총 동작을 빌려 씀) */
+    public GunKind anim() {
+        return switch (this) {
+            case LMG, MINIGUN, DMR, AUTOSHOTGUN, FLAMETHROWER -> RIFLE;
+            default -> this;
+        };
     }
 
     public boolean pistolGrip() {
@@ -72,6 +86,11 @@ public enum GunKind {
         if (s.is(ModItems.RT20.get())) return RT20;
         if (s.is(ModItems.RPG.get())) return RPG;
         if (s.is(ModItems.DUAL_PISTOLS.get())) return DUAL;
+        if (s.is(ModItems.LMG.get())) return LMG;
+        if (s.is(ModItems.MINIGUN.get())) return MINIGUN;
+        if (s.is(ModItems.DMR.get())) return DMR;
+        if (s.is(ModItems.AUTOSHOTGUN.get())) return AUTOSHOTGUN;
+        if (s.is(ModItems.FLAMETHROWER.get())) return FLAMETHROWER;
         return null;
     }
 

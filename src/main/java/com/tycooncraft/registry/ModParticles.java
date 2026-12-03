@@ -18,6 +18,8 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SMOKE_SCREEN = PARTICLES.register("smoke_screen", () -> new SimpleParticleType(true));
     /** 불꽃 튐 */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SPARK = PARTICLES.register("spark", () -> new SimpleParticleType(false));
+    /** v0.43 화염방사기 불길: 하얀 심 → 노랑 → 주황 → 검붉은 연기 (속도 = 분사 방향) */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FLAME_JET = PARTICLES.register("flame_jet", () -> new SimpleParticleType(false));
 
     private ModParticles() {}
 }

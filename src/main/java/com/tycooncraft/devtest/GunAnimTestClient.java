@@ -17,7 +17,8 @@ import net.minecraft.world.item.ItemStack;
 public final class GunAnimTestClient {
     record Step(String label, float reloadU, float shotAgo, boolean empty) {}
 
-    static final GunKind[] KINDS = System.getenv("TC_AXISTEST") != null ? new GunKind[]{GunKind.PISTOL, GunKind.RIFLE} : new GunKind[]{GunKind.PISTOL, GunKind.SMG, GunKind.RIFLE, GunKind.SHOTGUN, GunKind.SNIPER, GunKind.VSS, GunKind.RT20, GunKind.RPG, GunKind.DUAL, GunKind.JUDGE};
+    static final GunKind[] KINDS = System.getenv("TC_NEWGUNS") != null ? new GunKind[]{GunKind.RIFLE, GunKind.LMG, GunKind.MINIGUN, GunKind.DMR, GunKind.AUTOSHOTGUN, GunKind.FLAMETHROWER}
+            : System.getenv("TC_AXISTEST") != null ? new GunKind[]{GunKind.PISTOL, GunKind.RIFLE} : new GunKind[]{GunKind.PISTOL, GunKind.SMG, GunKind.RIFLE, GunKind.SHOTGUN, GunKind.SNIPER, GunKind.VSS, GunKind.RT20, GunKind.RPG, GunKind.DUAL, GunKind.JUDGE};
 
     static Item item(GunKind k) {
         return switch (k) {
@@ -31,6 +32,11 @@ public final class GunAnimTestClient {
             case RT20 -> ModItems.RT20.get();
             case RPG -> ModItems.RPG.get();
             case DUAL -> ModItems.DUAL_PISTOLS.get();
+            case LMG -> ModItems.LMG.get();
+            case MINIGUN -> ModItems.MINIGUN.get();
+            case DMR -> ModItems.DMR.get();
+            case AUTOSHOTGUN -> ModItems.AUTOSHOTGUN.get();
+            case FLAMETHROWER -> ModItems.FLAMETHROWER.get();
         };
     }
 
@@ -52,7 +58,7 @@ public final class GunAnimTestClient {
                 l.add(new Step("bolt_up", -1, 0.4f, false));
                 l.add(new Step("bolt_back", -1, 0.6f, false));
             }
-            case RIFLE -> l.add(new Step("shot", -1, 0.01f, false));
+            case RIFLE, LMG, MINIGUN, DMR, AUTOSHOTGUN, FLAMETHROWER -> l.add(new Step("shot", -1, 0.01f, false));
             default -> {}
         }
         float[] us = k == GunKind.SHOTGUN ? new float[]{0.1f, 0.25f, 0.36f, 0.45f, 0.89f}
@@ -75,6 +81,7 @@ public final class GunAnimTestClient {
             gi = 0;
             si = -2;
             wait = 0;
+            if (System.getenv("TC_NEWGUNS") != null) liveT = 5999;   // v0.43 새 총: 동작 컷 다음 실사격
             if (System.getenv("TC_MISSILE") != null) {   // v0.42 탄도 미사일 테스트
                 gi = KINDS.length;
                 liveT = 3999;
@@ -94,6 +101,7 @@ public final class GunAnimTestClient {
                 var sl = sp.serverLevel();
                 sl.setDayTime(6000);
                 sp.stopRiding();
+                for (int cx = 14; cx <= 18; cx++) for (int cz = 14; cz <= 18; cz++) sl.getChunk(cx, cz);   // 안 불러온 청크면 높이가 바닥이라 떨어짐
                 int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 260, 260);
                 sp.teleportTo(sl, 260.5, y, 260.5, 30f, 4f);
                 sp.getAbilities().flying = false;
@@ -170,6 +178,10 @@ public final class GunAnimTestClient {
     static void live(Minecraft mc, int phaseT) {
         var o = mc.options;
         liveT++;
+        if (liveT >= 6000) {
+            newGunTest(mc);
+            return;
+        }
         if (liveT >= 4000) {
             missileTest(mc);
             return;
@@ -1021,6 +1033,205 @@ public final class GunAnimTestClient {
         int n = 0;
         for (var p : net.minecraft.core.BlockPos.betweenClosed(c.offset(-r, -r, -r), c.offset(r, r, r))) if (!sl.getBlockState(p).isAir()) n++;
         return n;
+    }
+
+    // ── v0.43 새 총 실사격 ──
+    static int ngHits0, ngAmmo0;
+    static java.util.List<Integer> ngMobs = new java.util.ArrayList<>();
+
+    static void ngGive(Minecraft mc, Item it, int ammo, ItemStack extra) {
+        AutoTestClient.serverKeepPub(mc, sp -> {
+            ItemStack s = new ItemStack(it);
+            GunItem.setAmmo(s, ammo);
+            sp.getInventory().selected = 0;
+            sp.getInventory().setItem(0, s);
+            if (extra != null) sp.getInventory().setItem(8, extra.copy());
+            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));
+        });
+    }
+
+    /** 앞쪽 dist 칸에 움직이지 않는 변명자(햇빛에 안 탐) n 마리 */
+    static void ngMobs(Minecraft mc, double dist, int n) {
+        AutoTestClient.serverKeepPub(mc, sp -> {
+            var sl = sp.serverLevel();
+            for (int id : ngMobs) {
+                var e = sl.getEntity(id);
+                if (e != null) e.discard();
+            }
+            ngMobs.clear();
+            sp.setXRot(2f);
+            sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), sp.getYRot(), 2f);
+            var look = net.minecraft.world.phys.Vec3.directionFromRotation(0, sp.getYRot());
+            var side = new net.minecraft.world.phys.Vec3(-look.z, 0, look.x);
+            for (int i = 0; i < n; i++) {
+                var m = net.minecraft.world.entity.EntityType.VINDICATOR.create(sl);
+                var p = sp.position().add(look.scale(dist)).add(side.scale((i - (n - 1) / 2.0) * 1.6));
+                m.moveTo(p.x, sp.getY(), p.z, sp.getYRot() + 180f, 0);
+                m.setNoAi(true);
+                m.setPersistenceRequired();
+                sl.addFreshEntity(m);
+                ngMobs.add(m.getId());
+            }
+        });
+    }
+
+    static void ngReport(Minecraft mc, String tag) {
+        AutoTestClient.serverKeepPub(mc, sp -> {
+            var sl = sp.serverLevel();
+            StringBuilder b = new StringBuilder();
+            for (int id : ngMobs) {
+                var e = sl.getEntity(id);
+                b.append(e instanceof net.minecraft.world.entity.LivingEntity le ? String.format("%.0f%s ", le.getHealth(), le.isOnFire() ? "F" : "") : "dead ");
+            }
+            System.out.println("[AUTOTEST] v430 " + tag + " ammo=" + GunItem.ammo(sp.getMainHandItem()) + " mobs=" + b + " serverShots=" + GunItem.serverShots
+                    + " flameTicks=" + com.tycooncraft.gun.FlamethrowerItem.FLAME_TICKS + " flameHits=" + com.tycooncraft.gun.FlamethrowerItem.FLAME_HITS
+                    + " fires=" + com.tycooncraft.gun.FlamethrowerItem.FIRES_LIT + " spin=" + com.tycooncraft.client.gun.GunInput.spin
+                    + " heat=" + GunViewModel.barrelSmokes + " fuel=" + sp.getInventory().countItem(ModItems.FUEL_CANISTER.get())
+                    + String.format(" speed=%.3f", mc.player.getDeltaMovement().horizontalDistance()) + " rejected=" + GunItem.rejectedShots);
+        });
+    }
+
+    static void newGunTest(Minecraft mc) {
+        var o = mc.options;
+        int t = liveT - 6000;
+        switch (t) {
+            case 1 -> {
+                o.hideGui = false;
+                o.setCameraType(CameraType.FIRST_PERSON);
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    var sl = sp.serverLevel();
+                    sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                    sp.getAbilities().flying = false;
+                    sp.onUpdateAbilities();
+                    sl.setDayTime(6000);
+                    sl.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, sl.getServer());
+                    sl.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+                    for (int cx = 16; cx <= 20; cx++) for (int cz = 14; cz <= 18; cz++) sl.getChunk(cx, cz);
+                    int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 262, 262);
+                    sp.teleportTo(sl, 262.5, y, 262.5, -90f, 2f);
+                    sp.setHealth(sp.getMaxHealth());
+                    sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 99999, 4, false, false));
+                    sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 99999, 0, false, false));
+                });
+            }
+            // ① 경기관총: 연사 → 멈춘 뒤 총열 연기
+            case 10 -> ngGive(mc, ModItems.LMG.get(), 100, null);
+            case 12 -> ngMobs(mc, 12, 3);
+            case 30 -> key(o.keyAttack, true);
+            case 44 -> AutoTestClient.shotPub(mc, "ng_lmg_fire");
+            case 62 -> {
+                key(o.keyAttack, false);
+                ngReport(mc, "lmg_after");
+            }
+            case 90 -> AutoTestClient.shotPub(mc, "ng_lmg_smoke");
+            case 92 -> key(o.keyShift, true);
+            case 96 -> AutoTestClient.serverKeepPub(mc, sp -> System.out.println("[AUTOTEST] v430 lmg braced crouch=" + sp.isCrouching()
+                    + " mult=" + ((GunItem) ModItems.LMG.get()).braced(sp, sp.getMainHandItem()) + " rifleMult=" + ((GunItem) ModItems.RIFLE.get()).braced(sp, new ItemStack(ModItems.RIFLE.get()))));
+            case 98 -> key(o.keyShift, false);
+            // ② 미니건: 1초 예열 전엔 안 나감
+            case 110 -> ngGive(mc, ModItems.MINIGUN.get(), 200, null);
+            case 112 -> ngMobs(mc, 12, 3);
+            case 130 -> key(o.keyAttack, true);
+            case 138 -> {
+                ngReport(mc, "minigun_spinning");   // 아직 발사 전 (탄 200)
+                AutoTestClient.shotPub(mc, "ng_minigun_spin");
+            }
+            case 165 -> AutoTestClient.shotPub(mc, "ng_minigun_fire");
+            case 170 -> AutoTestClient.shotPub(mc, "ng_minigun_fire2");
+            case 175 -> {
+                key(o.keyAttack, false);
+                ngReport(mc, "minigun_after");
+            }
+            case 178 -> key(o.keyUp, true);
+            case 186 -> ngReport(mc, "minigun_walk");
+            case 187 -> key(o.keyUp, false);
+            case 192 -> ngGive(mc, ModItems.RIFLE.get(), 30, null);
+            case 196 -> key(o.keyUp, true);
+            case 204 -> ngReport(mc, "rifle_walk");
+            case 205 -> key(o.keyUp, false);
+            // ③ 화염방사기
+            case 215 -> ngGive(mc, ModItems.FLAMETHROWER.get(), 200, new ItemStack(ModItems.FUEL_CANISTER.get(), 1));
+            case 217 -> {
+                ngMobs(mc, 5, 3);
+                AutoTestClient.serverKeepPub(mc, sp -> {   // 뒤쪽 나무 벽 (불 붙는지)
+                    var sl = sp.serverLevel();
+                    var look = net.minecraft.world.phys.Vec3.directionFromRotation(0, sp.getYRot());
+                    var c = net.minecraft.core.BlockPos.containing(sp.position().add(look.scale(8)));
+                    for (int dy = 0; dy < 3; dy++)
+                        for (int dz = -3; dz <= 3; dz++) sl.setBlockAndUpdate(c.offset(0, dy, dz), net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
+                });
+            }
+            case 235 -> key(o.keyAttack, true);
+            case 243 -> AutoTestClient.shotPub(mc, "ng_flame_fp");
+            case 252 -> AutoTestClient.shotPub(mc, "ng_flame_fp2");
+            case 262 -> {
+                key(o.keyAttack, false);
+                ngReport(mc, "flame_after");
+            }
+            case 266 -> AutoTestClient.shotPub(mc, "ng_flame_after");
+            case 270 -> AutoTestClient.serverKeepPub(mc, sp -> GunItem.setAmmo(sp.getMainHandItem(), 0));
+            case 274 -> KeyMapping.click(com.tycooncraft.client.gun.GunInput.RELOAD.getKey());
+            case 290 -> AutoTestClient.shotPub(mc, "ng_flame_reload");
+            case 345 -> ngReport(mc, "flame_reloaded");
+            // 3인칭 화염
+            case 350 -> {
+                o.setCameraType(CameraType.THIRD_PERSON_BACK);
+                ngMobs(mc, 5, 2);
+            }
+            case 356 -> key(o.keyAttack, true);
+            case 368 -> AutoTestClient.shotPub(mc, "ng_flame_tp");
+            case 372 -> key(o.keyAttack, false);
+            case 378 -> {
+                ngGive(mc, ModItems.MINIGUN.get(), 200, null);
+                AutoTestClient.serverKeepPub(mc, sp -> sp.setYRot(sp.getYRot() + 60f));
+            }
+            case 384 -> key(o.keyAttack, true);
+            case 412 -> AutoTestClient.shotPub(mc, "ng_minigun_tp");
+            case 416 -> {
+                key(o.keyAttack, false);
+                o.setCameraType(CameraType.FIRST_PERSON);
+                AutoTestClient.serverKeepPub(mc, sp -> sp.setYRot(sp.getYRot() - 60f));
+            }
+            // ④ 지정사수소총 조준경 + 자동 산탄총
+            case 425 -> ngGive(mc, ModItems.DMR.get(), 10, null);
+            case 427 -> ngMobs(mc, 30, 1);
+            case 440 -> key(o.keyUse, true);
+            case 456 -> AutoTestClient.shotPub(mc, "ng_dmr_scope");
+            case 458 -> key(o.keyAttack, true);
+            case 459 -> key(o.keyAttack, false);
+            case 462 -> {
+                key(o.keyUse, false);
+                ngReport(mc, "dmr_after");
+            }
+            case 470 -> ngGive(mc, ModItems.AUTOSHOTGUN.get(), 12, null);
+            case 472 -> ngMobs(mc, 6, 3);
+            case 485 -> key(o.keyAttack, true);
+            case 491 -> AutoTestClient.shotPub(mc, "ng_as_fire");
+            case 505 -> {
+                key(o.keyAttack, false);
+                ngReport(mc, "autoshotgun_after");
+            }
+            case 512 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                // 레시피·파츠·가격 확인
+                StringBuilder b = new StringBuilder();
+                for (Item it : new Item[]{ModItems.LMG.get(), ModItems.MINIGUN.get(), ModItems.DMR.get(), ModItems.AUTOSHOTGUN.get(), ModItems.FLAMETHROWER.get()}) {
+                    boolean rec = com.tycooncraft.gun.GunCrafting.all().stream().anyMatch(r -> r.result().is(it));
+                    int slots = com.tycooncraft.gun.GunCrafting.all().stream().filter(r -> r.result().is(it)).mapToInt(r -> r.needs().values().stream().mapToInt(Integer::intValue).sum()).findFirst().orElse(-1);
+                    b.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(it).getPath()).append(" recipe=").append(rec).append("/").append(slots)
+                            .append(" parts=").append(com.tycooncraft.gun.GunParts.supported(new ItemStack(it)).size()).append(" | ");
+                }
+                System.out.println("[AUTOTEST] v430 items " + b);
+            });
+            case 520 -> {
+                for (int id : ngMobs) AutoTestClient.serverKeepPub(mc, sp -> {
+                    var e = sp.serverLevel().getEntity(id);
+                    if (e != null) e.discard();
+                });
+                System.out.println("[AUTOTEST] v430 done flameParticles=" + com.tycooncraft.client.BulletFxAccess.flameMade());
+                liveDone = true;
+            }
+            default -> {}
+        }
     }
 
     static void missileTest(Minecraft mc) {

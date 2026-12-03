@@ -83,6 +83,10 @@ public final class GunViewModel {
         /** 지난 프레임: 모델 공간 → 시야 공간 */
         @Nullable Matrix4f modelView;
         double modelViewT = -99;
+        /** v0.43 총구 위치(카메라 기준) · 총열 열기 (연사하면 쌓이고, 멈추면 연기가 피어오름) */
+        @Nullable Vector3f muzzle;
+        float heat;
+        double smokeT, heatT;
 
         void reset() {
             z.reset();
@@ -93,6 +97,8 @@ public final class GunViewModel {
             shotT = -99;
             dustT = -99;
             ejects.clear();
+            heat = 0;
+            muzzle = null;
         }
     }
 
@@ -160,6 +166,7 @@ public final class GunViewModel {
             dualLeftNext = !dualLeftNext;
         }
         s.shotT = t;
+        s.heat = Math.min(1.6f, s.heat + (k == GunKind.FLAMETHROWER ? 0.02f : k == GunKind.MINIGUN ? 0.035f : k.casing == GunKind.Casing.SHOTGUN ? 0.22f : 0.1f));
         RandomJitter r = new RandomJitter(mc.level.random.nextFloat(), mc.level.random.nextFloat());
         float w = 1.6f;
         s.z.v += k.back * 15f * w;
@@ -521,7 +528,7 @@ public final class GunViewModel {
 
         // 재장전·노리쇠 동작이 총에 주는 움직임
         float[] mo = new float[6];
-        actionMotion(k, s, u, ts, rlDur, rlEmpty, rlShells, leftGun, mo);
+        actionMotion(k.anim(), s, u, ts, rlDur, rlEmpty, rlShells, leftGun, mo);
         tx += mo[0] * sg;
         ty += mo[1];
         tz += mo[2];
@@ -546,7 +553,15 @@ public final class GunViewModel {
         Matrix4f Gi = new Matrix4f(G).invert();
 
         // ── 2. 부품·손 ──
-        parts(k, def, s, f, M, Gi, u, ts, rlDur, rlEmpty, rlShells, empty, leftGun);
+        parts(k.anim(), def, s, f, M, Gi, u, ts, rlDur, rlEmpty, rlShells, empty, leftGun);
+        // v0.43 미니건: 총열 뭉치가 축을 중심으로 돈다
+        GunRig.Box spin = def.bounds.get(Part.SPIN);
+        if (spin != null) {
+            PartPose sp2 = f.part(Part.SPIN);
+            sp2.pivot.set((spin.min().x + spin.max().x) / 2, (spin.min().y + spin.max().y) / 2, 0);
+            sp2.axis.set(0, 0, 1);
+            sp2.angle = GunInput.spinAngle(pt);
+        }
 
         // ── 3. 그리기 ──
         ps.pushPose();
@@ -591,6 +606,11 @@ public final class GunViewModel {
         // 배출구 위치 기록 + 탄피
         s.modelView = new Matrix4f(ps.last().pose()).mul(G).mul(M);
         s.modelViewT = now;
+        int tier = GunItem.silencerTier(stack);
+        Vector3f mzm = def.muzzle.get(tier == 2 ? "_silenced2" : tier == 1 ? "_silenced" : "");
+        if (mzm == null) mzm = def.muzzle.get("");
+        s.muzzle = mzm != null ? s.modelView.transformPosition(new Vector3f(mzm)) : null;
+        barrelSmoke(s, k);
         GunRig.Box portBox = def.elements.get(k.port);
         for (Iterator<Double> it = s.ejects.iterator(); it.hasNext(); ) {
             double at = it.next();
@@ -615,6 +635,42 @@ public final class GunViewModel {
         drawArm(ps, buf, light, p, false, lh, shoulder(false, !k.pistolGrip()).add(follow));
         return rh;
     }
+
+    /**
+     * v0.43: 1인칭 총구 끝의 월드 위치 (총마다 정확히). 손 화면은 시야각이 달라 약간 어긋나므로 살짝 앞으로.
+     * 최근에 그려지지 않았으면 null (BulletFx 가 예전 고정 위치를 씀)
+     */
+    @Nullable
+    public static net.minecraft.world.phys.Vec3 fpMuzzle(boolean left) {
+        Side s = left ? L : R;
+        Minecraft mc = Minecraft.getInstance();
+        if (s.muzzle == null || now - s.modelViewT > 0.25) return null;
+        var cam = mc.gameRenderer.getMainCamera();
+        Vector3f fwd = new Quaternionf(cam.rotation()).transform(new Vector3f(0, 0, -1));
+        Vector3f m = new Vector3f(s.muzzle).add(fwd.mul(0.06f));
+        return cam.getPosition().add(m.x, m.y, m.z);
+    }
+
+    /** 연사로 달아오른 총열: 쏘기를 멈추면 총구에서 가는 연기가 피어오름 */
+    private static void barrelSmoke(Side s, GunKind k) {
+        Minecraft mc = Minecraft.getInstance();
+        float idle = (float) (now - s.shotT);
+        float dt = (float) Mth.clamp(now - s.heatT, 0, 0.2);
+        s.heatT = now;
+        s.heat = Math.max(0f, s.heat - dt * (idle > 0.4f ? 0.16f : 0.02f));
+        if (s.muzzle == null || mc.level == null || s.heat < 0.35f || idle < 0.35f || now - s.smokeT < 0.07) return;
+        s.smokeT = now;
+        if (mc.level.random.nextFloat() > s.heat * 0.8f) return;
+        var cam = mc.gameRenderer.getMainCamera();
+        Vector3f m = s.muzzle;
+        var at = cam.getPosition().add(m.x, m.y, m.z);
+        var r = mc.level.random;
+        mc.level.addParticle(com.tycooncraft.registry.ModParticles.SMOKE.get(), at.x, at.y, at.z,
+                (r.nextFloat() - 0.5f) * 0.006f, 0.012f + 0.01f * r.nextFloat(), (r.nextFloat() - 0.5f) * 0.006f);
+        barrelSmokes++;
+    }
+
+    public static int barrelSmokes;
 
     private static void applyPose(PoseStack ps, PartPose pp) {
         ps.translate(pp.off.x, pp.off.y, pp.off.z);

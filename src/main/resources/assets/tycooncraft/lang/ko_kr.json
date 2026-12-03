@@ -870,5 +870,17 @@
   "gui.tycooncraft.missile.too_close": "너무 가까움 (40칸↑)",
   "gui.tycooncraft.missile.ready": "발사 준비 완료",
   "death.attack.tycooncraft.missile": "%1$s이(가) 탄도 미사일에 증발했습니다",
-  "death.attack.tycooncraft.missile.player": "%1$s이(가) %2$s의 탄도 미사일에 증발했습니다"
+  "death.attack.tycooncraft.missile.player": "%1$s이(가) %2$s의 탄도 미사일에 증발했습니다",
+  "item.tycooncraft.lmg": "경기관총 (TC-LMG)",
+  "item.tycooncraft.minigun": "미니건 (TC-MG6)",
+  "item.tycooncraft.dmr": "지정사수소총 (TC-DMR)",
+  "item.tycooncraft.autoshotgun": "자동 산탄총 (TC-AS)",
+  "item.tycooncraft.flamethrower": "화염방사기 (TC-FL)",
+  "tooltip.tycooncraft.lmg_info": "웅크리면 반동·퍼짐이 절반 이하 (거치 사격)",
+  "tooltip.tycooncraft.minigun_info": "누르고 있으면 1초 예열 후 초당 20발 · 들고 있으면 느려짐",
+  "tooltip.tycooncraft.dmr_info": "우클릭: 저배율 조준경",
+  "tooltip.tycooncraft.autoshotgun_info": "드럼 탄창 · 산탄 연사",
+  "tooltip.tycooncraft.flamethrower_info": "연료통 1개로 가득 (10초) · 사거리 9칸 · 불을 붙임 · 물속 불가",
+  "subtitles.tycooncraft.gun.minigun_spin": "미니건 회전",
+  "subtitles.tycooncraft.gun.flame": "화염 분사"
 }

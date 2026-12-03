@@ -43,6 +43,9 @@ public final class BulletFx {
             boolean scoped = com.tycooncraft.client.GunClient.isScoping();
             Vec3 fpm = scoped ? cam.getPosition().add(look.scale(1.6)).subtract(up.scale(0.12))
                     : cam.getPosition().add(look.scale(1.9)).add(right.scale(left ? -0.27 : 0.27)).subtract(up.scale(0.19));
+            // v0.43: 총마다 실제 총구 끝에서 (손에 든 모델의 위치를 그대로 씀)
+            Vec3 real = scoped ? null : com.tycooncraft.client.gun.GunViewModel.fpMuzzle(left);
+            if (real != null) fpm = real;
             p = new TracerPayload(fpm, p.to(), p.kind(), p.impact(), p.shooter(), p.speed(), p.flash());
         }
         mc.particleEngine.add(new Bullet(mc.level, p));
@@ -235,6 +238,88 @@ public final class BulletFx {
             Vec3 tail = p.subtract(xd * 1.4, yd * 1.4, zd * 1.4);
             float t = Mth.clamp((age + pt) / lifetime, 0f, 1f);
             quad(vc, tail, p, cam.getPosition(), 0.018f, 1f, 0.85f - 0.4f * t, Math.max(0f, 0.45f - 0.4f * t), Math.max(0f, 1f - t * t), sp, 0.3f, 0.7f);
+        }
+
+        @Override
+        public ParticleRenderType getRenderType() {
+            return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        }
+    }
+
+    /**
+     * v0.43 화염방사기 불길 한 덩이: 빠르게 날아가며 커지고, 색이 하얀 심 → 노랑 → 주황 → 붉은색으로 식은 뒤
+     * 검은 연기가 되어 위로 오른다. 벽·바닥에 닿으면 옆으로 퍼진다. 불 단계는 항상 밝게 (스스로 빛남).
+     */
+    static final class FlameJet extends Particle {
+        final TextureAtlasSprite fire, core = fx("tc_glow");
+        final float rot0, spin, s1;
+        int burn;
+        public static int made;
+
+        FlameJet(ClientLevel level, Vec3 at, Vec3 vel) {
+            super(level, at.x, at.y, at.z);
+            fire = fx("tc_smoke_" + random.nextInt(4));
+            xd = vel.x;
+            yd = vel.y;
+            zd = vel.z;
+            burn = 10 + random.nextInt(4);
+            lifetime = burn + 14 + random.nextInt(12);
+            hasPhysics = true;
+            gravity = 0;
+            rot0 = random.nextFloat() * Mth.TWO_PI;
+            spin = (random.nextFloat() - 0.5f) * 0.25f;
+            s1 = 0.75f + random.nextFloat() * 0.35f;
+            setSize(0.12f, 0.12f);
+            made++;
+        }
+
+        @Override
+        public void tick() {
+            xo = x;
+            yo = y;
+            zo = z;
+            if (age++ >= lifetime) {
+                remove();
+                return;
+            }
+            double vx = xd, vy = yd, vz = zd;
+            move(xd, yd, zd);
+            // 벽에 막히면 옆으로 번짐
+            if (Math.abs(xd - vx) > 1e-4 || Math.abs(zd - vz) > 1e-4 || Math.abs(yd - vy) > 1e-4) {
+                double sp = Math.sqrt(vx * vx + vy * vy + vz * vz) * 0.35;
+                xd = (random.nextDouble() - 0.5) * sp + (Math.abs(xd - vx) > 1e-4 ? 0 : vx * 0.5);
+                zd = (random.nextDouble() - 0.5) * sp + (Math.abs(zd - vz) > 1e-4 ? 0 : vz * 0.5);
+                yd = Math.abs(yd - vy) > 1e-4 ? 0.04 : vy * 0.5;
+            }
+            boolean hot = age < burn;
+            double drag = hot ? 0.885 : 0.8;
+            xd *= drag;
+            zd *= drag;
+            yd = yd * drag + (hot ? 0.006 : 0.012);
+            if (hot && level.getFluidState(net.minecraft.core.BlockPos.containing(x, y, z)).is(net.minecraft.tags.FluidTags.WATER)) age = burn;
+        }
+
+        @Override
+        public void render(VertexConsumer vc, Camera cam, float pt) {
+            float a = age + pt;
+            Vec3 c = new Vec3(Mth.lerp(pt, xo, x), Mth.lerp(pt, yo, y), Mth.lerp(pt, zo, z));
+            float rot = rot0 + spin * a;
+            if (a < burn) {
+                float t = a / burn;
+                float size = 0.07f + (s1 - 0.07f) * (float) Math.pow(t, 1.1);   // 노즐 근처는 가늘게, 멀어질수록 퍼짐
+                // 색: 하얀 노랑(0) → 주황(0.5) → 붉은(1)
+                float r = 1f, g = t < 0.5f ? 0.95f - 0.5f * t / 0.5f : 0.45f - 0.3f * (t - 0.5f) / 0.5f, b = t < 0.25f ? 0.7f - 2.4f * t : 0.08f;
+                float alpha = t < 0.08f ? t / 0.08f : 1f - 0.35f * t;
+                billboard(vc, cam, c, size * 1.3f, rot, core, r, g * 0.85f, b * 0.6f, 0.22f * alpha, 0xF000F0);   // 번짐
+                billboard(vc, cam, c, size, rot, fire, r, g, Math.max(0f, b), 0.95f * alpha, 0xF000F0);
+                if (t < 0.45f) billboard(vc, cam, c, size * 0.45f, -rot, core, 1f, 1f, 0.85f, (1 - t / 0.45f) * 0.9f, 0xF000F0);   // 하얀 심
+            } else {
+                float t = (a - burn) / (lifetime - burn);
+                float size = s1 + 0.9f * t;
+                float alpha = 0.55f * (1 - t) * (1 - t);
+                float k = 0.16f + 0.1f * t;
+                billboard(vc, cam, c, size, rot, fire, k * 1.2f, k, k, alpha, getLightColor(pt));
+            }
         }
 
         @Override
@@ -464,6 +549,8 @@ public final class BulletFx {
         });
         e.registerSpecial(com.tycooncraft.registry.ModParticles.SPARK.get(), (t, level, x, y, z, dx, dy, dz) ->
                 new Spark(level, new Vec3(x, y, z), new Vec3(dx, dy, dz)));
+        e.registerSpecial(com.tycooncraft.registry.ModParticles.FLAME_JET.get(), (t, level, x, y, z, dx, dy, dz) ->
+                new FlameJet(level, new Vec3(x, y, z), new Vec3(dx, dy, dz)));
     }
 
     public static String debug() {

@@ -193,6 +193,11 @@ public final class PriceTable {
             p.put(ModItems.SILENCER_ADVANCED.get(), 300.0);
             p.put(ModItems.VSS.get(), 1500.0);
             p.put(ModItems.DUAL_PISTOLS.get(), 950.0);
+            p.put(ModItems.LMG.get(), 1800.0);
+            p.put(ModItems.MINIGUN.get(), 3200.0);
+            p.put(ModItems.DMR.get(), 1700.0);
+            p.put(ModItems.AUTOSHOTGUN.get(), 1500.0);
+            p.put(ModItems.FLAMETHROWER.get(), 1300.0);
             p.put(ModItems.RPG.get(), 1400.0);
             p.put(ModItems.ROCKET.get(), 60.0);
             p.put(ModItems.TANK_SHELL.get(), 50.0);

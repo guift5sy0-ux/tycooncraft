@@ -68,6 +68,15 @@ public final class GunInput {
     private static long tick, nextShot, queuedUntil = -1;
     private static int burstLeft;
     private static boolean meleeThisClick;
+    /** v0.43 미니건 총열 회전: 예열 0~1, 회전각(도) */
+    public static float spin, spinAngle, spinAngleO;
+    private static boolean spinning, flaming;
+    private static long lastFlameTick = -99, loopAt;
+
+    public static float spinAngle(float pt) {
+        return spinAngleO + (spinAngle - spinAngleO) * pt;
+    }
+
     /** 서버가 아직 탄 수를 갱신해 주지 않은 발사 (빈 탄창으로 헛쏘지 않게 미리 셈) */
     private static final ArrayDeque<Long> pending = new ArrayDeque<>();
     private static int lastSeenAmmo = -1;
@@ -97,6 +106,16 @@ public final class GunInput {
             return;
         }
         tick++;
+        spinAngleO = spinAngle;
+        spinAngle += spin * 60f;
+        if (spinAngle > 3600f) {
+            spinAngle -= 3600f;
+            spinAngleO -= 3600f;
+        }
+        if (!(p.getMainHandItem().getItem() instanceof com.tycooncraft.gun.MinigunItem)) {
+            spin = Math.max(0f, spin - 0.05f);
+            spinning = false;
+        }
         boolean on = active(p);
         GunItem g = on ? gun(p) : null;
         ItemStack stack = p.getMainHandItem();
@@ -134,6 +153,34 @@ public final class GunInput {
 
         boolean down = free && mc.options.keyAttack.isDown() && !meleeThisClick;
         if (!mc.options.keyAttack.isDown()) meleeThisClick = false;
+        // v0.43 미니건: 누르고 있으면 총열이 돌며 예열, 다 돌아야 발사
+        boolean minigun = g instanceof com.tycooncraft.gun.MinigunItem;
+        if (minigun) {
+            boolean want = down && GunViewModel.reloadingNow() == null && !p.getCooldowns().isOnCooldown(g);
+            spin = want ? Math.min(1f, spin + 1f / com.tycooncraft.gun.MinigunItem.SPIN_UP) : Math.max(0f, spin - 0.035f);
+            if (want && !spinning) {
+                spinning = true;
+                GunCues.play(p.getId(), com.tycooncraft.registry.ModSounds.MINIGUN_SPINUP, 0.9f, 1f);
+                PacketDistributor.sendToServer(new GunActionPayload(GunActionPayload.SPIN, 1));
+                loopAt = tick + com.tycooncraft.gun.MinigunItem.SPIN_UP;
+            } else if (!want && spinning) {
+                spinning = false;
+                if (spin > 0.25f) {
+                    GunCues.play(p.getId(), com.tycooncraft.registry.ModSounds.MINIGUN_SPINDOWN, 0.9f, 0.9f + 0.1f * spin);
+                    PacketDistributor.sendToServer(new GunActionPayload(GunActionPayload.SPIN, 0));
+                }
+            }
+            if (spinning && spin >= 1f && tick >= loopAt) {
+                GunCues.play(p.getId(), com.tycooncraft.registry.ModSounds.MINIGUN_LOOP, 0.55f, 1f);
+                loopAt = tick + 10;
+            }
+            if (spin < 1f) down = false;
+        }
+        // v0.43 화염방사기: 손을 떼면 밸브 잠기는 소리
+        if (g instanceof com.tycooncraft.gun.FlamethrowerItem && flaming && tick - lastFlameTick > 2) {
+            flaming = false;
+            GunCues.play(p.getId(), com.tycooncraft.registry.ModSounds.FLAME_END, 0.7f, 1f);
+        }
         boolean edge = down && !wasDown;
         wasDown = down;
         int mode = g.mode(stack);
@@ -158,6 +205,10 @@ public final class GunInput {
         }
         g.clientShoot(p, stack);
         shotsFired++;
+        if (g instanceof com.tycooncraft.gun.FlamethrowerItem) {
+            flaming = true;
+            lastFlameTick = tick;
+        }
         if (!p.getAbilities().instabuild) pending.addLast(tick);
         PacketDistributor.sendToServer(new GunActionPayload(GunActionPayload.FIRE, aiming ? 1 : 0));
         nextShot = tick + g.fireDelay(stack);
@@ -195,9 +246,16 @@ public final class GunInput {
                 || b instanceof DoorBlock || b instanceof TrapDoorBlock || b instanceof FenceGateBlock || b instanceof ButtonBlock || b instanceof LeverBlock;
     }
 
-    /** 조준 중엔 천천히 걸음 */
+    /** 조준 중엔 천천히 걸음. v0.43 미니건을 들면 무거워 느려지고 (돌리는 중엔 더) 달릴 수 없음 */
     @SubscribeEvent
     public static void onMove(MovementInputUpdateEvent event) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p != null && p.getMainHandItem().getItem() instanceof com.tycooncraft.gun.MinigunItem && !controlling(p)) {
+            float k = spin > 0.05f ? 0.42f : 0.62f;
+            event.getInput().forwardImpulse *= k;
+            event.getInput().leftImpulse *= k;
+            p.setSprinting(false);
+        }
         if (!aiming) return;
         event.getInput().forwardImpulse *= 0.55f;
         event.getInput().leftImpulse *= 0.55f;

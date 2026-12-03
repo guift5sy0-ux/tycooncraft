@@ -41,9 +41,12 @@ public final class GunCues {
     /** 재장전 소리표 (초) — GunViewModel 의 동작 시각과 같은 비율을 씀 */
     public static List<Cue> reload(GunKind k, float dur, boolean wasEmpty, int shells) {
         List<Cue> l = new ArrayList<>();
+        GunKind real = k;
+        k = k.anim();
         switch (k) {
             case PISTOL, JUDGE, SMG, RIFLE, VSS, SNIPER -> {
-                float p = k == GunKind.SNIPER || k == GunKind.RIFLE ? 0.92f : k == GunKind.PISTOL || k == GunKind.JUDGE ? 1.06f : 1f;
+                float p = real == GunKind.LMG || real == GunKind.MINIGUN || real == GunKind.FLAMETHROWER ? 0.78f
+                        : k == GunKind.SNIPER || k == GunKind.RIFLE ? 0.92f : k == GunKind.PISTOL || k == GunKind.JUDGE ? 1.06f : 1f;
                 l.add(c(Plan.MAG_RELEASE * dur, ModSounds.MAG_OUT, 0.8f, p));
                 l.add(c(Plan.MAG_RELEASE * dur + 0.5f, ModSounds.MAG_DROP, 0.55f, p));
                 l.add(c(Plan.POUCH * dur, ModSounds.GUN_GRAB, 0.35f));

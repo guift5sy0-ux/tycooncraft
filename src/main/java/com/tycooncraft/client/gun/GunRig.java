@@ -28,7 +28,7 @@ import java.util.*;
 public final class GunRig {
     /** 부품 이름 (부모 부품을 따라 같이 움직이고, 자기 움직임을 더함) */
     public enum Part {
-        SLIDE(null), MAG(null), CHARGE(null), DUSTCOVER(null), PUMP(null), BOLT(null), HANDLE(BOLT), ROCKET(null);
+        SLIDE(null), MAG(null), CHARGE(null), DUSTCOVER(null), PUMP(null), BOLT(null), HANDLE(BOLT), ROCKET(null), SPIN(null);
         public final Part parent;
 
         Part(Part parent) {
@@ -63,6 +63,17 @@ public final class GunRig {
         def("rt20", Part.BOLT, "bolt_rear");
         def("rt20", Part.HANDLE, "bolt_handle", "bolt_knob");
         def("rpg", Part.ROCKET, "fuze", "cone1", "cone2", "warhead", "warhead_band", "neck");
+        // v0.43 새 총
+        def("lmg", Part.MAG, "mag_box", "mag_lid", "mag_base", "belt_0", "belt_1", "belt_2", "belt_3");
+        def("lmg", Part.CHARGE, "charging_handle");
+        def("minigun", Part.MAG, "mag_box", "mag_lid", "mag_base");
+        def("minigun", Part.SPIN, "spin_barrel_0", "spin_barrel_1", "spin_barrel_2", "spin_barrel_3", "spin_barrel_4", "spin_barrel_5",
+                "spin_clamp_f", "spin_clamp_m", "spin_core", "spin_drum");
+        def("dmr", Part.MAG, "mag_upper", "mag_base");
+        def("dmr", Part.CHARGE, "charging_handle");
+        def("autoshotgun", Part.MAG, "mag_drum", "mag_neck", "mag_base", "mag_window");
+        def("autoshotgun", Part.CHARGE, "charging_handle");
+        def("flamethrower", Part.MAG, "tank", "tank_cap_f", "tank_valve", "gauge", "mag_base", "tank_hose");
     }
 
     /** 모델 공간(0~1) 상자 */
@@ -79,6 +90,8 @@ public final class GunRig {
         final List<Face> faces = new ArrayList<>();
         public final EnumMap<Part, Box> bounds = new EnumMap<>(Part.class);
         public final Map<String, Box> elements = new HashMap<>();
+        /** v0.43 총구 끝 (모델 공간): 변형("", "_silenced", "_silenced2") → 가장 앞 요소들의 앞면 중심 */
+        public final Map<String, Vector3f> muzzle = new HashMap<>();
     }
 
     private static final Map<String, Def> LOADED = new HashMap<>();
@@ -101,6 +114,21 @@ public final class GunRig {
             JsonObject json = read(variant);
             if (json == null || !json.has("elements")) continue;
             boolean primary = variant.equals(gun);
+            List<Vector3f[]> boxes = new ArrayList<>();
+            for (JsonElement je : json.getAsJsonArray("elements")) {
+                JsonObject e0 = je.getAsJsonObject();
+                boxes.add(new Vector3f[]{vec(e0.getAsJsonArray("from")).div(16f), vec(e0.getAsJsonArray("to")).div(16f)});
+            }
+            float minZ = Float.MAX_VALUE;
+            for (Vector3f[] b : boxes) minZ = Math.min(minZ, b[0].z);
+            Vector3f mz = new Vector3f();
+            int mn = 0;
+            for (Vector3f[] b : boxes)
+                if (b[0].z < minZ + 0.6f / 16f) {
+                    mz.add((b[0].x + b[1].x) / 2, (b[0].y + b[1].y) / 2, 0);
+                    mn++;
+                }
+            if (mn > 0) d.muzzle.put(variant.substring(gun.length()), mz.div(mn).set(mz.x, mz.y, minZ));
             for (JsonElement je : json.getAsJsonArray("elements")) {
                 JsonObject e = je.getAsJsonObject();
                 String name = e.has("name") ? e.get("name").getAsString() : "";

@@ -572,5 +572,81 @@
       }
     ],
     "subtitle": "subtitles.tycooncraft.vehicle.hell_bike.rev"
+  },
+  "gun.lmg.fire": {
+    "sounds": [
+      "tycooncraft:gun/lmg_fire_1",
+      "tycooncraft:gun/lmg_fire_2",
+      "tycooncraft:gun/lmg_fire_3",
+      "tycooncraft:gun/lmg_fire_4"
+    ],
+    "subtitle": "subtitles.tycooncraft.gun.fire"
+  },
+  "gun.minigun.fire": {
+    "sounds": [
+      "tycooncraft:gun/minigun_fire_1",
+      "tycooncraft:gun/minigun_fire_2",
+      "tycooncraft:gun/minigun_fire_3",
+      "tycooncraft:gun/minigun_fire_4"
+    ],
+    "subtitle": "subtitles.tycooncraft.gun.fire"
+  },
+  "gun.dmr.fire": {
+    "sounds": [
+      "tycooncraft:gun/dmr_fire_1",
+      "tycooncraft:gun/dmr_fire_2",
+      "tycooncraft:gun/dmr_fire_3",
+      "tycooncraft:gun/dmr_fire_4"
+    ],
+    "subtitle": "subtitles.tycooncraft.gun.fire"
+  },
+  "gun.autoshotgun.fire": {
+    "sounds": [
+      "tycooncraft:gun/autoshotgun_fire_1",
+      "tycooncraft:gun/autoshotgun_fire_2",
+      "tycooncraft:gun/autoshotgun_fire_3",
+      "tycooncraft:gun/autoshotgun_fire_4"
+    ],
+    "subtitle": "subtitles.tycooncraft.gun.fire"
+  },
+  "gun.minigun.spinup": {
+    "sounds": [
+      "tycooncraft:gun/minigun_spinup_1",
+      "tycooncraft:gun/minigun_spinup_2"
+    ],
+    "subtitle": "subtitles.tycooncraft.gun.minigun_spin"
+  },
+  "gun.minigun.spindown": {
+    "sounds": [
+      "tycooncraft:gun/minigun_spindown_1",
+      "tycooncraft:gun/minigun_spindown_2"
+    ]
+  },
+  "gun.minigun.loop": {
+    "sounds": [
+      "tycooncraft:gun/minigun_loop_1",
+      "tycooncraft:gun/minigun_loop_2"
+    ]
+  },
+  "gun.flame.burst": {
+    "sounds": [
+      "tycooncraft:gun/flame_burst_1",
+      "tycooncraft:gun/flame_burst_2",
+      "tycooncraft:gun/flame_burst_3",
+      "tycooncraft:gun/flame_burst_4"
+    ],
+    "subtitle": "subtitles.tycooncraft.gun.flame"
+  },
+  "gun.flame.ignite": {
+    "sounds": [
+      "tycooncraft:gun/flame_ignite_1",
+      "tycooncraft:gun/flame_ignite_2"
+    ]
+  },
+  "gun.flame.end": {
+    "sounds": [
+      "tycooncraft:gun/flame_end_1",
+      "tycooncraft:gun/flame_end_2"
+    ]
   }
 }

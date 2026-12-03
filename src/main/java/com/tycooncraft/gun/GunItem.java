@@ -137,6 +137,7 @@ public class GunItem extends Item {
 
     /** 서버: 쏜 사람이 보낸 발사 1회. 연사 속도는 서버가 다시 확인 */
     public static final java.util.Map<java.util.UUID, Long> LAST_SHOT = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, Float> CREDIT = new java.util.HashMap<>();
     public static int serverShots, rejectedShots;
 
     public void serverTrigger(net.minecraft.server.level.ServerPlayer player, boolean aiming) {
@@ -146,7 +147,16 @@ public class GunItem extends Item {
         if (isDual() && !player.getOffhandItem().isEmpty()) return;
         long now = player.level().getGameTime();
         Long last = LAST_SHOT.get(player.getUUID());
-        if (last != null && now - last < Math.max(1, fireDelay(stack) - 1)) {
+        int fd = fireDelay(stack);
+        if (fd <= 2) {
+            // v0.43 초고속 연사(미니건·화염방사기): 패킷이 한 틱에 몰려 와도 평균 속도만 지키면 받음 (토큰 3개)
+            float c = Math.min(3f, CREDIT.getOrDefault(player.getUUID(), 3f) + (last == null ? 3f : (now - last) / (float) fd));
+            if (c < 1f) {
+                rejectedShots++;
+                return;
+            }
+            CREDIT.put(player.getUUID(), c - 1f);
+        } else if (last != null && now - last < Math.max(1, fd - 1)) {
             rejectedShots++;
             return;
         }
@@ -224,7 +234,8 @@ public class GunItem extends Item {
     private void shoot(Level level, Player player, ItemStack stack) {
         if (isDual() && !player.getOffhandItem().isEmpty()) return;
         int tier = silencerTier(stack);
-        float recoil = stats.recoil() * (1 - 0.2f * GunEnchants.level(stack, GunEnchants.PRECISION)) * (tier == 2 ? 0.75f : tier == 1 ? 0.85f : 1f) * GunParts.recoilMult(stack) * com.tycooncraft.blackmarket.IllegalMods.recoilMult(stack);
+        float recoil = stats.recoil() * (1 - 0.2f * GunEnchants.level(stack, GunEnchants.PRECISION)) * (tier == 2 ? 0.75f : tier == 1 ? 0.85f : 1f) * GunParts.recoilMult(stack) * com.tycooncraft.blackmarket.IllegalMods.recoilMult(stack)
+                * braced(player, stack);
         if (level.isClientSide) {
             CLIENT_SHOT.accept(stack);
             // 반동: 화면이 살짝 위로
@@ -232,6 +243,7 @@ public class GunItem extends Item {
             player.setYRot(player.getYRot() + (player.getRandom().nextFloat() - 0.5f) * recoil * 0.5f);
             // 쏜 사람은 서버 왕복 없이 바로 총소리를 듣는다 (다른 사람에겐 서버가 들려줌)
             float p0 = 0.96f + player.getRandom().nextFloat() * 0.08f;
+            if (!shotSound(player)) return;
             if (tier == 2) level.playSound(player, player.getX(), player.getY(), player.getZ(), ModSounds.SILENCED_FIRE.get(), SoundSource.PLAYERS, 0.75f, p0);
             else if (tier == 1) level.playSound(player, player.getX(), player.getY(), player.getZ(), ModSounds.SILENCED_FIRE.get(), SoundSource.PLAYERS, 1.0f, p0 * 0.92f);
             else level.playSound(player, player.getX(), player.getY(), player.getZ(), stats.fireSound().get(), SoundSource.PLAYERS, 1.0f, p0);
@@ -255,6 +267,7 @@ public class GunItem extends Item {
         // 쌍권총: 다음 발은 반대쪽 총
         if (isDual()) player.getPersistentData().putBoolean("tycooncraft_dual_left", !player.getPersistentData().getBoolean("tycooncraft_dual_left"));
         float pitch = 0.96f + player.getRandom().nextFloat() * 0.08f;
+        if (!shotSound(player)) return;
         if (tier == 2) {
             level.playSound(player, player.getX(), player.getY(), player.getZ(), ModSounds.SILENCED_FIRE.get(), SoundSource.PLAYERS, 0.75f, pitch);
         } else if (tier == 1) {
@@ -270,6 +283,16 @@ public class GunItem extends Item {
         double side = isDual() ? (player.getPersistentData().getBoolean("tycooncraft_dual_left") ? 0.32 : -0.32) : 0.25;
         Vec3 muzzle = player.getEyePosition().add(look.scale(tier > 0 ? 1.7 : 1.3)).add(right.scale(side)).add(0, -0.18, 0);
         // v0.20.0: 총구 연기·섬광·탄피는 클라이언트(BulletFx)가 현실적으로 그림
+    }
+
+    /** v0.43: 이번 발에 사격음을 낼지 (화염방사기는 몇 틱에 한 번만) */
+    protected boolean shotSound(Player player) {
+        return true;
+    }
+
+    /** v0.43 경기관총: 웅크리면(거치 사격) 반동·퍼짐이 절반 이하 */
+    public float braced(Player player, ItemStack stack) {
+        return stack.is(ModItems.LMG.get()) && player.isCrouching() ? 0.45f : 1f;
     }
 
     /** v0.32: 멀리 있는 사람(40블록 밖)에겐 둔탁하게 울리는 원거리 총성 */
@@ -295,6 +318,9 @@ public class GunItem extends Item {
         if (s.is(ModItems.SNIPER.get())) return ModSounds.SNIPER_FAR.get();
         if (s.is(ModItems.RT20.get())) return ModSounds.RT20_FAR.get();
         if (s.is(ModItems.RPG.get())) return ModSounds.RIFLE_FAR.get();
+        if (s.is(ModItems.LMG.get()) || s.is(ModItems.MINIGUN.get())) return ModSounds.RIFLE_FAR.get();
+        if (s.is(ModItems.DMR.get())) return ModSounds.SNIPER_FAR.get();
+        if (s.is(ModItems.AUTOSHOTGUN.get())) return ModSounds.SHOTGUN_FAR.get();
         return null;
     }
 
@@ -330,7 +356,7 @@ public class GunItem extends Item {
         RandomSource r = player.getRandom();
         // 우클릭 조준: 스코프 총은 거의 정확히, 나머지도 크게 모임 (연사도 그대로 가능)
         boolean aim = AIMING.get();
-        float spread = stats.spread() * precision(stack) * (aim ? (isScoped(stack) ? 0.1f : 0.4f) : 1f);
+        float spread = stats.spread() * precision(stack) * (aim ? (isScoped(stack) ? 0.1f : 0.4f) : 1f) * braced(player, stack);
         Vec3 dir = player.getViewVector(1f)
                 .add(r.nextGaussian() * spread, r.nextGaussian() * spread, r.nextGaussian() * spread).normalize();
         int hunter = GunEnchants.level(stack, GunEnchants.HEADHUNTER);
@@ -368,7 +394,7 @@ public class GunItem extends Item {
 
     // ── 재장전 ──
 
-    void reload(Level level, Player player, ItemStack stack) {
+    protected void reload(Level level, Player player, ItemStack stack) {
         int current = ammo(stack);
         int need = magazine(stack) - current;
         if (need <= 0) return;
@@ -399,7 +425,7 @@ public class GunItem extends Item {
         {} /* v0.18.9: 전투 안내 문구 제거 */
     }
 
-    private static int countAmmo(Inventory inv, Item ammo) {
+    protected static int countAmmo(Inventory inv, Item ammo) {
         int n = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(ammo)) n += inv.getItem(i).getCount();
         return n;
@@ -451,6 +477,8 @@ public class GunItem extends Item {
             tooltip.add(Component.translatable("tooltip.tycooncraft.rt20").withStyle(ChatFormatting.RED));
             tooltip.add(Component.translatable("tooltip.tycooncraft.rt20_2").withStyle(ChatFormatting.GOLD));
         }
+        String extra = "tooltip.tycooncraft." + GunParts.gunId(stack) + "_info";
+        if (net.minecraft.locale.Language.getInstance().has(extra)) tooltip.add(Component.translatable(extra).withStyle(ChatFormatting.GOLD));
         if (stack.is(ModItems.VSS.get())) {
             tooltip.add(Component.translatable("tooltip.tycooncraft.gun.integral").withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.translatable(fireMode(stack) == 1 ? "tooltip.tycooncraft.gun.mode_auto" : "tooltip.tycooncraft.gun.mode_semi").withStyle(ChatFormatting.YELLOW));

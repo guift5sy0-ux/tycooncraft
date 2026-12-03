@@ -36,13 +36,17 @@ public enum GunPart {
     }
 
     /** 총마다 달 수 있는 파츠 (모델·현실성 기준) */
-    public static final Map<String, Set<GunPart>> SUPPORT = Map.of(
-            "pistol", EnumSet.of(RED_DOT, EXTENDED_MAG, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS),
-            "smg", EnumSet.of(HEAVY_BARREL, RED_DOT, VERTICAL_GRIP, EXTENDED_MAG, MAG_COUPLER, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, BRASS_CATCHER),
-            "rifle", EnumSet.allOf(GunPart.class),
-            "shotgun", EnumSet.of(HEAVY_BARREL, RED_DOT, VERTICAL_GRIP, EXTENDED_MAG, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS),
-            "sniper", EnumSet.of(HEAVY_BARREL, VERTICAL_GRIP, EXTENDED_MAG, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, BRASS_CATCHER),
-            "vss", EnumSet.of(EXTENDED_MAG, MAG_COUPLER, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, BRASS_CATCHER),
-            "judge", EnumSet.of(RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS),
-            "dual_pistols", EnumSet.of(RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS));
+    public static final Map<String, Set<GunPart>> SUPPORT = Map.ofEntries(
+            Map.entry("lmg", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS)),
+            Map.entry("minigun", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS)),
+            Map.entry("dmr", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS)),
+            Map.entry("autoshotgun", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS)),
+            Map.entry("pistol", EnumSet.of(RED_DOT, EXTENDED_MAG, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS)),
+            Map.entry("smg", EnumSet.of(HEAVY_BARREL, RED_DOT, VERTICAL_GRIP, EXTENDED_MAG, MAG_COUPLER, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, BRASS_CATCHER)),
+            Map.entry("rifle", EnumSet.allOf(GunPart.class)),
+            Map.entry("shotgun", EnumSet.of(HEAVY_BARREL, RED_DOT, VERTICAL_GRIP, EXTENDED_MAG, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS)),
+            Map.entry("sniper", EnumSet.of(HEAVY_BARREL, VERTICAL_GRIP, EXTENDED_MAG, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, BRASS_CATCHER)),
+            Map.entry("vss", EnumSet.of(EXTENDED_MAG, MAG_COUPLER, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, BRASS_CATCHER)),
+            Map.entry("judge", EnumSet.of(RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS)),
+            Map.entry("dual_pistols", EnumSet.of(RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS)));
 }

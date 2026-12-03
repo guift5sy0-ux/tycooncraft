@@ -22,7 +22,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * ATTACH_PART / DETACH_PART / ATTACH_SILENCER / DETACH_SILENCER: Z 파츠 화면
  */
 public record GunActionPayload(int action, int arg) implements CustomPacketPayload {
-    public static final int FIRE = 0, RELOAD = 1, MODE = 2, ATTACH_PART = 10, DETACH_PART = 11, ATTACH_SILENCER = 12, DETACH_SILENCER = 13;
+    public static final int FIRE = 0, RELOAD = 1, MODE = 2, SPIN = 3, ATTACH_PART = 10, DETACH_PART = 11, ATTACH_SILENCER = 12, DETACH_SILENCER = 13;
     public static final Type<GunActionPayload> TYPE = new Type<>(TycoonCraft.id("gun_action"));
     public static final StreamCodec<ByteBuf, GunActionPayload> CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, GunActionPayload::action, ByteBufCodecs.VAR_INT, GunActionPayload::arg, GunActionPayload::new);
@@ -56,6 +56,11 @@ public record GunActionPayload(int action, int arg) implements CustomPacketPaylo
                 if (m != before) modeChanges++;
                 p.displayClientMessage(Component.translatable(GunItem.modeKey(m)).withStyle(ChatFormatting.YELLOW), true);
                 p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.5f, m == before ? 1.0f : 1.7f);
+            }
+            case SPIN -> {   // v0.43 미니건 회전 시작·멈춤 소리 (본인은 이미 들었으므로 다른 사람에게만)
+                if (g instanceof MinigunItem)
+                    p.level().playSound(p, p.getX(), p.getEyeY() - 0.3, p.getZ(), (arg == 1 ? com.tycooncraft.registry.ModSounds.MINIGUN_SPINUP : com.tycooncraft.registry.ModSounds.MINIGUN_SPINDOWN).get(),
+                            SoundSource.PLAYERS, 1.2f, 1f);
             }
             case ATTACH_PART -> attachPart(p, gun, arg);
             case DETACH_PART -> detachPart(p, gun, arg);
