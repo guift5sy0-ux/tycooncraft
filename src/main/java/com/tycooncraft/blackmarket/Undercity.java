@@ -493,17 +493,46 @@ public final class Undercity {
                     if (h != null) g.teleportTo(h.getX() + 0.5, FLOOR + 1, h.getZ() + 0.5);
                     else g.teleportTo(-48.5, FLOOR + 1, g.getZ() < 0 ? -1.5 : 2.5);   // 기지 없는 갱단은 광장 밖 서쪽 길로
                 } else if (home(g) == null && g.getTarget() == null && p.distanceToSqr(g) > 48 * 48) g.discard();   // 예전 버전의 떠돌이 갱단 정리
+        // 길거리 순찰대 (v0.43.6): 플레이어 주변 길가에도 2~3명씩 무리 지어 돌아다님. 멀어지면 정리
+        for (GunnerEntity g : l.getEntitiesOfClass(GunnerEntity.class, new net.minecraft.world.phys.AABB(-HALF, FLOOR - 4, -HALF, HALF, CEIL, HALF), Undercity::patrol))
+            if (g.getTarget() == null && l.players().stream().noneMatch(p -> p.distanceToSqr(g) < 100 * 100)) g.discard();
+        for (ServerPlayer p : l.players()) {
+            if (inHub(p.getX(), p.getZ()) || plaza(p.getBlockX(), p.getBlockZ())) continue;
+            int near = l.getEntitiesOfClass(GunnerEntity.class, p.getBoundingBox().inflate(72, 40, 72), Undercity::patrol).size();
+            if (near >= PATROL_CAP || r.nextFloat() > SPAWN_CHANCE) continue;
+            BlockPos at = spot(l, r, p);
+            if (at == null) continue;
+            int n = 2 + (r.nextFloat() < 0.35f ? 1 : 0);
+            boolean nearVar = false;
+            for (int[] b : BASES) if (b[6] == 1 && new BlockPos(b[0], FLOOR + 1, b[1]).distSqr(at) < 60 * 60) nearVar = true;
+            for (int k = 0; k < n; k++) {
+                BlockPos q = at.offset(r.nextInt(3) - 1, 0, r.nextInt(3) - 1);
+                if (!l.getBlockState(q).isAir() || !l.getBlockState(q.above()).isAir() || l.getBlockState(q.below()).isAir()) q = at;
+                GunnerEntity g = spawnAt(l, pick(r, nearVar), q);
+                if (g != null) {
+                    g.getPersistentData().putLong("tycooncraft_anchor", at.asLong());
+                    g.restrictTo(at, PATROL_LEASH - 8);
+                    patrols++;
+                }
+            }
+        }
         for (int bi = 0; bi < BASES.size(); bi++) {
             int[] b = BASES.get(bi);
             BlockPos c = new BlockPos(b[0], FLOOR + 1, b[1]);
             if (l.players().stream().noneMatch(pl -> pl.blockPosition().distSqr(c) < 96 * 96)) continue;
-            if (!l.isPositionEntityTicking(c)) continue;
+            if (!l.isPositionEntityTicking(c)) {
+                baseNotTicking++;
+                continue;
+            }
             final int baseId = bi;
             int living = l.getEntitiesOfClass(GunnerEntity.class, new net.minecraft.world.phys.AABB(c).inflate(LEASH + 24, 30, LEASH + 24),
                     g -> resident(g) && g.getPersistentData().getInt("tycooncraft_base") == baseId + 1).size();
-            if (living >= BASE_CAP + b[6] || r.nextFloat() > 0.25f) continue;
+            if (living >= BASE_CAP + b[6] || r.nextFloat() > SPAWN_CHANCE) continue;
             BlockPos at = baseSpot(l, r, b);
-            if (at == null) continue;
+            if (at == null) {
+                baseNoSpot++;
+                continue;
+            }
             GunnerEntity g = spawnAt(l, pick(r, b[6] == 1), at);
             if (g != null) {
                 g.getPersistentData().putInt("tycooncraft_base", baseId + 1);
@@ -512,8 +541,19 @@ public final class Undercity {
         }
     }
 
-    /** 이 갱단원의 기지 중심 (없으면 null) */
+    /** 5초마다 보충 확률 (v0.43.6: 25% → 31.25%, 빈도 1.25배) */
+    public static final float SPAWN_CHANCE = 0.3125f;
+    /** 플레이어 한 명 주변(72칸) 길거리 순찰 갱단 최대 수, 순찰 범위 */
+    public static final int PATROL_CAP = 6, PATROL_LEASH = 44;
+    public static int patrols, baseNotTicking, baseNoSpot;
+
+    public static boolean patrol(GunnerEntity g) {
+        return resident(g) && g.getPersistentData().contains("tycooncraft_anchor");
+    }
+
+    /** 이 갱단원의 기지 중심 / 순찰 기준점 (없으면 null) */
     public static BlockPos home(GunnerEntity g) {
+        if (g.getPersistentData().contains("tycooncraft_anchor")) return BlockPos.of(g.getPersistentData().getLong("tycooncraft_anchor"));
         int id = g.getPersistentData().getInt("tycooncraft_base") - 1;
         if (id < 0 || id >= BASES.size()) return null;
         int[] b = BASES.get(id);
@@ -527,6 +567,7 @@ public final class Undercity {
     public static void leash(GunnerEntity g) {
         BlockPos h = home(g);
         if (h == null) return;
+        final int LEASH = patrol(g) ? PATROL_LEASH : Undercity.LEASH;   // 순찰대는 더 넓게
         if (!g.hasRestriction()) g.restrictTo(h, LEASH - 6);
         double dx = g.getX() - h.getX() - 0.5, dz = g.getZ() - h.getZ() - 0.5, d = Math.sqrt(dx * dx + dz * dz);
         var t = g.getTarget();
@@ -577,7 +618,7 @@ public final class Undercity {
         for (BlockPos h : HIDEOUTS) if (h.distSqr(pl.blockPosition()) < 64 * 64 && h.distSqr(pl.blockPosition()) > 24 * 24) hs.add(h);
         for (int tries = 0; tries < 24; tries++) {
             BlockPos p;
-            if (!hs.isEmpty() && r.nextFloat() < 0.5f) {
+            if (false) {   // v0.43.6: 기지 근처는 기지 갱단이 맡음 — 순찰대는 길에서만
                 BlockPos h = hs.get(r.nextInt(hs.size()));
                 p = h.offset(r.nextInt(7) - 3, 0, r.nextInt(5) - 4);
             } else {
