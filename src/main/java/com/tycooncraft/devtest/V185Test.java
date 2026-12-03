@@ -772,6 +772,7 @@ public final class V185Test {
     static com.tycooncraft.blackmarket.BlackMarketDealer bmVictim;
 
     static void bmEnter(ServerPlayer sp) {
+        com.tycooncraft.blackmarket.BlackMarket.testHub = true;   // v0.43.5: 상인 시험은 골목에서
         var sl = sp.serverLevel();
         sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         sp.setHealth(sp.getMaxHealth());

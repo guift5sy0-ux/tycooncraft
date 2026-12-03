@@ -1063,6 +1063,8 @@ public final class GunAnimTestClient {
 
     // ── v0.43.4 언더시티 미로: 입장 → 낙하 지점, 미로로 골목까지 길이 있는지(너비 우선 탐색), 지도 그림, 컷 ──
     static int ucWait, ucSettle;
+    static net.minecraft.core.BlockPos ucSaved;
+    static com.tycooncraft.mob.GunnerEntity ucLeashG;
 
     static void ucView(Minecraft mc, int t) {
         var o = mc.options;
@@ -1152,18 +1154,45 @@ public final class GunAnimTestClient {
                 }
             });
             case 62 -> AutoTestClient.serverKeepPub(mc, sp -> sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), 0f, 5f));
-            case 70 -> AutoTestClient.shotPub(mc, "uc_2drop_n");
-            case 72 -> AutoTestClient.serverKeepPub(mc, sp -> sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), 90f, 5f));
-            case 80 -> AutoTestClient.shotPub(mc, "uc_3drop_w");
-            case 82 -> AutoTestClient.serverKeepPub(mc, sp -> sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), 180f, 5f));
-            case 90 -> AutoTestClient.shotPub(mc, "uc_4drop_s");
-            case 92 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 은신처 앞
+            case 64 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.43.5 기지 갱단: 기지 근처에서만 생기고, 멀리 끌어내면 돌아감
+                var bm = sp.serverLevel();
+                var U = com.tycooncraft.blackmarket.Undercity.class;
+                int[] b = com.tycooncraft.blackmarket.Undercity.BASES.get(0);
+                net.minecraft.core.BlockPos c = new net.minecraft.core.BlockPos(b[0], 64, b[1]);
+                ucSaved = sp.blockPosition();
+                sp.teleportTo(bm, b[0] + 0.5, 64, b[1] + 45.5, 0f, 0f);
+                for (int cx = (b[0] >> 4) - 4; cx <= (b[0] >> 4) + 4; cx++) for (int cz = (b[1] >> 4) - 4; cz <= (b[1] >> 4) + 4; cz++) bm.getChunk(cx, cz);
+                for (int i = 0; i < 60; i++) com.tycooncraft.blackmarket.Undercity.tick(bm);
+                var gangs = bm.getEntitiesOfClass(com.tycooncraft.mob.GunnerEntity.class, new net.minecraft.world.phys.AABB(c).inflate(80, 30, 80), com.tycooncraft.blackmarket.Undercity::resident);
+                double far = 0;
+                for (var g : gangs) far = Math.max(far, Math.sqrt(g.blockPosition().distSqr(c)));
+                System.out.println("[AUTOTEST] v435 bases=" + com.tycooncraft.blackmarket.Undercity.BASES.size() + " base0=" + c + " variant=" + b[6] + " spawned=" + gangs.size()
+                        + String.format(" maxDistFromBase=%.0f", far) + " half=" + com.tycooncraft.blackmarket.Undercity.HALF);
+                if (!gangs.isEmpty()) {
+                    ucLeashG = gangs.get(0);
+                    ucLeashG.teleportTo(b[0] + 0.5, 64, b[1] - 45.5);   // 기지에서 45칸 밖 (사람 없음)
+                }
+            });
+            case 66 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                if (ucLeashG != null) System.out.println("[AUTOTEST] v435 leash before=" + String.format("%.0f", Math.sqrt(ucLeashG.blockPosition().distSqr(com.tycooncraft.blackmarket.Undercity.home(ucLeashG)))));
+            });
+            case 100 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                if (ucLeashG != null) System.out.println("[AUTOTEST] v435 leash after=" + String.format("%.0f", Math.sqrt(ucLeashG.blockPosition().distSqr(com.tycooncraft.blackmarket.Undercity.home(ucLeashG))))
+                        + " leashed=" + com.tycooncraft.blackmarket.Undercity.leashed + " teleports=" + com.tycooncraft.blackmarket.Undercity.leashTeleports + " alive=" + ucLeashG.isAlive());
+                sp.teleportTo(sp.serverLevel(), ucSaved.getX() + 0.5, ucSaved.getY(), ucSaved.getZ() + 0.5, 0f, 5f);
+            });
+            case 130 -> AutoTestClient.shotPub(mc, "uc_2drop_n");
+            case 132 -> AutoTestClient.serverKeepPub(mc, sp -> sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), 90f, 5f));
+            case 140 -> AutoTestClient.shotPub(mc, "uc_3drop_w");
+            case 142 -> AutoTestClient.serverKeepPub(mc, sp -> sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), 180f, 5f));
+            case 150 -> AutoTestClient.shotPub(mc, "uc_4drop_s");
+            case 152 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 은신처 앞
                 net.minecraft.core.BlockPos h = com.tycooncraft.blackmarket.Undercity.HIDEOUTS.get(0);
                 sp.teleportTo(sp.serverLevel(), h.getX() + 0.5, h.getY(), h.getZ() - 0.5, 180f, 0f);
                 for (var g : sp.serverLevel().getEntitiesOfClass(com.tycooncraft.mob.GunnerEntity.class, sp.getBoundingBox().inflate(60))) g.discard();
             });
-            case 190 -> AutoTestClient.shotPub(mc, "uc_5hideout");
-            case 192 -> AutoTestClient.serverKeepPub(mc, sp -> sp.teleportTo(sp.serverLevel(), -40.5, 64, 0.5, 90f, 0f));
+            case 230 -> AutoTestClient.shotPub(mc, "uc_5hideout");
+            case 232 -> AutoTestClient.serverKeepPub(mc, sp -> sp.teleportTo(sp.serverLevel(), -40.5, 64, 0.5, 90f, 0f));
             case 280 -> AutoTestClient.shotPub(mc, "uc_6to_gate");
             case 282 -> AutoTestClient.serverKeepPub(mc, sp -> sp.getAbilities().flying = false);
             case 290 -> AutoTestClient.serverKeepPub(mc, sp -> sp.teleportTo(sp.serverLevel(), 112.5, 64, 112.5, 45f, -5f));

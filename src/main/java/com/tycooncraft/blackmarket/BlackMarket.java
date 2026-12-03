@@ -46,6 +46,8 @@ public final class BlackMarket {
     /** 암시장에서 싸운 사람 → 상인들이 노리는 기한(게임 시각) */
     private static final Map<UUID, Long> HOSTILE = new HashMap<>();
     public static int entries, fights, dealerKills;
+    /** 자동 테스트 전용: 예전처럼 골목으로 바로 들어감 (상인·카지노 시험용) */
+    public static boolean testHub;
 
     public static boolean isBM(Level level) {
         return level.dimension() == DIM;
@@ -74,8 +76,9 @@ public final class BlackMarket {
         BlackMarketHub.ensure(bm);
         p.stopRiding();
         // v0.43.4: 골목이 아니라 미로 가장자리 낙하 지점으로 떨어짐 (건초 더미 위)
-        BlockPos drop = Undercity.dropPoint(p.getRandom());
-        p.teleportTo(bm, drop.getX() + 0.5, drop.getY() + 5, drop.getZ() + 0.5, p.getRandom().nextFloat() * 360f, 10f);
+        BlockPos drop = testHub ? SPAWN.below() : Undercity.dropPoint(p.getRandom());
+        if (testHub) p.teleportTo(bm, SPAWN.getX() + 0.5, SPAWN.getY(), SPAWN.getZ() + 0.5, -90f, 0f);
+        else p.teleportTo(bm, drop.getX() + 0.5, drop.getY() + 5, drop.getZ() + 0.5, p.getRandom().nextFloat() * 360f, 10f);
         p.fallDistance = 0;
         bm.playSound(null, drop, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1f, 0.8f);
         p.displayClientMessage(Component.translatable("message.tycooncraft.bm.welcome").withStyle(ChatFormatting.DARK_PURPLE), true);

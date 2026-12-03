@@ -152,6 +152,7 @@ public class GunnerEntity extends Monster implements RangedAttackMob {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (kind == Kind.MARKSMAN) tickAim();
+        if (tickCount % 20 == 0 && com.tycooncraft.blackmarket.Undercity.resident(this)) com.tycooncraft.blackmarket.Undercity.leash(this);   // v0.43.5 기지 밖으로 멀리 안 감
         setAggressive(getTarget() != null || (turretGoal != null && turretGoal.hunting()));   // v0.35.1: 포탑 공격 중에도 조준 자세
     }
 

@@ -34,12 +34,18 @@ import java.util.List;
 public final class Undercity {
     public static final int FLOOR = 63, CEIL = 100;
     /** 미로 격자: 마디 간격 P, 길 폭 C, 마디 번호 -N..N */
-    public static final int P = 16, C = 7, N = 15, HALF = N * P + 8;
+    public static final int P = 16, C = 7, N = 12, HALF = N * P + 8;   // v0.43.5: 400×400
     /** 골목·카지노 + 둘레 광장 (건물 없음, 갱단 출입 금지) */
     public static final int PX0 = -22, PX1 = 41, PZ0 = -13, PZ1 = 13;
     public static int kills, spawned, built;
     public static long buildMs;
     public static final List<BlockPos> HIDEOUTS = new ArrayList<>(), CHESTS = new ArrayList<>(), DROPS = new ArrayList<>();
+    /** v0.43.5 갱단 기지: {중심 x, z, 방 x0, z0, x1, z1, 변종 여부} — 갱단은 기지 둘레에서만 생기고 멀리 벗어나지 않음 */
+    public static final List<int[]> BASES = new ArrayList<>();
+    /** 기지 중심에서 이 거리(칸) 밖으로는 쫓아가지 않고 돌아감 */
+    public static final int LEASH = 26;
+    /** 기지 하나에 사는 최대 인원 (변종 기지는 +1) */
+    public static final int BASE_CAP = 4;
 
     static boolean plaza(int x, int z) {
         return x >= PX0 && x <= PX1 && z >= PZ0 && z <= PZ1;
@@ -119,8 +125,8 @@ public final class Undercity {
         // 방: 은신처 18곳(2×2 마디, 변종 6) · 폐허 광장 10곳(3×3 마디)
         List<int[]> used = new ArrayList<>();
         int made = 0, guard = 0;
-        while (made < 28 && guard++ < 5000) {
-            boolean ruin = made >= 18;
+        while (made < 22 && guard++ < 5000) {
+            boolean ruin = made >= 14;
             int sz = ruin ? 3 : 2;
             int i = -N + r.nextInt(2 * N + 2 - sz), j = -N + r.nextInt(2 * N + 2 - sz);
             if (Math.abs(i) + Math.abs(j) < 5) continue;
@@ -129,7 +135,7 @@ public final class Undercity {
             for (int[] u : used) if (ok && i <= u[2] + 1 && i + sz - 1 >= u[0] - 1 && j <= u[3] + 1 && j + sz - 1 >= u[1] - 1) ok = false;
             if (!ok) continue;
             used.add(new int[]{i, j, i + sz - 1, j + sz - 1});
-            p.rooms.add(new int[]{nv(i) - 3, nv(j) - 3, nv(i + sz - 1) + 3, nv(j + sz - 1) + 3, ruin ? 0 : made < 6 ? 2 : 1});
+            p.rooms.add(new int[]{nv(i) - 3, nv(j) - 3, nv(i + sz - 1) + 3, nv(j + sz - 1) + 3, ruin ? 0 : made < 5 ? 2 : 1});
             made++;
         }
         // 낙하 지점 8곳: 가장자리 둘레, 방과 겹치지 않는 마디
@@ -227,6 +233,7 @@ public final class Undercity {
         HIDEOUTS.clear();
         CHESTS.clear();
         DROPS.clear();
+        bases(p);
         for (int cx = -HALF >> 4; cx <= HALF >> 4; cx++) for (int cz = -HALF >> 4; cz <= HALF >> 4; cz++) l.getChunk(cx, cz);
         Block[] ground = {Blocks.BLACKSTONE, Blocks.DEEPSLATE, Blocks.TUFF, Blocks.COBBLED_DEEPSLATE};
         BlockState air = Blocks.AIR.defaultBlockState();
@@ -470,26 +477,87 @@ public final class Undercity {
     public static final BlockPos GATE = new BlockPos(-18, 64, 0);
     public static final int GATE_SAFE = 40;
 
-    /** 5초마다: 골목 안에 들어온 갱단은 밖으로, 플레이어 주변 갱단이 모자라면 24~64칸 떨어진 안 보이는 곳에 보충 */
+    /**
+     * 5초마다 (v0.43.5): 갱단은 기지(은신처) 둘레에서만 생김.
+     * 플레이어가 96칸 안에 있는 기지만 채우고, 기지당 최대 4명(변종 기지 5명), 한 번에 1명씩 약 25% 확률 (평균 20초에 1명).
+     * 생기는 자리는 기지 방 안의 빈 곳, 플레이어에게서 20칸 이상 떨어진 곳.
+     */
     public static void tick(ServerLevel l) {
-        if (l.players().isEmpty() || built == 0 && HIDEOUTS.isEmpty()) return;
+        if (l.players().isEmpty() || built == 0 && BASES.isEmpty()) return;
         RandomSource r = l.random;
-        for (ServerPlayer p : l.players()) {
-            List<GunnerEntity> near = l.getEntitiesOfClass(GunnerEntity.class, p.getBoundingBox().inflate(72, 40, 72), Undercity::resident);
-            for (GunnerEntity g : near)
+        for (ServerPlayer p : l.players())
+            for (GunnerEntity g : l.getEntitiesOfClass(GunnerEntity.class, p.getBoundingBox().inflate(72, 40, 72), Undercity::resident))
                 if (inHub(g.getX(), g.getZ()) || plaza(g.getBlockX(), g.getBlockZ())) {
                     g.setTarget(null);
-                    g.teleportTo(-48.5, FLOOR + 1, g.getZ() < 0 ? -1.5 : 2.5);   // 광장 밖 서쪽 길로 (v0.43.4 미로: 벽 속이 아닌 길)
-                }
-            int need = Math.min(3, LOCAL_CAP - near.size());
-            for (int i = 0; i < need; i++) {
-                BlockPos at = spot(l, r, p);
-                if (at == null) continue;
-                boolean nearVar = false;
-                for (int k = 0; k < Math.min(3, HIDEOUTS.size()); k++) if (HIDEOUTS.get(k).distSqr(at) < 40 * 40) nearVar = true;
-                spawnAt(l, pick(r, nearVar), at);
+                    BlockPos h = home(g);
+                    if (h != null) g.teleportTo(h.getX() + 0.5, FLOOR + 1, h.getZ() + 0.5);
+                    else g.teleportTo(-48.5, FLOOR + 1, g.getZ() < 0 ? -1.5 : 2.5);   // 기지 없는 갱단은 광장 밖 서쪽 길로
+                } else if (home(g) == null && g.getTarget() == null && p.distanceToSqr(g) > 48 * 48) g.discard();   // 예전 버전의 떠돌이 갱단 정리
+        for (int bi = 0; bi < BASES.size(); bi++) {
+            int[] b = BASES.get(bi);
+            BlockPos c = new BlockPos(b[0], FLOOR + 1, b[1]);
+            if (l.players().stream().noneMatch(pl -> pl.blockPosition().distSqr(c) < 96 * 96)) continue;
+            if (!l.isPositionEntityTicking(c)) continue;
+            final int baseId = bi;
+            int living = l.getEntitiesOfClass(GunnerEntity.class, new net.minecraft.world.phys.AABB(c).inflate(LEASH + 24, 30, LEASH + 24),
+                    g -> resident(g) && g.getPersistentData().getInt("tycooncraft_base") == baseId + 1).size();
+            if (living >= BASE_CAP + b[6] || r.nextFloat() > 0.25f) continue;
+            BlockPos at = baseSpot(l, r, b);
+            if (at == null) continue;
+            GunnerEntity g = spawnAt(l, pick(r, b[6] == 1), at);
+            if (g != null) {
+                g.getPersistentData().putInt("tycooncraft_base", baseId + 1);
+                g.restrictTo(c, LEASH - 6);
             }
         }
+    }
+
+    /** 이 갱단원의 기지 중심 (없으면 null) */
+    public static BlockPos home(GunnerEntity g) {
+        int id = g.getPersistentData().getInt("tycooncraft_base") - 1;
+        if (id < 0 || id >= BASES.size()) return null;
+        int[] b = BASES.get(id);
+        return new BlockPos(b[0], FLOOR + 1, b[1]);
+    }
+
+    /**
+     * 갱단원 매 초: 기지에서 LEASH 칸 넘게 벗어나면 쫓던 상대를 놓고 돌아감.
+     * 너무 멀리(LEASH+16) 끌려갔거나 길을 못 찾으면, 보는 사람이 없을 때 기지로 되돌려 놓음.
+     */
+    public static void leash(GunnerEntity g) {
+        BlockPos h = home(g);
+        if (h == null) return;
+        if (!g.hasRestriction()) g.restrictTo(h, LEASH - 6);
+        double dx = g.getX() - h.getX() - 0.5, dz = g.getZ() - h.getZ() - 0.5, d = Math.sqrt(dx * dx + dz * dz);
+        var t = g.getTarget();
+        if (t != null) {
+            double tx = t.getX() - h.getX(), tz = t.getZ() - h.getZ();
+            if (Math.sqrt(tx * tx + tz * tz) > LEASH + 14) g.setTarget(null);   // 기지에서 너무 먼 상대는 쫓지 않음
+        }
+        if (d > LEASH) {
+            if (g.getTarget() != null && d < LEASH + 6) return;   // 싸우는 중 조금 넘친 건 봐줌
+            g.setTarget(null);
+            g.getNavigation().moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 0.5, 1.1);
+            leashed++;
+            if (d > LEASH + 16 && g.level().players().stream().noneMatch(p -> p.distanceToSqr(g) < 24 * 24)) {
+                g.teleportTo(h.getX() + 0.5, h.getY(), h.getZ() + 0.5);
+                leashTeleports++;
+            }
+        }
+    }
+
+    public static int leashed, leashTeleports;
+
+    /** 기지 방 안의 빈 곳 (건물 밖 마당), 플레이어에게서 20칸 이상 */
+    static BlockPos baseSpot(ServerLevel l, RandomSource r, int[] b) {
+        for (int tries = 0; tries < 20; tries++) {
+            int x = b[2] + 1 + r.nextInt(Math.max(1, b[4] - b[2] - 1)), z = b[3] + 1 + r.nextInt(Math.max(1, b[5] - b[3] - 1));
+            BlockPos p = new BlockPos(x, FLOOR + 1, z);
+            if (!l.getBlockState(p).isAir() || !l.getBlockState(p.above()).isAir() || l.getBlockState(p.below()).isAir()) continue;
+            if (l.players().stream().anyMatch(o -> o.blockPosition().distSqr(p) < 20 * 20)) continue;
+            return p;
+        }
+        return null;
     }
 
     public static GunnerEntity spawnAt(ServerLevel l, EntityType<GunnerEntity> type, BlockPos at) {
@@ -531,10 +599,11 @@ public final class Undercity {
 
     /** 다시 들어왔을 때 은신처·낙하 지점 목록을 되살림 (같은 설계에서 위치만 다시 계산) */
     public static void recall(ServerLevel l) {
-        if (!HIDEOUTS.isEmpty() && !DROPS.isEmpty()) return;
+        if (!HIDEOUTS.isEmpty() && !DROPS.isEmpty() && !BASES.isEmpty()) return;
         Plan p = plan();
         HIDEOUTS.clear();
         DROPS.clear();
+        bases(p);
         for (int[] rm : p.rooms) {
             if (rm[4] == 0) continue;
             int x0 = rm[0] + 3, z0 = rm[1] + 3, x1 = rm[2] - 3;
@@ -544,6 +613,12 @@ public final class Undercity {
         }
         for (int[] d : p.dropNodes) DROPS.add(new BlockPos(nv(d[0]), FLOOR + 1, nv(d[1])));
         built = Math.max(built, 1);
+    }
+
+    static void bases(Plan p) {
+        BASES.clear();
+        for (int[] rm : p.rooms)
+            if (rm[4] != 0) BASES.add(new int[]{(rm[0] + rm[2]) / 2, (rm[1] + rm[3]) / 2, rm[0], rm[1], rm[2], rm[3], rm[4] == 2 ? 1 : 0});
     }
 
     /** 맨홀로 내려올 때 떨어질 곳 (가장자리 낙하 지점 중 하나) */
