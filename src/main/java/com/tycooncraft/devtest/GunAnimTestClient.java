@@ -1071,6 +1071,10 @@ public final class GunAnimTestClient {
                     System.out.println("[AUTOTEST] v420 craft p=" + pr + " dud=" + com.tycooncraft.missile.MissileItem.isDud(m) + " name=" + m.getHoverName().getString());
                 }
                 com.tycooncraft.missile.MissileEvents.dudOverride = Double.NaN;
+                var ss = sl.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET)
+                        .get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("woodland_mansions"));
+                if (ss != null && ss.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement rp)
+                    System.out.println("[AUTOTEST] v422 mansion spacing=" + rp.spacing() + " separation=" + rp.separation());
                 var rm = sl.getRecipeManager();
                 for (String r : new String[]{"compressed_hdx", "missile_explosive", "missile", "missile_launcher"})
                     System.out.println("[AUTOTEST] v420 recipe " + r + "=" + rm.byKey(com.tycooncraft.TycoonCraft.id(r)).isPresent());
