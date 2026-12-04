@@ -81,6 +81,11 @@ public final class GunAnimTestClient {
             si = -2;
             wait = 0;
             if (System.getenv("TC_NEWGUNS") != null) liveT = 5999;   // v0.43 새 총: 동작 컷 다음 실사격
+            if (System.getenv("TC_HQVIEW") != null) {   // v0.43.16 갱단 본거지 + 카르텔 두목
+                gi = KINDS.length;
+                liveT = 9999;
+                wait = 40;
+            }
             if (System.getenv("TC_UCVIEW") != null) {   // v0.43.4 언더시티 미로
                 gi = KINDS.length;
                 liveT = 8999;
@@ -192,6 +197,10 @@ public final class GunAnimTestClient {
     static void live(Minecraft mc, int phaseT) {
         var o = mc.options;
         liveT++;
+        if (liveT >= 10000) {
+            hqView(mc, liveT - 10000);
+            return;
+        }
         if (liveT >= 9000) {
             ucView(mc, liveT - 9000);
             return;
@@ -1065,6 +1074,205 @@ public final class GunAnimTestClient {
     static int ucWait, ucSettle;
     static net.minecraft.core.BlockPos ucSaved;
     static com.tycooncraft.mob.GunnerEntity ucLeashG;
+
+    // ── v0.43.16 갱단 본거지 + 카르텔 두목 ──
+    static int hqX, hqY, hqZ;
+    static com.tycooncraft.mob.CartelBoss hqBoss;
+
+    static void hqCam(Minecraft mc, double dx, double dy, double dz, float yaw, float pitch) {
+        AutoTestClient.serverKeepPub(mc, sp -> sp.teleportTo(sp.serverLevel(), hqX + dx, hqY + dy, hqZ + dz, yaw, pitch));
+        hqYaw = yaw;
+        hqPitch = pitch;
+    }
+
+    static float hqYaw, hqPitch;
+
+    /** 관전 모드 카메라: 떨어지지 않고 방향 고정 */
+    static void hqSpec(Minecraft mc, double dx, double dy, double dz, float yaw, float pitch) {
+        AutoTestClient.serverKeepPub(mc, sp -> sp.setGameMode(net.minecraft.world.level.GameType.SPECTATOR));
+        hqCam(mc, dx, dy, dz, yaw, pitch);
+    }
+
+    static void hqForce(Minecraft mc, int attack) {
+        AutoTestClient.serverKeepPub(mc, sp -> {
+            if (hqBoss == null) return;
+            hqBoss.setTarget(sp);
+            hqBoss.setAttack(attack);
+        });
+    }
+
+    static void hqView(Minecraft mc, int t) {
+        var o = mc.options;
+        switch (t) {
+            case 1 -> {
+                o.hideGui = true;
+                o.setCameraType(CameraType.FIRST_PERSON);
+                o.renderDistance().set(8);
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    var l = sp.serverLevel();
+                    sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                    sp.getAbilities().flying = true;
+                    sp.onUpdateAbilities();
+                    sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 99999, 0, false, false));
+                    sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 99999, 4, false, false));
+                    l.setDayTime(6000);
+                    l.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, l.getServer());
+                    hqX = sp.getBlockX() + 40;
+                    hqZ = sp.getBlockZ() - 31;
+                    for (int cx = (hqX - 16) >> 4; cx <= (hqX + 80) >> 4; cx++) for (int cz = (hqZ - 16) >> 4; cz <= (hqZ + 80) >> 4; cz++) l.getChunk(cx, cz);
+                    hqY = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, hqX + 31, hqZ + 31);
+                    long t0 = System.currentTimeMillis();
+                    com.tycooncraft.world.StructureBuilder.hideout(l, new net.minecraft.core.BlockPos(hqX, hqY, hqZ));
+                    var box = new net.minecraft.world.phys.AABB(hqX - 2, hqY - 3, hqZ - 2, hqX + 65, hqY + 20, hqZ + 65);
+                    long villagers = l.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, box, e -> e.getPersistentData().getBoolean(com.tycooncraft.world.GangHQ.CAPTIVE)).size();
+                    long golems = l.getEntitiesOfClass(net.minecraft.world.entity.animal.IronGolem.class, box, e -> e.getPersistentData().getBoolean(com.tycooncraft.world.GangHQ.CAPTIVE) && e.isNoAi()).size();
+                    long gang = l.getEntitiesOfClass(com.tycooncraft.mob.GunnerEntity.class, box).size();
+                    long bosses = l.getEntitiesOfClass(com.tycooncraft.mob.CartelBoss.class, box).size();
+                    int chests = 0;
+                    for (var p : net.minecraft.core.BlockPos.betweenClosed(hqX, hqY, hqZ, hqX + 62, hqY + 2, hqZ + 62)) if (l.getBlockState(p).is(net.minecraft.world.level.block.Blocks.CHEST)) chests++;
+                    try {   // 위에서 본 배치도 (블록 지도 색)
+                        int S = 8, M = 67;
+                        var img = new java.awt.image.BufferedImage(M * S, M * S, java.awt.image.BufferedImage.TYPE_INT_RGB);
+                        for (int x = -2; x < M - 2; x++)
+                            for (int z = -2; z < M - 2; z++) {
+                                int top = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, hqX + x, hqZ + z) - 1;
+                                var bp = new net.minecraft.core.BlockPos(hqX + x, top, hqZ + z);
+                                var st = l.getBlockState(bp);
+                                int c = st.getMapColor(l, bp).col;
+                                float sh = 0.75f + 0.25f * Math.min(1f, (top - hqY + 2) / 12f);
+                                int rgb = ((int) (((c >> 16) & 255) * sh) << 16) | ((int) (((c >> 8) & 255) * sh) << 8) | (int) ((c & 255) * sh);
+                                for (int a2 = 0; a2 < S; a2++) for (int b2 = 0; b2 < S; b2++) img.setRGB((x + 2) * S + a2, (z + 2) * S + b2, rgb);
+                            }
+                        javax.imageio.ImageIO.write(img, "png", new java.io.File("/tmp/hq_topdown.png"));
+                    } catch (Exception ex) {
+                        System.out.println("[AUTOTEST] v4316 topdown fail " + ex);
+                    }
+                    System.out.println("[AUTOTEST] v4316 hq built ms=" + (System.currentTimeMillis() - t0) + " origin=" + hqX + "," + hqY + "," + hqZ + " captiveVillagers=" + villagers
+                            + " chainedGolems=" + golems + " gang=" + gang + " bossAtBuild=" + bosses + " chests=" + chests + " found=" + java.util.Arrays.toString(com.tycooncraft.world.GangHQ.find(l, new net.minecraft.core.BlockPos(hqX + 31, hqY + 1, hqZ + 31))));
+                });
+            }
+            case 4 -> hqSpec(mc, 31.5, 40, 92, 180f, 28f);
+            case 58 -> AutoTestClient.shotPub(mc, "hq_1aerial");
+            case 62 -> hqSpec(mc, -10, 30, -10, -45f, 30f);
+            case 100 -> AutoTestClient.shotPub(mc, "hq_2aerial_nw");
+            case 102 -> hqSpec(mc, 31.5, 2, 74, 180f, -4f);
+            case 130 -> AutoTestClient.shotPub(mc, "hq_3gate");
+            case 132 -> hqCam(mc, 31.5, 2.5, 28.5, 180f, 2f);
+            case 160 -> AutoTestClient.shotPub(mc, "hq_4hall");
+            case 162 -> hqCam(mc, 10.5, 1.2, 9.5, -20f, 8f);
+            case 190 -> AutoTestClient.shotPub(mc, "hq_5sweatshop");
+            case 192 -> hqCam(mc, 59.5, 6, 5.5, 15f, 20f);
+            case 220 -> AutoTestClient.shotPub(mc, "hq_6forge");
+            case 222 -> hqCam(mc, 31.5, 4, 60.5, 180f, 8f);
+            case 250 -> AutoTestClient.shotPub(mc, "hq_7yard");
+            case 252 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 갱단 보충 (플레이어가 안에 있을 때)
+                var l = sp.serverLevel();
+                sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                sp.teleportTo(l, hqX + 31.5, hqY, hqZ + 45.5, 180f, 0f);
+                var box = new net.minecraft.world.phys.AABB(hqX - 2, hqY - 3, hqZ - 2, hqX + 65, hqY + 20, hqZ + 65);
+                int initial = l.getEntitiesOfClass(com.tycooncraft.mob.GunnerEntity.class, box).size();
+                for (var g : l.getEntitiesOfClass(com.tycooncraft.mob.GunnerEntity.class, box.inflate(10))) g.discard();   // 처음 경비를 다 잡았다고 치고 보충 확인
+                System.out.println("[AUTOTEST] v4316 hq initialGuards=" + initial);
+                int before = l.getEntitiesOfClass(com.tycooncraft.mob.GunnerEntity.class, box).size();
+                int[] hq = com.tycooncraft.world.GangHQ.find(l, sp.blockPosition());
+                for (int i = 0; i < 40; i++) com.tycooncraft.world.GangHQ.tickHQ(l, hq);
+                int after = l.getEntitiesOfClass(com.tycooncraft.mob.GunnerEntity.class, box).size();
+                System.out.println("[AUTOTEST] v4316 hq spawn before=" + before + " after=" + after + " spawned=" + com.tycooncraft.world.GangHQ.spawned + " cap=" + com.tycooncraft.world.GangHQ.CAP
+                        + " unlockedNoArmor=" + com.tycooncraft.world.GangHQ.unlocked(sp.server) + " boss=" + l.getEntitiesOfClass(com.tycooncraft.mob.CartelBoss.class, box).size());
+                for (var g : l.getEntitiesOfClass(com.tycooncraft.mob.GunnerEntity.class, box.inflate(10))) g.discard();   // 사진·보스전 방해 안 되게
+                sp.getInventory().add(new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.VEST_3.get()));
+            });
+            case 340 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 3등급 갑옷 획득 → 두목 확정 등장
+                var l = sp.serverLevel();
+                sp.teleportTo(l, hqX + 31.5, hqY, hqZ + 27.5, 180f, 2f);
+                int[] hq = com.tycooncraft.world.GangHQ.find(l, sp.blockPosition());
+                com.tycooncraft.world.GangHQ.tickHQ(l, hq);
+                var box = new net.minecraft.world.phys.AABB(hqX - 2, hqY - 3, hqZ - 2, hqX + 65, hqY + 20, hqZ + 65);
+                var bosses = l.getEntitiesOfClass(com.tycooncraft.mob.CartelBoss.class, box);
+                hqBoss = bosses.isEmpty() ? null : bosses.get(0);
+                for (int i = 0; i < 5; i++) com.tycooncraft.world.GangHQ.tickHQ(l, hq);
+                System.out.println("[AUTOTEST] v4316 hq unlock flagged=" + com.tycooncraft.world.GangHQ.flagged(sp) + " unlocked=" + com.tycooncraft.world.GangHQ.unlocked(sp.server)
+                        + " bosses=" + l.getEntitiesOfClass(com.tycooncraft.mob.CartelBoss.class, box).size() + " bossSpawns=" + com.tycooncraft.world.GangHQ.bossSpawns
+                        + " bossPos=" + (hqBoss == null ? "-" : hqBoss.blockPosition().offset(-hqX, -hqY, -hqZ)) + " hp=" + (hqBoss == null ? 0 : hqBoss.getMaxHealth())
+                        + " armor=" + (hqBoss == null ? 0 : hqBoss.getArmorValue()));
+                for (var g : l.getEntitiesOfClass(com.tycooncraft.mob.GunnerEntity.class, box.inflate(10), g -> !(g instanceof com.tycooncraft.mob.CartelBoss))) g.discard();
+                if (hqBoss != null) hqBoss.setTarget(sp);
+            });
+            case 344 -> o.hideGui = false;
+            case 352 -> AutoTestClient.shotPub(mc, "hq_8boss_intro");
+            case 356 -> {
+                o.hideGui = true;
+                hqCam(mc, 31.5, 0, 22.5, 180f, -8f);
+            }
+            case 360 -> hqForce(mc, com.tycooncraft.mob.CartelBoss.IDLE);
+            case 372 -> AutoTestClient.shotPub(mc, "hq_9boss_front");
+            case 374 -> hqForce(mc, com.tycooncraft.mob.CartelBoss.MINIGUN);
+            case 386 -> hqCam(mc, 31.5, 0, 24.5, 165f, -8f);
+            case 404 -> AutoTestClient.shotPub(mc, "hq_10minigun");
+            case 438 -> hqCam(mc, 31.5, 0, 25.5, 180f, -8f);
+            case 440 -> hqForce(mc, com.tycooncraft.mob.CartelBoss.GRENADE);
+            case 450 -> AutoTestClient.shotPub(mc, "hq_11grenade");
+            case 478 -> hqCam(mc, 36.5, 0, 26.5, 160f, -8f);
+            case 480 -> hqForce(mc, com.tycooncraft.mob.CartelBoss.ROCKET);
+            case 491 -> AutoTestClient.shotPub(mc, "hq_12rocket");
+            case 520 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 66% 아래 → 포효 + 부하
+                if (hqBoss != null) hqBoss.setHealth(hqBoss.getMaxHealth() * 0.6f);
+            });
+            case 522 -> hqCam(mc, 31.5, 0, 26.5, 180f, -8f);
+            case 534 -> AutoTestClient.shotPub(mc, "hq_13roar");
+            case 570 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                var box = new net.minecraft.world.phys.AABB(hqX - 2, hqY - 3, hqZ - 2, hqX + 65, hqY + 20, hqZ + 65);
+                for (var g : sp.serverLevel().getEntitiesOfClass(com.tycooncraft.mob.GunnerEntity.class, box.inflate(10), g -> !(g instanceof com.tycooncraft.mob.CartelBoss))) g.discard();
+                if (hqBoss != null) hqBoss.teleportTo(hqX + 31.5, hqY, hqZ + 12.5);
+            });
+            case 571 -> hqCam(mc, 31.5, 0, 26.5, 180f, -6f);
+            case 572 -> hqForce(mc, com.tycooncraft.mob.CartelBoss.CHARGE_WIND);
+            case 586 -> AutoTestClient.shotPub(mc, "hq_14charge_wind");
+            case 600 -> AutoTestClient.shotPub(mc, "hq_15charge");
+            case 630 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 33% 아래 → 격노 + 공습
+                if (hqBoss != null) {
+                    hqBoss.setHealth(hqBoss.getMaxHealth() * 0.3f);
+                }
+            });
+            case 680 -> {
+                hqCam(mc, 31.5, 0, 26.5, 180f, -4f);
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    var box = new net.minecraft.world.phys.AABB(hqX - 2, hqY - 3, hqZ - 2, hqX + 65, hqY + 20, hqZ + 65);
+                    for (var g : sp.serverLevel().getEntitiesOfClass(com.tycooncraft.mob.GunnerEntity.class, box.inflate(10), g -> !(g instanceof com.tycooncraft.mob.CartelBoss))) g.discard();
+                    if (hqBoss != null) hqBoss.teleportTo(hqX + 31.5, hqY, hqZ + 15.5);
+                });
+            }
+            case 684 -> hqForce(mc, com.tycooncraft.mob.CartelBoss.AIRSTRIKE);
+            case 712 -> AutoTestClient.shotPub(mc, "hq_16airstrike_flare");
+            case 714 -> hqSpec(mc, 20.5, 8, 28.5, -100f, 34f);
+            case 735 -> AutoTestClient.shotPub(mc, "hq_17airstrike_smoke");
+            case 800 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                var b = hqBoss;
+                System.out.println("[AUTOTEST] v4316 boss phase=" + (b == null ? -1 : b.phase()) + " shots=" + com.tycooncraft.mob.CartelBoss.shots + " grenades=" + com.tycooncraft.mob.CartelBoss.grenades
+                        + " rockets=" + com.tycooncraft.mob.CartelBoss.rockets + " charges=" + com.tycooncraft.mob.CartelBoss.charges + " chargeHits=" + com.tycooncraft.mob.CartelBoss.chargeHits
+                        + " stuns=" + com.tycooncraft.mob.CartelBoss.stuns + " airstrikes=" + com.tycooncraft.mob.CartelBoss.airstrikes + " roars=" + com.tycooncraft.mob.CartelBoss.roars
+                        + " summoned=" + com.tycooncraft.mob.CartelBoss.summoned + " playerHp=" + sp.getHealth() + " hallIntact=" + sp.serverLevel().getBlockState(new net.minecraft.core.BlockPos(hqX + 31, hqY + 1, hqZ + 7)).getBlock());
+                if (b != null) b.hurt(sp.damageSources().playerAttack(sp), 100000f);
+            });
+            case 830 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                var l = sp.serverLevel();
+                var box = new net.minecraft.world.phys.AABB(hqX - 2, hqY - 3, hqZ - 2, hqX + 65, hqY + 20, hqZ + 65);
+                long golemsFree = l.getEntitiesOfClass(net.minecraft.world.entity.animal.IronGolem.class, box, e -> !e.isNoAi() && e.isPlayerCreated()).size();
+                int bars = 0;
+                for (var p : net.minecraft.core.BlockPos.betweenClosed(hqX + 53, hqY, hqZ + 10, hqX + 57, hqY + 4, hqZ + 14)) if (l.getBlockState(p).is(net.minecraft.world.level.block.Blocks.IRON_BARS)) bars++;
+                System.out.println("[AUTOTEST] v4316 boss dead=" + (hqBoss != null && !hqBoss.isAlive()) + " freed=" + com.tycooncraft.mob.CartelBoss.freed + " golemsFree=" + golemsFree + " cage1Bars=" + bars
+                        + " respawnBlockedNow=" + (com.tycooncraft.world.GangHQ.bossSpawns));
+                int[] hq = com.tycooncraft.world.GangHQ.find(l, new net.minecraft.core.BlockPos(hqX + 31, hqY + 1, hqZ + 31));
+                for (int i = 0; i < 3; i++) com.tycooncraft.world.GangHQ.tickHQ(l, hq);
+                System.out.println("[AUTOTEST] v4316 hq afterKill bossSpawns=" + com.tycooncraft.world.GangHQ.bossSpawns + " (3일 뒤까지 안 늘어야 함)");
+                sp.teleportTo(l, hqX + 59.5, hqY + 6, hqZ + 5.5, 15f, 20f);
+            });
+            case 860 -> AutoTestClient.shotPub(mc, "hq_18freed");
+            case 870 -> liveDone = true;
+            default -> {
+            }
+        }
+    }
 
     static int ucMapSlot;
 

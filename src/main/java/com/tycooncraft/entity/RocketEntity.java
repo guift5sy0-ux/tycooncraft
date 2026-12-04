@@ -27,6 +27,9 @@ public class RocketEntity extends Projectile {
         super(type, level);
     }
 
+    /** v0.43.16: 보스 로켓·공습은 블록을 부수지 않음 */
+    public boolean noGrief;
+
     public static RocketEntity create(EntityType<? extends RocketEntity> type, Level level, Entity owner, Vec3 pos, Vec3 velocity, int kind, float power) {
         RocketEntity r = new RocketEntity(type, level);
         r.setOwner(owner);
@@ -96,7 +99,7 @@ public class RocketEntity extends Projectile {
 
     private void explode() {
         if (level().isClientSide || isRemoved()) return;
-        level().explode(this, damageSources().explosion(this, getOwner()), null, getX(), getY(), getZ(), power, false, Level.ExplosionInteraction.MOB);
+        level().explode(this, damageSources().explosion(this, getOwner()), null, getX(), getY(), getZ(), power, false, noGrief ? Level.ExplosionInteraction.NONE : Level.ExplosionInteraction.MOB);
         discard();
     }
 

@@ -99,7 +99,7 @@ public final class ModEntities {
                     .sized(2.4f, 2.0f).eyeHeight(1.8f).passengerAttachments(2.0f).clientTrackingRange(10).build("gang_truck"));
     public static final DeferredHolder<EntityType<?>, EntityType<CartelBoss>> CARTEL_BOSS = ENTITIES.register("cartel_boss",
             () -> EntityType.Builder.<CartelBoss>of(CartelBoss::new, MobCategory.MONSTER)
-                    .sized(0.84f, 2.7f).eyeHeight(2.3f).clientTrackingRange(10).fireImmune().build("cartel_boss"));
+                    .sized(1.3f, 2.9f).eyeHeight(2.35f).clientTrackingRange(12).fireImmune().build("cartel_boss"));
     public static final DeferredHolder<EntityType<?>, EntityType<com.tycooncraft.mob.DestroyerGolem>> DESTROYER_GOLEM = ENTITIES.register("destroyer_golem",
             () -> EntityType.Builder.<com.tycooncraft.mob.DestroyerGolem>of(com.tycooncraft.mob.DestroyerGolem::new, MobCategory.MONSTER)
                     .sized(2.2f, 3.4f).clientTrackingRange(10).build("destroyer_golem"));

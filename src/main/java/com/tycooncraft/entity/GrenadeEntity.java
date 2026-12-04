@@ -31,6 +31,13 @@ public class GrenadeEntity extends ThrowableItemProjectile {
     private static final EntityDataAccessor<Integer> SMOKE_T = SynchedEntityData.defineId(GrenadeEntity.class, EntityDataSerializers.INT);
     public static final int SMOKE_TIME = 400;
     private int fuse = 50;
+    /** v0.43.16 보스 수류탄: 위력·블록 파괴 여부 조절 */
+    public float power = 3.2f;
+    public boolean noGrief;
+
+    public void setFuse(int f) {
+        fuse = f;
+    }
     public float spin, spinO;
     /** 테스트용 카운터 */
     public static int detonations;
@@ -144,7 +151,7 @@ public class GrenadeEntity extends ThrowableItemProjectile {
             }
             default -> {
                 sl.playSound(null, getX(), getY(), getZ(), ModSounds.GRENADE_EXPLODE.get(), SoundSource.PLAYERS, 4f, 1f);
-                sl.explode(this, getX(), getY() + 0.1, getZ(), 3.2f, Level.ExplosionInteraction.MOB);
+                sl.explode(this, getX(), getY() + 0.1, getZ(), power, noGrief ? Level.ExplosionInteraction.NONE : Level.ExplosionInteraction.MOB);
                 discard();
             }
         }

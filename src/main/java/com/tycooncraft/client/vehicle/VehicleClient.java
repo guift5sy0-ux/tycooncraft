@@ -56,6 +56,7 @@ public final class VehicleClient {
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(com.tycooncraft.client.mob.BossModels.GOLEM, com.tycooncraft.client.mob.DestroyerGolemGeo::createBodyLayer);
+        event.registerLayerDefinition(com.tycooncraft.client.mob.CartelKingpinRenderer.LAYER, com.tycooncraft.client.mob.CartelKingpinGeo::createBodyLayer);
         event.registerLayerDefinition(com.tycooncraft.client.mob.CarrierModels.SCOUT, com.tycooncraft.client.mob.CarrierModels::scoutLayer);
         event.registerLayerDefinition(com.tycooncraft.client.mob.CarrierModels.CARRIER, com.tycooncraft.client.mob.CarrierModels::carrierLayer);
         event.registerLayerDefinition(com.tycooncraft.client.mob.CarrierModels.DRONE, com.tycooncraft.client.mob.CarrierModels::droneLayer);
@@ -98,7 +99,7 @@ public final class VehicleClient {
         event.registerEntityRenderer(ModEntities.ENFORCER.get(), com.tycooncraft.client.mob.GunnerRenderer::new);
         event.registerEntityRenderer(ModEntities.BRUTE.get(), com.tycooncraft.client.mob.GunnerRenderer::new);
         event.registerEntityRenderer(ModEntities.MARKSMAN.get(), com.tycooncraft.client.mob.GunnerRenderer::new);
-        event.registerEntityRenderer(ModEntities.CARTEL_BOSS.get(), com.tycooncraft.client.mob.GunnerRenderer::new);
+        event.registerEntityRenderer(ModEntities.CARTEL_BOSS.get(), com.tycooncraft.client.mob.CartelKingpinRenderer::new);   // v0.43.16 전용 모델
         event.registerEntityRenderer(ModEntities.MUTANT_SPIDER.get(), com.tycooncraft.client.mob.MutantSpiderRenderer::new);
         event.registerBlockEntityRenderer(com.tycooncraft.registry.ModBlockEntities.TURRET.get(), TurretRenderer::new);
         event.registerBlockEntityRenderer(com.tycooncraft.registry.ModBlockEntities.CIWS.get(), CiwsRenderer::new);

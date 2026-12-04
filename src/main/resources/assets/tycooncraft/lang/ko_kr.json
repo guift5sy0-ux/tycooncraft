@@ -175,7 +175,7 @@
   "entity.tycooncraft.mercenary": "용병",
   "entity.tycooncraft.outlaw": "무법자",
   "entity.tycooncraft.mutant_spider": "변이 거미 여왕",
-  "entity.tycooncraft.cartel_boss": "카르텔 두목",
+  "entity.tycooncraft.cartel_boss": "카르텔 두목 '엘 파트론'",
   "entity.tycooncraft.tank": "전차",
   "entity.tycooncraft.fighter_jet": "전투기",
   "entity.tycooncraft.rocket": "로켓",
@@ -187,7 +187,7 @@
   "tooltip.tycooncraft.drone_mk2": "MK2: 1.6배 속도 · 배터리 90초 · 거리 180블록 · 대형 탄두",
   "tooltip.tycooncraft.tank": "땅에 우클릭 · W/S 이동 · A/D 회전 · 포탑은 마우스 · 좌클릭 주포(전차 포탄)",
   "tooltip.tycooncraft.fighter_jet": "넓은 곳에 우클릭 · W/S 출력 · Ctrl/Z 에어브레이크(감속) · 마우스로 조종 · 좌클릭 기관포(중탄약) · 우클릭 미사일(로켓) · 비행 중 F 배럴 롤",
-  "tooltip.tycooncraft.cartel_flare": "땅에 사용하면 보스 '카르텔 두목'이 나타남! 단단히 준비하세요",
+  "tooltip.tycooncraft.cartel_flare": "땅에 사용하면 보스 '카르텔 두목'이 즉시 나타남! 단단히 준비하세요",
   "message.tycooncraft.tank.no_shell": "전차 포탄이 없습니다",
   "message.tycooncraft.jet.no_ammo": "중탄약이 없습니다",
   "message.tycooncraft.jet.no_missile": "로켓이 없습니다",
@@ -884,5 +884,12 @@
   "message.tycooncraft.carrier.unlocked": "⚠ 정찰 디스트로이어가 12기나 격파됐다… 이제 밤하늘에서 플라잉 디스트로이어가 내려온다!",
   "item.tycooncraft.undercity_map": "언더시티 지도",
   "tooltip.tycooncraft.undercity_map": "가운데 금색: 암시장 골목 · 빨강: 갱단 기지",
-  "tooltip.tycooncraft.undercity_map2": "하늘색: 낙하 지점(출구 맨홀) · 갈색: 폐허 광장"
+  "tooltip.tycooncraft.undercity_map2": "하늘색: 낙하 지점(출구 맨홀) · 갈색: 폐허 광장",
+  "title.tycooncraft.kingpin": "엘 파트론",
+  "title.tycooncraft.kingpin.sub": "카르텔 두목 — 내 구역에서 살아 나갈 생각 마라",
+  "message.tycooncraft.kingpin.airstrike": "⚠ 공습 표식! 붉은 연기에서 벗어나라",
+  "message.tycooncraft.kingpin.dead": "💀 카르텔 두목 '엘 파트론'이 쓰러졌다!",
+  "message.tycooncraft.hq.armor_got": "3등급 이상 갑옷을 손에 넣었다. 모두가 갖추면 카르텔 두목이 본거지에 모습을 드러낸다…",
+  "message.tycooncraft.hq.kingpin_ready": "☠ 모든 플레이어가 3등급 갑옷을 갖췄다. 갱단 본거지에 카르텔 두목이 자리를 잡았다!",
+  "message.tycooncraft.hq.freed": "⛓ 포로 %s명이 풀려났다! (철골렘은 이제 당신 편)"
 }

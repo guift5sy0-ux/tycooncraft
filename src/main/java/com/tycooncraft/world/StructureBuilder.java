@@ -613,115 +613,388 @@ public final class StructureBuilder {
     /** 테스트·명령어용: 갱단 아지트를 지금 바로 짓는다 */
     public static void hideout(ServerLevel level, BlockPos origin) {
         new StructureBuilder(level, origin).buildHideout();
+        GangHQ.MANUAL.removeIf(m -> m[0] == origin.getX() && m[2] == origin.getZ());
+        GangHQ.MANUAL.add(new long[]{origin.getX(), origin.getY(), origin.getZ(), GangHQ.SIZE});
     }
 
     /**
-     * 카르텔 아지트 (31×31): 돌벽 + 철창, 모서리 감시탑 4개(용병 저격조), 창고 안 철문 금고실(상자 3) + 카르텔 두목,
-     * 마당엔 마대 바리케이드·모닥불·깃발·주차된 무장 트럭과 경비 갱단.
+     * v0.43.16 카르텔 본거지 (63×63): 이중 감시탑이 붙은 성벽, 남쪽 대문
+     * <pre>
+     *  북쪽 가운데   보스 홀 (35×25, 높이 11): 기둥·샹들리에·2층 발코니, 붉은 카펫 끝 금 왕좌, 철창 금고실
+     *  서쪽          주민 노역장: 철창 감방 8칸에 갇혀 일하는 주민 (작업대·용광로·숫돌…), 감시 복도·광석 수레
+     *  동쪽          철골렘 착취장: 쇠사슬에 묶인 철골렘 4마리 (철창 우리), 용광로·용암 가마솥·철 블록 더미
+     *  남쪽 마당     2층 막사, 무장 트럭 차고, 마대 바리케이드·모닥불·깃발·물자 상자
+     * </pre>
+     * 포로는 두목을 쓰러뜨리면 풀려남 (GangHQ). 두목은 처음부터 있지 않고 조건이 되면 등장.
      */
     private void buildHideout() {
         StructureBuilder b = this;
         RandomSource r = b.random;
-        int N = 30;
-        b.fill(0, 0, 0, N, 12, N, Blocks.AIR);
-        b.foundation(0, -5, 0, N, -2, N, Blocks.DIRT);
+        final int N = GangHQ.SIZE;
+        BlockState air = Blocks.AIR.defaultBlockState();
+        b.fill(0, 0, 0, N, 15, N, air);
+        b.foundation(0, -6, 0, N, -2, N, Blocks.DIRT);
+        // ── 바닥: 흙 마당 + 포장도로 (대문→보스 홀, 동서 가로길) ──
         for (int x = 0; x <= N; x++)
             for (int z = 0; z <= N; z++) {
+                boolean road = (x >= 28 && x <= 34 && z >= 30) || (z >= 37 && z <= 40 && x >= 2 && x <= N - 2);
                 float f = r.nextFloat();
-                b.set(x, -1, z, f < 0.55f ? Blocks.COARSE_DIRT : f < 0.85f ? Blocks.GRAVEL : Blocks.PACKED_MUD);
+                Block g = road ? (f < 0.5f ? Blocks.POLISHED_ANDESITE : f < 0.8f ? Blocks.STONE_BRICKS : f < 0.92f ? Blocks.CRACKED_STONE_BRICKS : Blocks.GRAVEL)
+                        : (f < 0.5f ? Blocks.COARSE_DIRT : f < 0.78f ? Blocks.GRAVEL : f < 0.93f ? Blocks.PACKED_MUD : Blocks.ROOTED_DIRT);
+                b.set(x, -1, z, g);
             }
-        // 외벽 (높이 4) + 철창
-        for (int i = 0; i <= N; i++) {
+        // ── 성벽 (높이 6) + 철조망 + 버팀 기둥 ──
+        for (int i = 0; i <= N; i++)
             for (int[] p : new int[][]{{i, 0}, {i, N}, {0, i}, {N, i}}) {
-                boolean gate = p[1] == N && p[0] >= 13 && p[0] <= 17;
-                for (int y = 0; y < 4; y++) {
-                    if (gate) continue;
+                boolean gate = p[1] == N && p[0] >= 28 && p[0] <= 34;
+                if (gate) continue;
+                boolean pillar = i % 7 == 0;
+                for (int y = 0; y <= 5; y++) {
                     float f = r.nextFloat();
-                    b.set(p[0], y, p[1], f < 0.6f ? Blocks.STONE_BRICKS : f < 0.82f ? Blocks.CRACKED_STONE_BRICKS : Blocks.MOSSY_STONE_BRICKS);
+                    b.set(p[0], y, p[1], pillar ? Blocks.POLISHED_DEEPSLATE
+                            : y == 0 ? Blocks.POLISHED_BLACKSTONE_BRICKS
+                            : f < 0.5f ? Blocks.DEEPSLATE_BRICKS : f < 0.72f ? Blocks.CRACKED_DEEPSLATE_BRICKS : f < 0.9f ? Blocks.STONE_BRICKS : Blocks.TUFF_BRICKS);
                 }
-                if (!gate) b.set(p[0], 4, p[1], Blocks.IRON_BARS);
+                b.set(p[0], 6, p[1], pillar ? Blocks.POLISHED_DEEPSLATE_WALL : Blocks.IRON_BARS);
+                if (pillar && i % 14 == 0) b.set(p[0], 7, p[1], Blocks.LANTERN);
             }
+        // ── 대문: 양옆 성탑 + 아치 + 반쯤 내린 철창 ──
+        for (int gx : new int[]{24, 35}) {
+            b.fill(gx, 0, N - 3, gx + 3, 9, N, Blocks.POLISHED_BLACKSTONE_BRICKS);
+            b.fill(gx + 1, 0, N - 2, gx + 2, 8, N - 1, air);
+            for (int x = gx; x <= gx + 3; x += 3) for (int z = N - 3; z <= N; z += 3) b.set(x, 10, z, Blocks.POLISHED_BLACKSTONE_WALL);
+            b.fill(gx, 9, N - 3, gx + 3, 9, N, Blocks.POLISHED_BLACKSTONE_SLAB);
+            b.set(gx + 1, 0, N - 3, air);
+            b.set(gx + 1, 1, N - 3, air);
+            for (int y = 1; y <= 8; y++) b.set(gx + 2, y, N - 2, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.NORTH));
+            b.set(gx + 1, 7, N + 0, Blocks.RED_WALL_BANNER.defaultBlockState().setValue(net.minecraft.world.level.block.WallBannerBlock.FACING, Direction.SOUTH));
+            b.set(gx + 2, 7, N + 0, Blocks.BLACK_WALL_BANNER.defaultBlockState().setValue(net.minecraft.world.level.block.WallBannerBlock.FACING, Direction.SOUTH));
+            b.spawnMob(com.tycooncraft.registry.ModEntities.MARKSMAN.get(), gx + 1, 10, N - 1);
         }
-        // 정문 기둥 + 등불
-        for (int x : new int[]{12, 18}) {
-            b.fill(x, 0, N, x, 5, N, Blocks.POLISHED_DEEPSLATE);
-            b.set(x, 6, N, Blocks.LANTERN);
-        }
-        b.fill(12, 5, N, 18, 5, N, Blocks.DEEPSLATE_BRICK_SLAB);
-        // 감시탑 4개
-        for (int[] c : new int[][]{{0, 0}, {N - 4, 0}, {0, N - 4}, {N - 4, N - 4}}) {
-            int x0 = c[0], z0 = c[1];
-            for (int[] k : new int[][]{{0, 0}, {4, 0}, {0, 4}, {4, 4}}) b.fill(x0 + k[0], 0, z0 + k[1], x0 + k[0], 9, z0 + k[1], Blocks.SPRUCE_LOG);
-            b.fill(x0, 7, z0, x0 + 4, 7, z0 + 4, Blocks.SPRUCE_PLANKS);
-            for (int i = 0; i <= 4; i++) {
-                b.set(x0 + i, 8, z0, Blocks.SPRUCE_FENCE);
-                b.set(x0 + i, 8, z0 + 4, Blocks.SPRUCE_FENCE);
-                b.set(x0, 8, z0 + i, Blocks.SPRUCE_FENCE);
-                b.set(x0 + 4, 8, z0 + i, Blocks.SPRUCE_FENCE);
+        b.fill(28, 5, N, 34, 6, N, Blocks.POLISHED_BLACKSTONE_BRICKS);
+        b.fill(28, 7, N, 34, 7, N, Blocks.POLISHED_BLACKSTONE_BRICK_WALL);
+        for (int x = 28; x <= 34; x++) b.set(x, 4, N, Blocks.IRON_BARS);
+        b.set(31, 4, N - 1, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        // ── 모서리 감시탑 4 + 동·서·북 중간 탑 3 ──
+        int[][] towers = {{0, 0}, {N - 4, 0}, {0, N - 4}, {N - 4, N - 4}, {0, 27}, {N - 4, 27}, {29, 0}};
+        for (int ti = 0; ti < towers.length; ti++) {
+            int x0 = towers[ti][0], z0 = towers[ti][1];
+            int top = ti < 4 ? 11 : 9;
+            b.fill(x0, 0, z0, x0 + 4, top - 1, z0 + 4, Blocks.DEEPSLATE_BRICKS);
+            b.fill(x0 + 1, 0, z0 + 1, x0 + 3, top - 1, z0 + 3, air);
+            for (int[] k : new int[][]{{0, 0}, {4, 0}, {0, 4}, {4, 4}}) b.fill(x0 + k[0], 0, z0 + k[1], x0 + k[0], top + 1, z0 + k[1], Blocks.POLISHED_DEEPSLATE);
+            b.fill(x0 + 1, top - 1, z0 + 1, x0 + 3, top - 1, z0 + 3, Blocks.SPRUCE_PLANKS);
+            for (int i = 1; i <= 3; i++) {
+                b.set(x0 + i, top, z0, Blocks.SPRUCE_FENCE); b.set(x0 + i, top, z0 + 4, Blocks.SPRUCE_FENCE);
+                b.set(x0, top, z0 + i, Blocks.SPRUCE_FENCE); b.set(x0 + 4, top, z0 + i, Blocks.SPRUCE_FENCE);
             }
-            b.fill(x0 - 1, 10, z0 - 1, x0 + 5, 10, z0 + 5, Blocks.SPRUCE_SLAB);
-            b.fill(x0 + 2, 0, z0 + 2, x0 + 2, 6, z0 + 2, Blocks.AIR);
-            for (int y = 0; y < 7; y++) b.set(x0 + 2, y, z0 + 3, Blocks.SPRUCE_PLANKS);
-            for (int y = 0; y < 8; y++) b.set(x0 + 2, y, z0 + 2, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.NORTH));
-            b.set(x0 + 1, 8, z0 + 1, Blocks.LANTERN);
-            b.spawnMob(com.tycooncraft.registry.ModEntities.MERCENARY.get(), x0 + 3, 8, z0 + 1);
+            b.fill(x0 - 1, top + 2, z0 - 1, x0 + 5, top + 2, z0 + 5, Blocks.DEEPSLATE_TILE_SLAB);
+            b.set(x0 + 2, top + 1, z0 + 2, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+            for (int y = 0; y < top - 1; y++) b.set(x0 + 2, y, z0 + 3, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.NORTH));
+            b.set(x0 + 2, top - 1, z0 + 3, air);
+            // 안쪽 출입구 (마당 쪽 옆면 가운데)
+            int ddx = x0 == 0 ? 4 : x0 == N - 4 ? 0 : 2, ddz = x0 == 0 || x0 == N - 4 ? 2 : 4;
+            b.fill(x0 + ddx, 0, z0 + ddz, x0 + ddx, 1, z0 + ddz, air);
+            b.spawnMob(ti % 2 == 0 ? com.tycooncraft.registry.ModEntities.MERCENARY.get() : com.tycooncraft.registry.ModEntities.MARKSMAN.get(), x0 + 1, top, z0 + 1);
         }
-        // 창고 (15×11, 높이 6)
-        int wx0 = 7, wx1 = 21, wz0 = 5, wz1 = 15;
-        b.fill(wx0, -1, wz0, wx1, -1, wz1, Blocks.POLISHED_ANDESITE);
-        for (int y = 0; y <= 5; y++)
-            for (int x = wx0; x <= wx1; x++)
-                for (int z = wz0; z <= wz1; z++) {
-                    boolean edge = x == wx0 || x == wx1 || z == wz0 || z == wz1;
+        hqHall(N);
+        hqSweatshop();
+        hqForge();
+        hqYard(N);
+    }
+
+    /** 보스 홀 x14..48, z6..30 */
+    private void hqHall(int N) {
+        StructureBuilder b = this;
+        RandomSource r = b.random;
+        BlockState air = Blocks.AIR.defaultBlockState();
+        int x0 = 14, x1 = 48, z0 = 6, z1 = 30, H = 10;
+        b.fill(x0, -1, z0, x1, -1, z1, Blocks.POLISHED_BLACKSTONE);
+        for (int x = x0 + 1; x < x1; x++) for (int z = z0 + 1; z < z1; z++) if ((x + z) % 2 == 0) b.set(x, -1, z, Blocks.POLISHED_DEEPSLATE);
+        for (int y = 0; y <= H; y++)
+            for (int x = x0; x <= x1; x++)
+                for (int z = z0; z <= z1; z++) {
+                    boolean edge = x == x0 || x == x1 || z == z0 || z == z1;
                     if (!edge) continue;
-                    boolean corner = (x == wx0 || x == wx1) && (z == wz0 || z == wz1);
-                    b.set(x, y, z, corner ? Blocks.STRIPPED_DARK_OAK_LOG : y == 2 && (x - wx0) % 4 == 2 ? Blocks.IRON_BARS : Blocks.DARK_OAK_PLANKS);
+                    boolean pil = (x - x0) % 5 == 0 && (z - z0) % 6 == 0 || (x == x0 || x == x1) && (z - z0) % 6 == 0 || (z == z0 || z == z1) && (x - x0) % 5 == 0;
+                    float f = r.nextFloat();
+                    b.set(x, y, z, pil ? Blocks.POLISHED_DEEPSLATE : y <= 2 ? Blocks.POLISHED_BLACKSTONE_BRICKS : y == H ? Blocks.POLISHED_BLACKSTONE_BRICKS
+                            : f < 0.75f ? Blocks.DEEPSLATE_BRICKS : f < 0.9f ? Blocks.DEEPSLATE_TILES : Blocks.CRACKED_DEEPSLATE_BRICKS);
                 }
-        b.fill(wx0, 6, wz0, wx1, 6, wz1, Blocks.DEEPSLATE_TILES);
-        b.fill(wx0 + 1, 6, wz0 + 1, wx1 - 1, 6, wz1 - 1, Blocks.DEEPSLATE_TILE_SLAB);
-        b.fill(13, 0, wz1, 15, 2, wz1, Blocks.AIR);                    // 창고 입구
-        for (int x = wx0 + 3; x <= wx1 - 3; x += 4) b.set(x, 5, (wz0 + wz1) / 2, Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
-        // 금고실: 철창 칸막이 + 철문 (부수고 들어가야 함)
-        int vx0 = wx0 + 1, vx1 = wx0 + 5, vz0 = wz0 + 1, vz1 = wz0 + 4;
+        // 창 (철창) — 동·서·남 벽
+        for (int z = z0 + 3; z < z1; z += 6) for (int y = 4; y <= 7; y++) { b.set(x0, y, z, Blocks.IRON_BARS); b.set(x1, y, z, Blocks.IRON_BARS); b.set(x0, y, z + 1, Blocks.IRON_BARS); b.set(x1, y, z + 1, Blocks.IRON_BARS); }
+        for (int x = x0 + 2; x < x1; x += 5) if (x < 28 || x > 34) for (int y = 4; y <= 7; y++) { b.set(x, y, z1, Blocks.IRON_BARS); b.set(x + 1, y, z1, Blocks.IRON_BARS); }
+        // 정문 (남쪽, 금 테두리)
+        b.fill(29, 0, z1, 33, 5, z1, air);
+        b.fill(28, 0, z1, 28, 6, z1, Blocks.GOLD_BLOCK); b.fill(34, 0, z1, 34, 6, z1, Blocks.GOLD_BLOCK);
+        b.fill(28, 6, z1, 34, 6, z1, Blocks.GOLD_BLOCK);
+        b.fill(29, 7, z1, 33, 7, z1, Blocks.POLISHED_BLACKSTONE_BRICK_WALL);
+        b.set(31, 8, z1 + 1, Blocks.RED_WALL_BANNER.defaultBlockState().setValue(net.minecraft.world.level.block.WallBannerBlock.FACING, Direction.SOUTH));
+        // 지붕 + 천창
+        for (int x = x0; x <= x1; x++)
+            for (int z = z0; z <= z1; z++) b.set(x, H + 1, z, (x - x0) % 6 == 3 && z > z0 + 2 && z < z1 - 2 ? Blocks.TINTED_GLASS : Blocks.DEEPSLATE_TILES);
+        for (int x = x0 - 1; x <= x1 + 1; x++) { b.set(x, H + 1, z0 - 1, Blocks.DEEPSLATE_TILE_SLAB); b.set(x, H + 1, z1 + 1, Blocks.DEEPSLATE_TILE_SLAB); }
+        for (int z = z0; z <= z1; z++) { b.set(x0 - 1, H + 1, z, Blocks.DEEPSLATE_TILE_SLAB); b.set(x1 + 1, H + 1, z, Blocks.DEEPSLATE_TILE_SLAB); }
+        // 안쪽 기둥 + 샹들리에
+        for (int px : new int[]{20, 42})
+            for (int pz = 12; pz <= 24; pz += 6) {
+                b.fill(px, 0, pz, px + 1, H, pz + 1, Blocks.POLISHED_DEEPSLATE);
+                b.set(px, 0, pz, Blocks.CHISELED_POLISHED_BLACKSTONE); b.set(px + 1, 0, pz + 1, Blocks.CHISELED_POLISHED_BLACKSTONE);
+                b.set(px, 4, pz - 1, Blocks.SOUL_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, false));
+            }
+        for (int cx : new int[]{25, 31, 37})
+            for (int cz : new int[]{14, 22}) {
+                b.fill(cx, 8, cz, cx, H, cz, Blocks.CHAIN);
+                b.set(cx, 7, cz, Blocks.GOLD_BLOCK);
+                for (Direction d : Direction.Plane.HORIZONTAL) b.set(cx + d.getStepX(), 7, cz + d.getStepZ(), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, false));
+            }
+        // 2층 발코니 (동·서)
+        for (int z = z0 + 1; z < z1; z++) {
+            for (int x : new int[]{x0 + 1, x0 + 2, x1 - 1, x1 - 2}) b.set(x, 5, z, Blocks.DARK_OAK_PLANKS);
+            b.set(x0 + 3, 6, z, Blocks.DARK_OAK_FENCE);
+            b.set(x1 - 3, 6, z, Blocks.DARK_OAK_FENCE);
+            if (z % 4 == 0) { b.set(x0 + 3, 5, z, Blocks.DARK_OAK_LOG); b.set(x1 - 3, 5, z, Blocks.DARK_OAK_LOG); }
+        }
+        for (int y = 0; y <= 5; y++) { b.set(x0 + 1, y, z1 - 2, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.EAST));
+            b.set(x1 - 1, y, z1 - 2, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.WEST)); }
+        b.set(x0 + 1, 5, z1 - 2, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.EAST));
+        b.spawnMob(com.tycooncraft.registry.ModEntities.MARKSMAN.get(), x0 + 2, 6, z0 + 10);
+        b.spawnMob(com.tycooncraft.registry.ModEntities.MERCENARY.get(), x1 - 2, 6, z0 + 16);
+        // 붉은 카펫 + 금 왕좌 단
+        for (int z = 12; z < z1; z++) for (int x = 30; x <= 32; x++) b.set(x, 0, z, x == 31 ? Blocks.RED_CARPET : Blocks.BLACK_CARPET);
+        b.fill(24, 0, z0 + 1, 38, 0, 11, Blocks.POLISHED_BLACKSTONE);
+        b.fill(27, 1, z0 + 1, 35, 1, 9, Blocks.POLISHED_BLACKSTONE_BRICKS);
+        for (int x = 24; x <= 38; x++) b.set(x, 0, 11, Blocks.POLISHED_BLACKSTONE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.NORTH));
+        for (int x = 27; x <= 35; x++) b.set(x, 1, 9, Blocks.POLISHED_BLACKSTONE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.NORTH));
+        b.set(31, 2, 7, Blocks.POLISHED_BLACKSTONE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.NORTH));   // 왕좌
+        b.fill(30, 2, 7, 30, 3, 7, Blocks.GOLD_BLOCK); b.fill(32, 2, 7, 32, 3, 7, Blocks.GOLD_BLOCK);
+        b.fill(30, 2, z0 + 1, 32, 6, z0 + 1, Blocks.GOLD_BLOCK);
+        b.set(31, 7, z0 + 1, Blocks.GOLD_BLOCK);
+        b.set(31, 5, z0 + 2, Blocks.RED_WALL_BANNER.defaultBlockState().setValue(net.minecraft.world.level.block.WallBannerBlock.FACING, Direction.SOUTH));
+        for (int x : new int[]{26, 36}) {
+            b.set(x, 2, 8, Blocks.CAMPFIRE.defaultBlockState().setValue(net.minecraft.world.level.block.CampfireBlock.SIGNAL_FIRE, false));
+            b.set(x, 1, 8, Blocks.POLISHED_BLACKSTONE_BRICKS);
+        }
+        for (int x : new int[]{28, 34}) { b.set(x, 2, 8, Blocks.GOLD_BLOCK); b.set(x, 3, 8, Blocks.LANTERN); }
+        // 돈 탁자·술통
+        for (int[] p : new int[][]{{18, 9}, {44, 27}, {18, 27}}) {
+            b.set(p[0], 0, p[1], Blocks.DARK_OAK_PLANKS); b.set(p[0] + 1, 0, p[1], Blocks.DARK_OAK_PLANKS);
+            b.set(p[0], 1, p[1], Blocks.GOLD_BLOCK.defaultBlockState()); b.set(p[0] + 1, 1, p[1], Blocks.EMERALD_BLOCK);
+        }
+        for (int z = z0 + 14; z <= z0 + 20; z++) { b.set(x0 + 1, 0, z, Blocks.BARREL); if (z % 2 == 0) b.set(x0 + 1, 1, z, Blocks.BARREL); }
+        b.chest(x0 + 1, 0, z0 + 22, Direction.EAST, GANG_SUPPLY);
+        // 금고실 (동북 모서리, 철창 + 철문)
+        int vx0 = 41, vx1 = 47, vz0 = 7, vz1 = 11;
         for (int y = 0; y <= 4; y++) {
-            for (int x = vx0; x <= vx1 + 1; x++) b.set(x, y, vz1 + 1, Blocks.IRON_BARS);
-            for (int z = vz0; z <= vz1 + 1; z++) b.set(vx1 + 1, y, z, Blocks.IRON_BARS);
+            for (int x = vx0; x <= vx1; x++) b.set(x, y, vz1 + 1, Blocks.IRON_BARS);
+            for (int z = vz0; z <= vz1 + 1; z++) b.set(vx0, y, z, Blocks.IRON_BARS);
         }
-        b.set(vx0 + 2, 0, vz1 + 1, Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, Direction.SOUTH));
-        b.set(vx0 + 2, 1, vz1 + 1, Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, Direction.SOUTH)
+        b.fill(vx0, 5, vz0, vx1, 5, vz1 + 1, Blocks.POLISHED_BLACKSTONE_BRICKS);
+        b.set(44, 0, vz1 + 1, Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, Direction.SOUTH));
+        b.set(44, 1, vz1 + 1, Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, Direction.SOUTH)
                 .setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
-        b.chest(vx0, 0, vz0, Direction.SOUTH, GANG_VAULT);
-        b.chest(vx0 + 2, 0, vz0, Direction.SOUTH, GANG_VAULT);
-        b.chest(vx0 + 4, 0, vz0, Direction.SOUTH, GANG_VAULT);
-        b.set(vx0 + 1, 0, vz0, Blocks.GOLD_BLOCK);
-        b.set(vx0 + 3, 0, vz0, Blocks.GOLD_BLOCK);
-        // 창고 안 물자: 술통·상자·작업대
-        for (int x = wx1 - 5; x <= wx1 - 1; x++) {
-            b.set(x, 0, wz0 + 1, Blocks.BARREL);
-            if (x % 2 == 0) b.set(x, 1, wz0 + 1, Blocks.BARREL);
+        b.chest(42, 0, vz0, Direction.SOUTH, GANG_VAULT);
+        b.chest(44, 0, vz0, Direction.SOUTH, GANG_VAULT);
+        b.chest(46, 0, vz0, Direction.SOUTH, GANG_VAULT);
+        b.set(43, 0, vz0, Blocks.GOLD_BLOCK); b.set(45, 0, vz0, Blocks.GOLD_BLOCK); b.set(47, 0, vz0, Blocks.GOLD_BLOCK);
+        b.set(43, 1, vz0, Blocks.GOLD_BLOCK); b.set(47, 0, vz0 + 2, Blocks.EMERALD_BLOCK);
+        // 홀 경비
+        b.spawnMob(com.tycooncraft.registry.ModEntities.ENFORCER.get(), 27, 0, 27);
+        b.spawnMob(com.tycooncraft.registry.ModEntities.ENFORCER.get(), 35, 0, 27);
+        b.spawnMob(com.tycooncraft.registry.ModEntities.BRUTE.get(), 31, 0, 18);
+    }
+
+    /** 서쪽 주민 노역장 x2..12, z8..44 */
+    private void hqSweatshop() {
+        StructureBuilder b = this;
+        RandomSource r = b.random;
+        BlockState air = Blocks.AIR.defaultBlockState();
+        int x0 = 2, x1 = 12, z0 = 8, z1 = 44, H = 6;
+        b.fill(x0, -1, z0, x1, -1, z1, Blocks.STONE_BRICKS);
+        for (int y = 0; y <= H; y++)
+            for (int x = x0; x <= x1; x++)
+                for (int z = z0; z <= z1; z++) {
+                    boolean edge = x == x0 || x == x1 || z == z0 || z == z1;
+                    if (!edge) continue;
+                    boolean post = (x == x0 || x == x1) && (z - z0) % 6 == 0 || (z == z0 || z == z1) && (x == x0 || x == x1);
+                    b.set(x, y, z, post ? Blocks.STRIPPED_DARK_OAK_LOG : y == 0 ? Blocks.COBBLESTONE : y == 3 && (z - z0) % 3 == 1 ? Blocks.IRON_BARS : Blocks.DARK_OAK_PLANKS);
+                }
+        b.fill(x0, H + 1, z0, x1, H + 1, z1, Blocks.SPRUCE_SLAB);
+        for (int z = z0; z <= z1; z++) b.set((x0 + x1) / 2, H + 1, z, Blocks.SPRUCE_PLANKS);
+        b.fill(x1, 0, 26, x1, 2, 27, air);   // 출입구 (동쪽)
+        b.set(x1 + 1, 3, 25, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, false));
+        b.set(x1, 3, 25, Blocks.DARK_OAK_PLANKS);
+        // 감방 8칸 (서쪽), 철창 앞면
+        Block[] work = {Blocks.SMITHING_TABLE, Blocks.BLAST_FURNACE, Blocks.GRINDSTONE, Blocks.STONECUTTER, Blocks.LOOM, Blocks.FLETCHING_TABLE, Blocks.CARTOGRAPHY_TABLE, Blocks.SMOKER};
+        net.minecraft.world.entity.npc.VillagerProfession[] jobs = {net.minecraft.world.entity.npc.VillagerProfession.TOOLSMITH, net.minecraft.world.entity.npc.VillagerProfession.ARMORER,
+                net.minecraft.world.entity.npc.VillagerProfession.WEAPONSMITH, net.minecraft.world.entity.npc.VillagerProfession.MASON, net.minecraft.world.entity.npc.VillagerProfession.SHEPHERD,
+                net.minecraft.world.entity.npc.VillagerProfession.FLETCHER, net.minecraft.world.entity.npc.VillagerProfession.CARTOGRAPHER, net.minecraft.world.entity.npc.VillagerProfession.BUTCHER};
+        for (int i = 0; i < 8; i++) {
+            int cz0 = z0 + 1 + i * 4, cz1 = cz0 + 2;
+            for (int y = 0; y <= 3; y++) {
+                for (int x = x0 + 1; x <= x0 + 4; x++) b.set(x, y, cz1 + 1, i < 7 ? Blocks.IRON_BARS : Blocks.DARK_OAK_PLANKS);
+                for (int z = cz0; z <= cz1; z++) b.set(x0 + 5, y, z, Blocks.IRON_BARS);
+            }
+            b.fill(x0 + 1, 4, cz0, x0 + 5, 4, cz1 + 1, Blocks.DARK_OAK_PLANKS);
+            b.set(x0 + 1, 0, cz0 + 1, work[i % work.length]);
+            b.set(x0 + 1, 0, cz0, Blocks.HAY_BLOCK);
+            b.set(x0 + 3, 0, cz1, Blocks.BROWN_CARPET);
+            b.set(x0 + 3, 3, cz0 + 1, Blocks.CHAIN);
+            final var job = jobs[i % jobs.length];
+            b.spawnMob(EntityType.VILLAGER, x0 + 3, 0, cz0 + 1, v -> {
+                v.getPersistentData().putBoolean(GangHQ.CAPTIVE, true);
+                v.setVillagerData(v.getVillagerData().setProfession(job).setLevel(1));
+            });
         }
-        b.chest(wx1 - 1, 0, wz1 - 2, Direction.WEST, GANG_SUPPLY);
-        b.set(wx1 - 1, 0, wz1 - 3, Blocks.SMITHING_TABLE);
-        b.set(wx0 + 8, 0, wz0 + 6, Blocks.DARK_OAK_PLANKS);
-        b.set(wx0 + 8, 1, wz0 + 6, Blocks.DARK_OAK_PRESSURE_PLATE);
-        b.spawnMob(com.tycooncraft.registry.ModEntities.CARTEL_BOSS.get(), wx0 + 9, 0, wz0 + 5);
-        b.spawnMob(com.tycooncraft.registry.ModEntities.MERCENARY.get(), wx0 + 11, 0, wz0 + 7);
-        b.spawnMob(com.tycooncraft.registry.ModEntities.OUTLAW.get(), wx0 + 6, 0, wz0 + 8);
-        // 마당: 마대 바리케이드, 모닥불, 깃발
-        for (int x = 9; x <= 21; x++) if (x < 13 || x > 17) b.set(x, 0, 25, Blocks.MUD_BRICK_WALL);
-        for (int x = 10; x <= 20; x++) if (x < 13 || x > 17) b.set(x, 1, 25, Blocks.MUD_BRICK_SLAB);
-        b.set(24, 0, 20, Blocks.CAMPFIRE);
-        for (int[] p : new int[][]{{23, 19}, {25, 19}, {23, 21}, {25, 21}}) b.set(p[0], 0, p[1], Blocks.SPRUCE_LOG);
-        for (int y = 0; y < 6; y++) b.set(4, y, 20, Blocks.SPRUCE_FENCE);
-        b.fill(5, 4, 20, 7, 5, 20, Blocks.RED_WOOL);
-        b.set(6, 4, 20, Blocks.BLACK_WOOL);
-        for (int[] p : new int[][]{{25, 7}, {26, 8}, {25, 9}, {24, 12}}) b.set(p[0], 0, p[1], r.nextBoolean() ? Blocks.BARREL : Blocks.HAY_BLOCK);
-        // 경비 갱단 + 주차된 무장 트럭
-        b.spawnMob(com.tycooncraft.registry.ModEntities.GANGSTER.get(), 14, 0, 24);
-        b.spawnMob(com.tycooncraft.registry.ModEntities.GANGSTER.get(), 16, 0, 24);
-        b.spawnMob(com.tycooncraft.registry.ModEntities.GANGSTER.get(), 23, 0, 23);
-        b.spawnMob(com.tycooncraft.registry.ModEntities.OUTLAW.get(), 6, 0, 24);
-        b.spawnMob(com.tycooncraft.registry.ModEntities.GANG_TRUCK.get(), 3, 0, 12);
+        // 감시 복도: 광석 수레 선로, 감독관 책상, 물자 상자
+        for (int z = z0 + 2; z <= z1 - 2; z++) b.set(x0 + 8, 0, z, Blocks.RAIL);
+        b.set(x0 + 9, 0, z0 + 3, Blocks.DARK_OAK_PLANKS); b.set(x0 + 9, 1, z0 + 3, Blocks.LANTERN);
+        b.chest(x0 + 9, 0, z1 - 2, Direction.WEST, GANG_SUPPLY);
+        for (int z = z0 + 8; z <= z1 - 6; z += 7) {
+            b.set(x0 + 9, 0, z, Blocks.BARREL); b.set(x0 + 9, 0, z + 1, r.nextBoolean() ? Blocks.RAW_IRON_BLOCK : Blocks.COAL_BLOCK);
+            b.set(x0 + 7, H, z, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        }
+        b.spawnMob(com.tycooncraft.registry.ModEntities.GANGSTER.get(), x0 + 9, 0, z0 + 12);
+        b.spawnMob(com.tycooncraft.registry.ModEntities.OUTLAW.get(), x0 + 9, 0, z0 + 30);
+    }
+
+    /** 동쪽 철골렘 착취장 x50..60, z8..44 */
+    private void hqForge() {
+        StructureBuilder b = this;
+        RandomSource r = b.random;
+        int x0 = 50, x1 = 60, z0 = 8, z1 = 44;
+        b.fill(x0, -1, z0, x1, -1, z1, Blocks.POLISHED_BLACKSTONE);
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if (r.nextFloat() < 0.15f) b.set(x, -1, z, Blocks.BLACKSTONE);
+        // 크레인 골조 (높이 8)
+        for (int z = z0; z <= z1; z += 9) {
+            b.fill(x0, 0, z, x0, 8, z, Blocks.IRON_BLOCK);
+            b.fill(x1, 0, z, x1, 8, z, Blocks.IRON_BLOCK);
+            b.fill(x0, 8, z, x1, 8, z, Blocks.POLISHED_BASALT.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X));
+        }
+        for (int x : new int[]{x0, x1}) b.fill(x, 8, z0, x, 8, z1, Blocks.POLISHED_BASALT.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Z));
+        b.fill(55, 8, z0, 55, 8, z1, Blocks.POLISHED_BASALT.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Z));
+        // 철골렘 우리 4개 (5×5 철창, 위에서 쇠사슬)
+        for (int k = 0; k < 4; k++) {
+            int cz = z0 + 2 + k * 9, cx = 53;
+            for (int y = 0; y <= 4; y++)
+                for (int x = cx; x <= cx + 4; x++)
+                    for (int z = cz; z <= cz + 4; z++) {
+                        boolean edge = x == cx || x == cx + 4 || z == cz || z == cz + 4 || y == 4;
+                        if (edge) b.set(x, y, z, Blocks.IRON_BARS);
+                    }
+            b.fill(cx + 2, 5, cz + 2, cx + 2, 7, cz + 2, Blocks.CHAIN);
+            b.fill(cx + 1, 5, cz + 1, cx + 1, 7, cz + 1, Blocks.CHAIN);
+            b.fill(cx + 3, 5, cz + 3, cx + 3, 7, cz + 3, Blocks.CHAIN);
+            b.set(cx + 2, -1, cz + 2, Blocks.IRON_BLOCK);
+            b.spawnMob(EntityType.IRON_GOLEM, cx + 2, 0, cz + 2, g -> {
+                g.getPersistentData().putBoolean(GangHQ.CAPTIVE, true);
+                g.setNoAi(true);   // 쇠사슬에 묶여 꼼짝 못함
+            });
+            // 우리 옆 작업장: 용광로·용암 가마솥·모루·철 블록 더미
+            int wz = cz + 6;
+            if (wz < z1 - 1) {
+                b.set(x0 + 1, 0, wz, Blocks.BLAST_FURNACE.defaultBlockState().setValue(net.minecraft.world.level.block.FurnaceBlock.FACING, Direction.EAST));
+                b.set(x0 + 1, 1, wz, Blocks.BLAST_FURNACE.defaultBlockState().setValue(net.minecraft.world.level.block.FurnaceBlock.FACING, Direction.EAST));
+                b.set(x0 + 2, 0, wz, Blocks.LAVA_CAULDRON);
+                b.set(x0 + 3, 0, wz, Blocks.ANVIL);
+                b.set(x1 - 1, 0, wz, Blocks.IRON_BLOCK); b.set(x1 - 2, 0, wz, Blocks.IRON_BLOCK); b.set(x1 - 1, 1, wz, Blocks.IRON_BLOCK);
+                b.set(x1 - 1, 0, wz + 1, Blocks.RAW_IRON_BLOCK);
+                b.set(x0 + 1, 0, wz + 1, Blocks.CAMPFIRE);
+            }
+        }
+        b.chest(x1 - 1, 0, z0 + 1, Direction.WEST, GANG_SUPPLY);
+        for (int z = z0 + 4; z <= z1; z += 9) b.set(x0 + 1, 7, z, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        b.spawnMob(com.tycooncraft.registry.ModEntities.BRUTE.get(), x0 + 2, 0, z0 + 20);
+        b.spawnMob(com.tycooncraft.registry.ModEntities.GANGSTER.get(), x0 + 2, 0, z0 + 34);
+    }
+
+    /** 남쪽 마당: 막사·차고·바리케이드·깃발 */
+    private void hqYard(int N) {
+        StructureBuilder b = this;
+        RandomSource r = b.random;
+        BlockState air = Blocks.AIR.defaultBlockState();
+        // 2층 막사 x4..20, z47..58
+        int bx0 = 4, bx1 = 20, bz0 = 47, bz1 = 58;
+        b.fill(bx0, -1, bz0, bx1, -1, bz1, Blocks.SPRUCE_PLANKS);
+        for (int y = 0; y <= 8; y++)
+            for (int x = bx0; x <= bx1; x++)
+                for (int z = bz0; z <= bz1; z++) {
+                    boolean edge = x == bx0 || x == bx1 || z == bz0 || z == bz1;
+                    if (!edge) continue;
+                    boolean post = (x == bx0 || x == bx1) && (z == bz0 || z == bz1);
+                    b.set(x, y, z, post ? Blocks.STRIPPED_SPRUCE_LOG : y == 4 ? Blocks.STRIPPED_SPRUCE_LOG
+                            : (y == 2 || y == 6) && (x + z) % 4 == 0 ? Blocks.GLASS_PANE : Blocks.SPRUCE_PLANKS);
+                }
+        b.fill(bx0 + 1, 4, bz0 + 1, bx1 - 1, 4, bz1 - 1, Blocks.SPRUCE_PLANKS);
+        b.fill(bx0, 9, bz0, bx1, 9, bz1, Blocks.DARK_OAK_SLAB);
+        b.fill(12, 0, bz0, 13, 2, bz0, air);   // 문 (북쪽)
+        for (int y = 0; y <= 4; y++) b.set(bx1 - 1, y, bz1 - 1, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.WEST));
+        for (int fl : new int[]{0, 5})
+            for (int x = bx0 + 2; x <= bx1 - 3; x += 3) {
+                bed(x, fl, bz1 - 2, Direction.NORTH, Blocks.RED_BED);
+                b.set(x + 1, fl, bz1 - 1, Blocks.BARREL);
+            }
+        b.set(8, 3, 52, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        b.set(16, 3, 52, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        b.chest(bx0 + 1, 0, bz0 + 1, Direction.SOUTH, GANG_SUPPLY);
+        b.spawnMob(com.tycooncraft.registry.ModEntities.GANGSTER.get(), 9, 0, 51);
+        b.spawnMob(com.tycooncraft.registry.ModEntities.OUTLAW.get(), 15, 5, 51);
+        // 차고 x42..58, z47..58 (북쪽 트인 창고) + 무장 트럭
+        int gx0 = 42, gx1 = 58, gz0 = 47, gz1 = 58;
+        b.fill(gx0, -1, gz0, gx1, -1, gz1, Blocks.SMOOTH_STONE);
+        for (int y = 0; y <= 6; y++) {
+            for (int x = gx0; x <= gx1; x++) b.set(x, y, gz1, y % 3 == 0 ? Blocks.POLISHED_ANDESITE : Blocks.ANDESITE);
+            for (int z = gz0; z <= gz1; z++) { b.set(gx0, y, z, Blocks.ANDESITE); b.set(gx1, y, z, Blocks.ANDESITE); }
+        }
+        b.fill(gx0, 7, gz0, gx1, 7, gz1, Blocks.SMOOTH_STONE_SLAB);
+        for (int x = gx0; x <= gx1; x += 4) b.fill(x, 0, gz0, x, 6, gz0, Blocks.IRON_BLOCK);
+        b.fill(gx0, 6, gz0, gx1, 6, gz0, Blocks.IRON_BLOCK);
+        for (int x = gx0 + 2; x <= gx1 - 2; x += 6) b.set(x, 6, 52, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        b.set(gx0 + 1, 0, gz1 - 1, Blocks.ANVIL); b.set(gx0 + 2, 0, gz1 - 1, Blocks.SMITHING_TABLE); b.set(gx1 - 1, 0, gz1 - 1, Blocks.BARREL);
+        b.set(gx1 - 2, 0, gz1 - 1, Blocks.BARREL); b.set(gx1 - 1, 1, gz1 - 1, Blocks.BARREL);
+        b.set(48, -1, 55, Blocks.BLACK_CONCRETE); b.set(49, -1, 55, Blocks.BLACK_CONCRETE);   // 기름 자국
+        b.spawnMob(com.tycooncraft.registry.ModEntities.GANG_TRUCK.get(), 50, 0, 53);
+        // 마대 바리케이드 (대문 안쪽, 부서진 틈)
+        for (int x = 24; x <= 38; x++) if (x < 29 || x > 33) { b.set(x, 0, 54, Blocks.MUD_BRICK_WALL); if (r.nextFloat() < 0.7f) b.set(x, 1, 54, Blocks.MUD_BRICK_SLAB); }
+        for (int x = 22; x <= 40; x++) if ((x < 27 || x > 35) && r.nextFloat() < 0.8f) b.set(x, 0, 44, Blocks.MUD_BRICK_WALL);
+        // 모닥불 + 통나무 의자
+        for (int[] c : new int[][]{{23, 48}, {39, 48}}) {
+            b.set(c[0], 0, c[1], Blocks.CAMPFIRE);
+            b.set(c[0] - 2, 0, c[1], Blocks.SPRUCE_LOG.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Z));
+            b.set(c[0] + 2, 0, c[1], Blocks.SPRUCE_LOG.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Z));
+            b.set(c[0], 0, c[1] + 2, Blocks.SPRUCE_LOG.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X));
+        }
+        // 깃대: 붉은·검은 깃발
+        b.fill(25, 0, 35, 25, 9, 35, Blocks.SPRUCE_FENCE);
+        b.fill(26, 7, 35, 29, 8, 35, Blocks.RED_WOOL);
+        b.fill(26, 6, 35, 29, 6, 35, Blocks.BLACK_WOOL);
+        b.set(27, 7, 35, Blocks.BLACK_WOOL);
+        b.fill(37, 0, 35, 37, 9, 35, Blocks.SPRUCE_FENCE);
+        b.fill(33, 7, 35, 36, 8, 35, Blocks.RED_WOOL);
+        b.fill(33, 6, 35, 36, 6, 35, Blocks.BLACK_WOOL);
+        b.set(35, 7, 35, Blocks.BLACK_WOOL);
+        // 물자 더미
+        for (int[] p : new int[][]{{16, 34}, {17, 34}, {16, 35}, {46, 34}, {47, 35}, {46, 35}, {22, 59}, {40, 59}, {41, 59}}) {
+            b.set(p[0], 0, p[1], r.nextFloat() < 0.5f ? Blocks.BARREL : Blocks.HAY_BLOCK);
+            if (r.nextFloat() < 0.4f) b.set(p[0], 1, p[1], Blocks.BARREL);
+        }
+        for (int x = 4; x <= N - 4; x += 8) b.set(x, 0, 42, Blocks.LANTERN);
+        for (int[] l : new int[][]{{27, 33}, {35, 33}, {27, 45}, {35, 45}, {27, 58}, {35, 58}}) {
+            b.fill(l[0], 0, l[1], l[0], 3, l[1], Blocks.POLISHED_DEEPSLATE_WALL);
+            b.set(l[0], 4, l[1], Blocks.LANTERN);
+        }
+        // 마당 경비
+        b.spawnMob(com.tycooncraft.registry.ModEntities.GANGSTER.get(), 30, 0, 50);
+        b.spawnMob(com.tycooncraft.registry.ModEntities.GANGSTER.get(), 33, 0, 41);
+        b.spawnMob(com.tycooncraft.registry.ModEntities.OUTLAW.get(), 22, 0, 39);
+        b.spawnMob(com.tycooncraft.registry.ModEntities.MERCENARY.get(), 40, 0, 39);
+    }
+
+    private void bed(int x, int y, int z, Direction facing, Block bed) {
+        BlockState foot = bed.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, facing)
+                .setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.FOOT);
+        set(x, y, z, foot);
+        set(x + facing.getStepX(), y, z + facing.getStepZ(), foot.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
     }
 
     // ── v0.24.0 산업 마을 (64×64, 기존의 2배) ──

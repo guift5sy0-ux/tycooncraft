@@ -45,12 +45,13 @@ public class GunnerEntity extends Monster implements RangedAttackMob {
         GANGSTER(26, 0.28, 5.0f, 1, 0.045f, 34, 22, 32),
         MERCENARY(32, 0.27, 6.5f, 1, 0.03f, 18, 26, 40),
         OUTLAW(30, 0.29, 3.2f, 6, 0.10f, 40, 12, 18),
-        BOSS(420, 0.27, 7.0f, 1, 0.035f, 7, 30, 44),
+        BOSS(700, 0.27, 7.0f, 1, 0.035f, 7, 30, 48),   // v0.43.16 리메이크: 실제 체력 595 (보스 너프 0.85 적용 후)
         // v0.29 언더시티 변종 갱단 (더 강함)
+        // v0.43.16: 변종 셋 다 체력·피해 15% 하향
         // v0.29.1 조정: 집행자는 피해를 크게 낮춘 탱커, 돌격대 산탄 약화, 저격수는 쏘기 1초 전 붉은 조준선
-        ENFORCER(95, 0.23, 2.5f, 1, 0.06f, 15, 22, 40),     // 집행자: 맷집 탱커 (초당 피해 약 3)
-        BRUTE(60, 0.33, 3.0f, 6, 0.11f, 30, 12, 32),        // 돌격대: 빠르게 붙어서 산탄 (근접 초당 약 12)
-        MARKSMAN(34, 0.27, 14f, 1, 0.006f, 60, 42, 56);     // 저격수: 멀리서 한 방 (조준선 1초 뒤 발사)
+        ENFORCER(80.75, 0.23, 2.125f, 1, 0.06f, 15, 22, 40),     // 집행자: 맷집 탱커 (초당 피해 약 3)
+        BRUTE(51, 0.33, 2.55f, 6, 0.11f, 30, 12, 32),        // 돌격대: 빠르게 붙어서 산탄 (근접 초당 약 12)
+        MARKSMAN(28.9, 0.27, 11.9f, 1, 0.006f, 60, 42, 56);     // 저격수: 멀리서 한 방 (조준선 1초 뒤 발사)
 
         final double health, speed;
         final float damage, spread;
@@ -89,8 +90,8 @@ public class GunnerEntity extends Monster implements RangedAttackMob {
                 .add(Attributes.MAX_HEALTH, k.health)
                 .add(Attributes.MOVEMENT_SPEED, k.speed)
                 .add(Attributes.FOLLOW_RANGE, k.follow)
-                .add(Attributes.ARMOR, k == Kind.BOSS ? 14 : k == Kind.ENFORCER ? 12 : k == Kind.BRUTE ? 8 : k == Kind.MERCENARY ? 4 : 2)
-                .add(Attributes.ARMOR_TOUGHNESS, k == Kind.ENFORCER ? 4 : 0)
+                .add(Attributes.ARMOR, k == Kind.BOSS ? 16 : k == Kind.ENFORCER ? 12 : k == Kind.BRUTE ? 8 : k == Kind.MERCENARY ? 4 : 2)
+                .add(Attributes.ARMOR_TOUGHNESS, k == Kind.ENFORCER || k == Kind.BOSS ? 4 : 0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, k == Kind.BOSS ? 1.0 : k == Kind.ENFORCER ? 0.9 : k == Kind.BRUTE ? 0.6 : 0.1)
                 .add(Attributes.ATTACK_DAMAGE, 4);
     }
