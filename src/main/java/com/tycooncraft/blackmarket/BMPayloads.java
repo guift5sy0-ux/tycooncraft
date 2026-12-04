@@ -118,7 +118,7 @@ public final class BMPayloads {
     public static void mods(ServerPlayer sp, Component msg) {
         var gun = sp.getMainHandItem();
         boolean isGun = gun.getItem() instanceof com.tycooncraft.gun.GunItem;
-        List<Long> n = new ArrayList<>(List.of((long) Reputation.tier(sp), isGun ? 1L : 0L, (long) (isGun ? IllegalMods.mask(gun) : 0)));
+        List<Long> n = new ArrayList<>(List.of((long) IllegalMods.tier(sp), isGun ? 1L : 0L, (long) (isGun ? IllegalMods.mask(gun) : 0)));
         for (int i = 0; i < IllegalMods.IDS.length; i++) n.add(IllegalMods.price(sp, i));
         PacketDistributor.sendToPlayer(sp, new Open(MODS, List.of(isGun ? gun.getHoverName().getString() : "", s(Reputation.describe(sp))), n, msg == null ? "" : s(msg)));
     }

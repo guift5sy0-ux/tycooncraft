@@ -1414,6 +1414,20 @@ public final class V185Test {
                 + " dmg " + dmg0 + "->" + gi.damage(gun) + " mag " + mag0 + "->" + gi.magazine(gun) + " delay=" + gi.fireDelay(gun)
                 + " scrub=" + com.tycooncraft.blackmarket.IllegalMods.has(gun, com.tycooncraft.blackmarket.IllegalMods.SCRUB));
         com.tycooncraft.blackmarket.BMPayloads.mods(sp, null);
+        // v0.43.14: 크리에이티브는 평판·비용 제한 없음
+        var prevMode = sp.gameMode.getGameModeForPlayer();
+        int prevRep = com.tycooncraft.blackmarket.Reputation.points(sp);
+        sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        com.tycooncraft.blackmarket.Reputation.set(sp, 0);
+        ItemStack cg = new ItemStack(ModItems.SNIPER.get());
+        sp.setItemInHand(InteractionHand.MAIN_HAND, cg);
+        long w0 = com.tycooncraft.economy.Coins.wallet(sp);
+        for (int i = 0; i < 6; i++) com.tycooncraft.blackmarket.IllegalMods.install(sp, i);
+        System.out.println("[AUTOTEST] v4314 creativeMods mask=" + com.tycooncraft.blackmarket.IllegalMods.mask(sp.getMainHandItem())
+                + " price=" + com.tycooncraft.blackmarket.IllegalMods.price(sp, 5) + " walletDelta=" + (com.tycooncraft.economy.Coins.wallet(sp) - w0));
+        sp.setGameMode(prevMode);
+        com.tycooncraft.blackmarket.Reputation.set(sp, prevRep);
+        sp.setItemInHand(InteractionHand.MAIN_HAND, gun);
     }
 
     static void v28Discount(ServerPlayer sp) {

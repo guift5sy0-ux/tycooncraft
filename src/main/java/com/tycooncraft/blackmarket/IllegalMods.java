@@ -57,7 +57,13 @@ public final class IllegalMods {
         return has(s, BORE) ? 0.7f : 1f;
     }
 
+    /** v0.43.14: 크리에이티브 모드는 평판 등급·비용 제한 없음 */
+    public static int tier(ServerPlayer sp) {
+        return sp.isCreative() ? Reputation.DISCOUNT.length - 1 : Reputation.tier(sp);
+    }
+
     public static long price(ServerPlayer sp, int mod) {
+        if (sp.isCreative()) return 0;
         return Math.round(PRICE[mod] * (1 - Reputation.DISCOUNT[Reputation.tier(sp)]) / 100) * 100;
     }
 
@@ -67,10 +73,10 @@ public final class IllegalMods {
         if (!(gun.getItem() instanceof com.tycooncraft.gun.GunItem))
             return Component.translatable("message.tycooncraft.mods.no_gun").withStyle(ChatFormatting.RED);
         if (has(gun, mod)) return Component.translatable("message.tycooncraft.mods.already").withStyle(ChatFormatting.RED);
-        if (Reputation.tier(sp) < TIER[mod])
+        if (tier(sp) < TIER[mod])
             return Component.translatable("message.tycooncraft.mods.tier", Reputation.tierName(TIER[mod])).withStyle(ChatFormatting.RED);
         long cost = price(sp, mod);
-        if (!VaultBlock.pay(sp, cost)) return Component.translatable("message.tycooncraft.casino.no_money").withStyle(ChatFormatting.RED);
+        if (cost > 0 && !VaultBlock.pay(sp, cost)) return Component.translatable("message.tycooncraft.casino.no_money").withStyle(ChatFormatting.RED);
         CustomData.update(DataComponents.CUSTOM_DATA, gun, t -> t.putInt(TAG, t.getInt(TAG) | (1 << mod)));
         installs++;
         Reputation.add(sp, (int) (cost / 5000));
