@@ -64,6 +64,8 @@ public class CartelBoss extends GunnerEntity {
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(CartelBoss.class, EntityDataSerializers.INT);
     private static final net.minecraft.resources.ResourceLocation ENRAGE = com.tycooncraft.TycoonCraft.id("kingpin_enrage");
 
+    /** 미니건 한 발: 보스 피해 너프(×0.9) 뒤 최종 2.4 */
+    public static final float BULLET = 2.4f / ModBossNerf.DMG_MULT;
     private final BossBar bar = new BossBar(Component.translatable("entity.tycooncraft.cartel_boss"), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10, 64);
     private int attackT, gunCd = 30, nadeCd = 60, rocketCd = 80, chargeCd = 40, strikeCd = 60;
     private Vec3 chargeDir = Vec3.ZERO;
@@ -236,13 +238,13 @@ public class CartelBoss extends GunnerEntity {
     // ── 황금 미니건 ──
     private void tickMinigun(ServerLevel sl, LivingEntity t) {
         getNavigation().stop();
-        int dur = phase() >= 2 ? 80 : 60;
+        int dur = phase() >= 2 ? 60 : 48;   // v0.43.17: 사격 2.4초 (3페이즈 3초)
         if (t != null && t.isAlive() && attackT > spinUp() && attackT <= spinUp() + dur && attackT % 2 == 0) {
             Vec3 muzzle = local(0.85, 1.45, 2.4);
             Vec3 aim = t.getBoundingBox().getCenter().subtract(muzzle).normalize();
-            double sp = phase() >= 2 ? 0.042 : 0.05;
+            double sp = 0.06;   // v0.43.17
             aim = aim.add(random.nextGaussian() * sp, random.nextGaussian() * sp * 0.7, random.nextGaussian() * sp).normalize();
-            Ballistics.shoot(sl, this, muzzle, aim, 42, 3.2f, 0, 1.4f, false, true, damageSources().mobAttack(this),
+            Ballistics.shoot(sl, this, muzzle, aim, 42, BULLET, 0, 1.4f, false, true, damageSources().mobAttack(this),
                     e -> e != this && !(e instanceof GunnerEntity) && !(e instanceof GangTruck));
             playSound(ModSounds.MINIGUN_FIRE.get(), 2.6f, 0.85f + random.nextFloat() * 0.08f);
             shots++;
@@ -363,7 +365,7 @@ public class CartelBoss extends GunnerEntity {
         if (attackT == 20) {
             strikes.clear();
             Vec3 c = t != null ? t.position() : position();
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 3; i++) {   // v0.43.17: 공습 3발
                 double ang = random.nextDouble() * Math.PI * 2, rr = i == 0 ? 0 : 3 + random.nextDouble() * 6;
                 Vec3 p = c.add(Math.cos(ang) * rr, 0, Math.sin(ang) * rr);
                 BlockPos b = BlockPos.containing(p.x, p.y + 3, p.z);
@@ -403,8 +405,8 @@ public class CartelBoss extends GunnerEntity {
         }
         if (attackT == 12) {
             List<EntityType<? extends GunnerEntity>> crew = phase() >= 2
-                    ? List.of(ModEntities.ENFORCER.get(), ModEntities.ENFORCER.get(), ModEntities.MARKSMAN.get(), ModEntities.MERCENARY.get(), ModEntities.MERCENARY.get())
-                    : List.of(ModEntities.BRUTE.get(), ModEntities.BRUTE.get(), ModEntities.GANGSTER.get(), ModEntities.GANGSTER.get());
+                    ? List.of(ModEntities.ENFORCER.get(), ModEntities.MARKSMAN.get(), ModEntities.MERCENARY.get())   // v0.43.17: 2명 / 3명
+                    : List.of(ModEntities.BRUTE.get(), ModEntities.GANGSTER.get());
             for (var type : crew) {
                 GunnerEntity g = type.create(sl);
                 if (g == null) continue;
