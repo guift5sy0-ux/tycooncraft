@@ -1602,6 +1602,12 @@ public final class GunAnimTestClient {
                         + " unlockedBefore=" + before + " kills=" + k0 + "->" + prog.scoutKills + " unlockedAfter=" + com.tycooncraft.mob.carrier.DestroyerProgress.unlocked(sl.getServer())
                         + " scoutHp=" + scout.getMaxHealth() + " scoutAtk=" + scout.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
                         + " golemNaturalInBiome=" + sl.getBiome(sp.blockPosition()).value().getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.MONSTER).unwrap().stream().anyMatch(sd -> sd.type == com.tycooncraft.registry.ModEntities.DESTROYER_GOLEM.get()));
+                float php = sp.getHealth();
+                sp.removeAllEffects();
+                sp.invulnerableTime = 0;
+                sp.hurt(sl.damageSources().mobAttack(scout), (float) scout.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
+                System.out.println("[AUTOTEST] v4312 scoutHp=" + scout.getMaxHealth() + " scoutHit=" + (php - sp.getHealth()) + " difficulty=" + sl.getDifficulty());
+                sp.setHealth(sp.getMaxHealth());
                 scout.discard();
             });
             case 520 -> {

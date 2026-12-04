@@ -26,12 +26,12 @@ public final class ModBossNerf {
 
     public static boolean nerfed(Entity e) {
         // v0.43.10: 플라잉 디스트로이어(와 그 드론)는 제외, 바닐라 보스(위더·드래곤)도 해당 없음
-        return e instanceof CartelBoss || e instanceof DestroyerGolem || e instanceof com.tycooncraft.mob.carrier.ScoutDestroyer;
+        return e instanceof CartelBoss || e instanceof DestroyerGolem;   // v0.43.12: 정찰 디스트로이어는 고정 스탯이라 제외
     }
 
     /** 체력 배율을 붙이는 대상 (v0.43.11: 디스트로이어(골렘)는 체력을 250으로 직접 정해서 제외) */
     public static boolean hpNerfed(Entity e) {
-        return e instanceof CartelBoss || e instanceof com.tycooncraft.mob.carrier.ScoutDestroyer;
+        return e instanceof CartelBoss;
     }
 
     @SubscribeEvent
@@ -54,6 +54,11 @@ public final class ModBossNerf {
 
     @SubscribeEvent
     public static void onHurt(LivingIncomingDamageEvent event) {
+        // v0.43.12: 정찰 디스트로이어의 베기는 난이도와 상관없이 정확히 8
+        if (event.getSource().getDirectEntity() instanceof com.tycooncraft.mob.carrier.ScoutDestroyer && event.getSource().is(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK)) {
+            event.setAmount(8f);
+            return;
+        }
         Entity src = event.getSource().getEntity();
         if (src == null || src == event.getEntity() || !nerfed(src)) return;
         event.setAmount(event.getAmount() * DMG_MULT);

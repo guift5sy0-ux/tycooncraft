@@ -43,8 +43,8 @@ public class ScoutDestroyer extends Monster {
     }
 
     public static AttributeSupplier.Builder attributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 24).add(Attributes.MOVEMENT_SPEED, 0.38)
-                .add(Attributes.ATTACK_DAMAGE, 5).add(Attributes.ARMOR, 4).add(Attributes.FOLLOW_RANGE, 36)
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 30).add(Attributes.MOVEMENT_SPEED, 0.38)   // v0.43.12: 체력 30·공격력 8 고정
+                .add(Attributes.ATTACK_DAMAGE, 8).add(Attributes.ARMOR, 4).add(Attributes.FOLLOW_RANGE, 36)
                 .add(Attributes.STEP_HEIGHT, 1.1);
     }
 
