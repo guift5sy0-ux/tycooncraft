@@ -802,7 +802,7 @@
   "tooltip.tycooncraft.undercity_key": "언더시티의 잠긴 갱단 금고 상자를 한 번 엽니다 (사용하면 사라짐)",
   "message.tycooncraft.locked_chest.locked": "🔒 잠겨 있다 — 언더시티 금고 열쇠가 필요하다",
   "message.tycooncraft.locked_chest.unlocked": "🔓 열쇠로 금고를 열었다 (열쇠는 부러졌다)",
-  "message.tycooncraft.undercity.enter": "🏚 언더시티 — 미로처럼 얽힌 갱단 구역 한복판에 떨어졌다. 암시장은 이 미로의 한가운데 어딘가… (낙하 지점의 맨홀 뚜껑으로 지상에 나갈 수 있다)",
+  "message.tycooncraft.undercity.enter": "🏚 언더시티 — 미로처럼 얽힌 갱단 구역 한복판에 떨어졌다. 암시장은 이 미로의 한가운데 어딘가… (낙하 지점의 맨홀 뚜껑으로 지상에 나갈 수 있다 · 언더시티 지도를 확인하라)",
   "enchantment.tycooncraft.bullet_protection": "총알 보호",
   "message.tycooncraft.dual_no_shield": "쌍권총을 든 채로는 방패를 들 수 없어요",
   "block.tycooncraft.hdx": "HDX (강화 폭약)",
@@ -881,5 +881,8 @@
   "tooltip.tycooncraft.flamethrower_info": "연료통 1개로 가득 (10초) · 사거리 9칸 · 불을 붙임 · 물속 불가",
   "subtitles.tycooncraft.gun.minigun_spin": "미니건 회전",
   "subtitles.tycooncraft.gun.flame": "화염 분사",
-  "message.tycooncraft.carrier.unlocked": "⚠ 정찰 디스트로이어가 12기나 격파됐다… 이제 밤하늘에서 플라잉 디스트로이어가 내려온다!"
+  "message.tycooncraft.carrier.unlocked": "⚠ 정찰 디스트로이어가 12기나 격파됐다… 이제 밤하늘에서 플라잉 디스트로이어가 내려온다!",
+  "item.tycooncraft.undercity_map": "언더시티 지도",
+  "tooltip.tycooncraft.undercity_map": "가운데 금색: 암시장 골목 · 빨강: 갱단 기지",
+  "tooltip.tycooncraft.undercity_map2": "하늘색: 낙하 지점(출구 맨홀) · 갈색: 폐허 광장"
 }

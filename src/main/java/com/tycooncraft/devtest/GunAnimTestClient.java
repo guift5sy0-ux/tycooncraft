@@ -1066,6 +1066,8 @@ public final class GunAnimTestClient {
     static net.minecraft.core.BlockPos ucSaved;
     static com.tycooncraft.mob.GunnerEntity ucLeashG;
 
+    static int ucMapSlot;
+
     static void ucView(Minecraft mc, int t) {
         var o = mc.options;
         // 미로 짓는 동안(서버가 바쁨) 기다림: 블랙마켓 차원에 들어갈 때까지 멈춤
@@ -1154,7 +1156,43 @@ public final class GunAnimTestClient {
                     System.out.println("[AUTOTEST] v434 map fail " + ex);
                 }
             });
-            case 62 -> AutoTestClient.serverKeepPub(mc, sp -> sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), 0f, 5f));
+            case 61 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.43.15 지도 지급 · 먼 곳에선 상인 새로 안 세움
+                var bm = sp.serverLevel();
+                var id = com.tycooncraft.blackmarket.UndercityMap.mapId(bm);
+                boolean has = com.tycooncraft.blackmarket.UndercityMap.has(sp, id);
+                com.tycooncraft.blackmarket.UndercityMap.give(sp, bm);   // 이미 있으면 또 주지 않음
+                var md = bm.getMapData(id);
+                int dealersMade = com.tycooncraft.blackmarket.BlackMarketHub.tickDealers(bm);
+                System.out.println("[AUTOTEST] v4315 map has=" + has + " given=" + com.tycooncraft.blackmarket.UndercityMap.given + " locked=" + (md != null && md.locked)
+                        + " center=" + (md == null ? "-" : md.centerX + "," + md.centerZ) + " scale=" + (md == null ? -1 : md.scale)
+                        + " hubTicking=" + bm.isPositionEntityTicking(com.tycooncraft.blackmarket.BlackMarketHub.DEALER_POS[0]) + " farDealersMade=" + dealersMade
+                        + " patrolCap=" + com.tycooncraft.blackmarket.Undercity.PATROL_CAP + " patrolChance=" + com.tycooncraft.blackmarket.Undercity.PATROL_CHANCE);
+                try {
+                    var img = new java.awt.image.BufferedImage(512, 512, java.awt.image.BufferedImage.TYPE_INT_RGB);
+                    for (int x = 0; x < 128; x++) for (int z = 0; z < 128; z++) {
+                        int c = net.minecraft.world.level.material.MapColor.getColorFromPackedId(md.colors[x + z * 128]);
+                        int rgb = ((c & 0xFF) << 16) | (c & 0xFF00) | ((c >> 16) & 0xFF);
+                        for (int a = 0; a < 4; a++) for (int b = 0; b < 4; b++) img.setRGB(x * 4 + a, z * 4 + b, rgb);
+                    }
+                    javax.imageio.ImageIO.write(img, "png", new java.io.File("/tmp/ucmap_item.png"));
+                } catch (Exception ex) {
+                    System.out.println("[AUTOTEST] v4315 map img fail " + ex);
+                }
+                for (int i = 0; i < 9; i++) if (sp.getInventory().getItem(i).is(net.minecraft.world.item.Items.FILLED_MAP)) sp.getInventory().selected = i;
+                ucMapSlot = sp.getInventory().selected;
+                sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(ucMapSlot));
+                sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), sp.getYRot(), 55f);
+            });
+            case 62 -> {
+                for (int i = 0; i < 9; i++) if (mc.player.getInventory().getItem(i).is(net.minecraft.world.item.Items.FILLED_MAP)) mc.player.getInventory().selected = i;
+                mc.player.setXRot(60f);
+                mc.player.xRotO = 60f;
+            }
+            case 63 -> {
+                mc.player.setXRot(60f);
+                AutoTestClient.shotPub(mc, "uc_0map");
+            }
+            case 65 -> AutoTestClient.serverKeepPub(mc, sp -> sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), 0f, 5f));
             case 64 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.43.5 기지 갱단: 기지 근처에서만 생기고, 멀리 끌어내면 돌아감
                 var bm = sp.serverLevel();
                 var U = com.tycooncraft.blackmarket.Undercity.class;

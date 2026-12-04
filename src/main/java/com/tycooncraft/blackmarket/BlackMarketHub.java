@@ -29,7 +29,7 @@ public final class BlackMarketHub {
     public static final int CASINO_X0 = 18, CASINO_X1 = 36;
 
     public static class Data extends SavedData {
-        int built;
+        int built, mapId = -1, mapVer;
         final long[] deathDay = {-1, -1, -1};
 
         static Data get(ServerLevel l) {
@@ -39,6 +39,8 @@ public final class BlackMarketHub {
         static Data load(CompoundTag t, HolderLookup.Provider r) {
             Data d = new Data();
             d.built = t.getInt("built");
+            d.mapId = t.contains("mapId") ? t.getInt("mapId") : -1;
+            d.mapVer = t.getInt("mapVer");
             long[] dd = t.getLongArray("deathDay");
             for (int i = 0; i < Math.min(3, dd.length); i++) d.deathDay[i] = dd[i];
             return d;
@@ -47,6 +49,8 @@ public final class BlackMarketHub {
         @Override
         public CompoundTag save(CompoundTag t, HolderLookup.Provider r) {
             t.putInt("built", built);
+            t.putInt("mapId", mapId);
+            t.putInt("mapVer", mapVer);
             t.putLongArray("deathDay", deathDay);
             return t;
         }
@@ -73,6 +77,8 @@ public final class BlackMarketHub {
     }
 
     /** 없는 상인을 다시 세움 (죽었으면 다음 날부터) */
+    public static int dupesRemoved;
+
     public static int tickDealers(ServerLevel l) {
         Data d = Data.get(l);
         if (d.built < VERSION) return 0;
@@ -81,11 +87,15 @@ public final class BlackMarketHub {
         var box = new AABB(-20, 60, -12, 20, 80, 12);
         for (int k = 0; k < 3; k++) {
             final int kind = k;
-            boolean alive = !l.getEntitiesOfClass(BlackMarketDealer.class, box, e -> e.kind() == kind && e.isAlive()).isEmpty();
+            BlockPos p = DEALER_POS[k];
+            // v0.43.15: 암시장 청크가 안 올라와 있으면(미로 먼 곳) 상인을 못 보므로 새로 세우지 않음 — 겹쳐 생기던 버그
+            if (!l.isPositionEntityTicking(p)) continue;
+            var found = l.getEntitiesOfClass(BlackMarketDealer.class, box, e -> e.kind() == kind && e.isAlive());
+            for (int i = 1; i < found.size(); i++) { found.get(i).discard(); dupesRemoved++; }   // 이미 겹친 상인 정리
+            boolean alive = !found.isEmpty();
             if (alive || d.deathDay[k] >= today) continue;
             BlackMarketDealer e = ModEntities.BM_DEALER.get().create(l);
             if (e == null) continue;
-            BlockPos p = DEALER_POS[k];
             e.setKind(k);
             e.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0f, 0f);
             e.setYHeadRot(0f);

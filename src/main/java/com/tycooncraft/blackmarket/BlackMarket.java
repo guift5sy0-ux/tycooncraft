@@ -84,6 +84,7 @@ public final class BlackMarket {
         p.displayClientMessage(Component.translatable("message.tycooncraft.bm.welcome").withStyle(ChatFormatting.DARK_PURPLE), true);
         p.sendSystemMessage(Component.translatable("message.tycooncraft.rep.status", Reputation.describe(p)).withStyle(ChatFormatting.DARK_PURPLE));
         p.sendSystemMessage(Component.translatable("message.tycooncraft.undercity.enter").withStyle(ChatFormatting.DARK_RED));
+        UndercityMap.give(p, bm);   // v0.43.15: 언더시티 지도
         entries++;
         return true;
     }

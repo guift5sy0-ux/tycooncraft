@@ -853,6 +853,8 @@ public final class V185Test {
     static void bmFight(ServerPlayer sp) {
         var sl = sp.serverLevel();
         sp.setHealth(sp.getMaxHealth());
+        int made = com.tycooncraft.blackmarket.BlackMarketHub.tickDealers(sl);   // v0.43.15: 상인은 골목 청크가 돌아갈 때만 세워짐
+        System.out.println("[AUTOTEST] v4315 fightPrep made=" + made + " ticking=" + sl.isPositionEntityTicking(com.tycooncraft.blackmarket.BlackMarketHub.DEALER_POS[2]));
         bmVictim = sl.getEntitiesOfClass(com.tycooncraft.blackmarket.BlackMarketDealer.class, sp.getBoundingBox().inflate(40), e -> e.kind() == 2).stream().findFirst().orElse(null);
         if (bmVictim == null) return;
         sp.teleportTo(sl, bmVictim.getX(), 64, -1.5, 180f, 8f);
@@ -885,6 +887,16 @@ public final class V185Test {
         ow.setDayTime(ow.getDayTime() + 24000);
         int made = com.tycooncraft.blackmarket.BlackMarketHub.tickDealers(sl);
         System.out.println("[AUTOTEST] v260 nextDay respawned=" + made + " dealers=" + sl.getEntitiesOfClass(com.tycooncraft.blackmarket.BlackMarketDealer.class, sp.getBoundingBox().inflate(40)).size());
+        // v0.43.15: 이미 겹쳐 생긴 상인은 정리됨
+        var dup = com.tycooncraft.registry.ModEntities.BM_DEALER.get().create(sl);
+        dup.setKind(1);
+        var dp = com.tycooncraft.blackmarket.BlackMarketHub.DEALER_POS[1];
+        dup.moveTo(dp.getX() + 0.5, dp.getY(), dp.getZ() + 0.5, 0f, 0f);
+        sl.addFreshEntity(dup);
+        int before = sl.getEntitiesOfClass(com.tycooncraft.blackmarket.BlackMarketDealer.class, sp.getBoundingBox().inflate(40)).size();
+        com.tycooncraft.blackmarket.BlackMarketHub.tickDealers(sl);
+        System.out.println("[AUTOTEST] v4315 dupDealers before=" + before + " after=" + sl.getEntitiesOfClass(com.tycooncraft.blackmarket.BlackMarketDealer.class, sp.getBoundingBox().inflate(40), e -> e.isAlive()).size()
+                + " removed=" + com.tycooncraft.blackmarket.BlackMarketHub.dupesRemoved);
         com.tycooncraft.blackmarket.BlackMarket.leave(sp);
         System.out.println("[AUTOTEST] v260 leave dim=" + sp.level().dimension().location() + " pos=" + sp.blockPosition() + " manhole=" + bmManhole);
     }

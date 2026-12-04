@@ -499,7 +499,7 @@ public final class Undercity {
         for (ServerPlayer p : l.players()) {
             if (inHub(p.getX(), p.getZ()) || plaza(p.getBlockX(), p.getBlockZ())) continue;
             int near = l.getEntitiesOfClass(GunnerEntity.class, p.getBoundingBox().inflate(72, 40, 72), Undercity::patrol).size();
-            if (near >= PATROL_CAP || r.nextFloat() > SPAWN_CHANCE) continue;
+            if (near >= PATROL_CAP || r.nextFloat() > PATROL_CHANCE) continue;
             BlockPos at = spot(l, r, p);
             if (at == null) continue;
             int n = 2 + (r.nextFloat() < 0.35f ? 1 : 0);
@@ -544,7 +544,9 @@ public final class Undercity {
     /** 5초마다 보충 확률 (v0.43.6: 25% → 31.25%, 빈도 1.25배) */
     public static final float SPAWN_CHANCE = 0.3125f;
     /** 플레이어 한 명 주변(72칸) 길거리 순찰 갱단 최대 수, 순찰 범위 */
-    public static final int PATROL_CAP = 6, PATROL_LEASH = 44;
+    public static final int PATROL_CAP = 11, PATROL_LEASH = 44;
+    /** v0.43.15: 미로(기지 밖) 길거리 갱단 생성률 1.8배 — 보충 확률 0.3125 → 0.5625, 최대 인원 6 → 11 */
+    public static final float PATROL_CHANCE = SPAWN_CHANCE * 1.8f;
     public static int patrols, baseNotTicking, baseNoSpot;
 
     public static boolean patrol(GunnerEntity g) {

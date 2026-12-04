@@ -802,7 +802,7 @@
   "tooltip.tycooncraft.undercity_key": "Opens a locked gang stash in the Undercity once (consumed)",
   "message.tycooncraft.locked_chest.locked": "🔒 Locked — you need an Undercity Stash Key",
   "message.tycooncraft.locked_chest.unlocked": "🔓 You opened the stash (the key snapped)",
-  "message.tycooncraft.undercity.enter": "🏚 Undercity — you dropped into a maze of gang territory. The Black Market lies somewhere at its heart… (the manhole by the drop point leads back up)",
+  "message.tycooncraft.undercity.enter": "🏚 Undercity — you dropped into a maze of gang territory. The Black Market lies somewhere at its heart… (the manhole by the drop point leads back up · check your Undercity Map)",
   "enchantment.tycooncraft.bullet_protection": "Bullet Protection",
   "message.tycooncraft.dual_no_shield": "You can't hold a shield while dual-wielding pistols",
   "block.tycooncraft.hdx": "HDX (High Explosive)",
@@ -881,5 +881,8 @@
   "tooltip.tycooncraft.flamethrower_info": "1 fuel canister = full tank (10s) · 9 block range · sets fires · not underwater",
   "subtitles.tycooncraft.gun.minigun_spin": "Minigun spins",
   "subtitles.tycooncraft.gun.flame": "Flames roar",
-  "message.tycooncraft.carrier.unlocked": "⚠ Twelve scout destroyers have fallen… flying destroyers will now descend from the night sky!"
+  "message.tycooncraft.carrier.unlocked": "⚠ Twelve scout destroyers have fallen… flying destroyers will now descend from the night sky!",
+  "item.tycooncraft.undercity_map": "Undercity Map",
+  "tooltip.tycooncraft.undercity_map": "Gold center: Black Market alley · Red: gang bases",
+  "tooltip.tycooncraft.undercity_map2": "Light blue: drop points (exit manholes) · Brown: ruins"
 }

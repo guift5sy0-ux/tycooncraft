@@ -120,7 +120,8 @@ public final class GunInput {
         GunItem g = on ? gun(p) : null;
         ItemStack stack = p.getMainHandItem();
         boolean free = mc.screen == null && mc.mouseHandler.isMouseGrabbed();
-        aiming = on && free && mc.options.keyUse.isDown() && !(g.isDual() && !p.getOffhandItem().isEmpty());
+        if (!mc.options.keyUse.isDown()) useHeld = false;
+        aiming = on && free && !useHeld && mc.options.keyUse.isDown() && !(g.isDual() && !p.getOffhandItem().isEmpty());
         if (aiming) p.setSprinting(false);
         adsT += ((aiming ? 1f : 0f) - adsT) * 0.38f;
 
@@ -231,18 +232,39 @@ public final class GunInput {
             event.setCanceled(true);
             event.setSwingHand(false);
         } else if (event.isUseItem()) {
-            if (hr instanceof EntityHitResult) return;   // 탈것 타기·주민 거래 등
-            if (hr instanceof BlockHitResult bh && hr.getType() == HitResult.Type.BLOCK && interactable(mc, bh)) return;
+            if (hr instanceof EntityHitResult eh) {   // 탈것 타기·주민 거래 등
+                if (eh.getEntity() instanceof com.tycooncraft.blackmarket.BlackMarketDealer || eh.getEntity() instanceof net.minecraft.world.entity.npc.AbstractVillager) useHeld = true;
+                return;
+            }
+            if (hr instanceof BlockHitResult bh && hr.getType() == HitResult.Type.BLOCK && interactable(mc, bh)) {
+                useHeld = true;   // v0.43.15: 이 우클릭은 조준이 아니라 사용 (불법 개조점·카지노·금고 등) — 손 뗄 때까지 조준 안 함
+                return;
+            }
             event.setCanceled(true);
             event.setSwingHand(false);
         }
+    }
+
+    /** 우클릭이 사용으로 쓰였으면 버튼을 뗄 때까지 조준하지 않음 */
+    static boolean useHeld;
+    private static final java.util.Map<Class<?>, Boolean> MOD_USE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 우리 모드 블록 중 우클릭 동작이 있는 것 (불법 개조점·카지노·의뢰 게시판·금고·맨홀·총기 제작대 등) */
+    static boolean modUsable(net.minecraft.world.level.block.Block b) {
+        if (!"tycooncraft".equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getNamespace())) return false;
+        return MOD_USE.computeIfAbsent(b.getClass(), c -> {
+            for (Class<?> k = c; k != null && k.getName().startsWith("com.tycooncraft"); k = k.getSuperclass())
+                for (var m : k.getDeclaredMethods())
+                    if (m.getName().equals("useWithoutItem") || m.getName().equals("useItemOn")) return true;
+            return false;
+        });
     }
 
     private static boolean interactable(Minecraft mc, BlockHitResult bh) {
         var level = mc.level;
         BlockState st = level.getBlockState(bh.getBlockPos());
         var b = st.getBlock();
-        return level.getBlockEntity(bh.getBlockPos()) != null || st.getMenuProvider(level, bh.getBlockPos()) != null
+        return modUsable(b) || level.getBlockEntity(bh.getBlockPos()) != null || st.getMenuProvider(level, bh.getBlockPos()) != null
                 || b instanceof DoorBlock || b instanceof TrapDoorBlock || b instanceof FenceGateBlock || b instanceof ButtonBlock || b instanceof LeverBlock;
     }
 
