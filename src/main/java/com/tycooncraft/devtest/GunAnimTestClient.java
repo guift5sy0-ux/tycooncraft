@@ -1606,6 +1606,9 @@ public final class GunAnimTestClient {
                 sp.removeAllEffects();
                 sp.invulnerableTime = 0;
                 sp.hurt(sl.damageSources().mobAttack(scout), (float) scout.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
+                System.out.println("[AUTOTEST] v4313 dmg sniper=" + ((GunItem) ModItems.SNIPER.get()).damage(new ItemStack(ModItems.SNIPER.get()))
+                        + " rt20=" + ((GunItem) ModItems.RT20.get()).damage(new ItemStack(ModItems.RT20.get())) + " vss=" + ((GunItem) ModItems.VSS.get()).damage(new ItemStack(ModItems.VSS.get()))
+                        + " rifle=" + ((GunItem) ModItems.RIFLE.get()).damage(new ItemStack(ModItems.RIFLE.get())) + " dmr=" + ((GunItem) ModItems.DMR.get()).damage(new ItemStack(ModItems.DMR.get())));
                 System.out.println("[AUTOTEST] v4312 scoutHp=" + scout.getMaxHealth() + " scoutHit=" + (php - sp.getHealth()) + " difficulty=" + sl.getDifficulty());
                 sp.setHealth(sp.getMaxHealth());
                 scout.discard();

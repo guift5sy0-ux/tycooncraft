@@ -77,7 +77,7 @@ public final class ModItems {
     public static final DeferredItem<GunItem> RT20 = ITEMS.register("rt20", () -> new GunItem(new Item.Properties(),
             new GunStats(70f, 1, 0.012f, 220, 1, 30, 70, false, true, 22f, HISPANO_AMMO, ModSounds.RT20_FIRE, ModSounds.SNIPER_RELOAD)));
     public static final DeferredItem<GunItem> SNIPER = ITEMS.register("sniper", () -> new GunItem(new Item.Properties(),
-            new GunStats(26f, 1, 0.05f, 160, 5, 30, 60, false, true, 8f, HEAVY_AMMO, ModSounds.SNIPER_FIRE, ModSounds.SNIPER_RELOAD)));
+            new GunStats(30f, 1, 0.05f, 160, 5, 30, 60, false, true, 8f, HEAVY_AMMO, ModSounds.SNIPER_FIRE, ModSounds.SNIPER_RELOAD)));
 
     // ── 총기 부착물 & 드론 ──
     /** v0.17 총기 파츠 10종 */
@@ -93,7 +93,7 @@ public final class ModItems {
 
     // ── 신형 총기 ──
     public static final DeferredItem<GunItem> VSS = ITEMS.register("vss", () -> new GunItem(new Item.Properties(),
-            new GunStats(8f, 1, 0.008f, 100, 10, 6, 40, false, true, 2.0f, LIGHT_AMMO, ModSounds.SILENCED_FIRE, ModSounds.RIFLE_RELOAD)));
+            new GunStats(7f, 1, 0.008f, 100, 10, 6, 40, false, true, 2.0f, LIGHT_AMMO, ModSounds.SILENCED_FIRE, ModSounds.RIFLE_RELOAD)));
     public static final DeferredItem<GunItem> DUAL_PISTOLS = ITEMS.register("dual_pistols", () -> new GunItem(new Item.Properties(),
             new GunStats(5.5f, 1, 0.032f, 40, 24, 2, 22, true, false, 1.3f, LIGHT_AMMO, ModSounds.PISTOL_FIRE, ModSounds.PISTOL_RELOAD)));
     public static final DeferredItem<RpgItem> RPG = ITEMS.register("rpg", () -> new RpgItem(new Item.Properties(),

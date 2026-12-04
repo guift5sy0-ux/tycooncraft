@@ -110,7 +110,12 @@ public class GunItem extends Item {
 
     public float damage(ItemStack stack) {
         float sil = silencerTier(stack) == 1 && !stack.is(ModItems.VSS.get()) ? 0.93f : 1f;
-        return stats.damage() * DAMAGE_SCALE * (1 + 0.15f * GunEnchants.level(stack, GunEnchants.FIREPOWER)) * sil * com.tycooncraft.blackmarket.IllegalMods.damageMult(stack);
+        return stats.damage() * damageScale(stack) * (1 + 0.15f * GunEnchants.level(stack, GunEnchants.FIREPOWER)) * sil * com.tycooncraft.blackmarket.IllegalMods.damageMult(stack);
+    }
+
+    /** v0.43.13: 저격총류(저격총·RT-20·VSS)는 전체 피해 하향(0.68) 대상에서 빠짐 — 한 방 가치 유지 */
+    public static float damageScale(ItemStack stack) {
+        return stack.is(ModItems.SNIPER.get()) || stack.is(ModItems.RT20.get()) || stack.is(ModItems.VSS.get()) ? 1f : DAMAGE_SCALE;
     }
 
     private float precision(ItemStack stack) {
@@ -359,7 +364,8 @@ public class GunItem extends Item {
         RandomSource r = player.getRandom();
         // 우클릭 조준: 스코프 총은 거의 정확히, 나머지도 크게 모임 (연사도 그대로 가능)
         boolean aim = AIMING.get();
-        float spread = stats.spread() * SPREAD_SCALE * precision(stack) * (aim ? (isScoped(stack) ? 0.1f : 0.4f) : 1f) * braced(player, stack);
+        // v0.43.13: 스코프로 조준하면 탄 퍼짐 없음 (정확히 십자선으로)
+        float spread = aim && isScoped(stack) ? 0f : stats.spread() * SPREAD_SCALE * precision(stack) * (aim ? 0.4f : 1f) * braced(player, stack);
         Vec3 dir = player.getViewVector(1f)
                 .add(r.nextGaussian() * spread, r.nextGaussian() * spread, r.nextGaussian() * spread).normalize();
         int hunter = GunEnchants.level(stack, GunEnchants.HEADHUNTER);
