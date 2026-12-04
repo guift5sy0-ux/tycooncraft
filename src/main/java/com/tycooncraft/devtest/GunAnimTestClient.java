@@ -1586,6 +1586,23 @@ public final class GunAnimTestClient {
                         + " spreadScale=" + GunItem.SPREAD_SCALE);
                 boss.discard();
                 golem.discard();
+                // v0.43.11: 정찰 12기 처치 → 플라잉 해금
+                var prog = com.tycooncraft.mob.carrier.DestroyerProgress.get(sl.getServer());
+                boolean before = com.tycooncraft.mob.carrier.DestroyerProgress.unlocked(sl.getServer());
+                int k0 = prog.scoutKills;
+                for (int i = 0; i < 12; i++) {
+                    var sc = com.tycooncraft.registry.ModEntities.SCOUT_DESTROYER.get().create(sl);
+                    sc.moveTo(sp.getX() + 6, sp.getY(), sp.getZ());
+                    sl.addFreshEntity(sc);
+                    sc.hurt(sl.damageSources().playerAttack(sp), 1000f);
+                }
+                var scout = com.tycooncraft.registry.ModEntities.SCOUT_DESTROYER.get().create(sl);
+                sl.addFreshEntity(scout);
+                System.out.println("[AUTOTEST] v4311 golemHp=" + golem.getMaxHealth() + " coreHp=" + com.tycooncraft.mob.carrier.AerialDestroyer.CORE_HP
+                        + " unlockedBefore=" + before + " kills=" + k0 + "->" + prog.scoutKills + " unlockedAfter=" + com.tycooncraft.mob.carrier.DestroyerProgress.unlocked(sl.getServer())
+                        + " scoutHp=" + scout.getMaxHealth() + " scoutAtk=" + scout.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
+                        + " golemNaturalInBiome=" + sl.getBiome(sp.blockPosition()).value().getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.MONSTER).unwrap().stream().anyMatch(sd -> sd.type == com.tycooncraft.registry.ModEntities.DESTROYER_GOLEM.get()));
+                scout.discard();
             });
             case 520 -> {
                 for (int id : ngMobs) AutoTestClient.serverKeepPub(mc, sp -> {

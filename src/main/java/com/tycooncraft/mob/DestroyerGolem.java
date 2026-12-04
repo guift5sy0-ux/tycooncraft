@@ -55,7 +55,7 @@ public class DestroyerGolem extends Monster {
     }
 
     public static AttributeSupplier.Builder attributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 260).add(Attributes.ARMOR, 14).add(Attributes.ARMOR_TOUGHNESS, 6)
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 250)   /* v0.43.11: 250 (체력 하향 배율 없음) */.add(Attributes.ARMOR, 14).add(Attributes.ARMOR_TOUGHNESS, 6)
                 .add(Attributes.ATTACK_DAMAGE, 16).add(Attributes.MOVEMENT_SPEED, 0.23).add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
                 .add(Attributes.FOLLOW_RANGE, 40).add(Attributes.STEP_HEIGHT, 1.5);
     }

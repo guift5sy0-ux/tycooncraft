@@ -29,11 +29,16 @@ public final class ModBossNerf {
         return e instanceof CartelBoss || e instanceof DestroyerGolem || e instanceof com.tycooncraft.mob.carrier.ScoutDestroyer;
     }
 
+    /** 체력 배율을 붙이는 대상 (v0.43.11: 디스트로이어(골렘)는 체력을 250으로 직접 정해서 제외) */
+    public static boolean hpNerfed(Entity e) {
+        return e instanceof CartelBoss || e instanceof com.tycooncraft.mob.carrier.ScoutDestroyer;
+    }
+
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide || !(event.getEntity() instanceof LivingEntity e)) return;
         AttributeInstance mh = e.getAttribute(Attributes.MAX_HEALTH);
-        if (!nerfed(e)) {   // 0.43.9 에서 잘못 붙은 하향(적 드론)은 떼어냄
+        if (!hpNerfed(e)) {   // 하향 대상이 아닌데 붙어 있으면 떼어냄 (0.43.9 의 적 드론, 0.43.11 의 디스트로이어)
             if (mh != null && mh.hasModifier(HP_NERF)) {
                 float ratio = e.getHealth() / e.getMaxHealth();
                 mh.removeModifier(HP_NERF);

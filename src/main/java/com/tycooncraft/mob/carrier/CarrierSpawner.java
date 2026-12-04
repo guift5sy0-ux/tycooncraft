@@ -13,7 +13,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * 공중 디스트로이어 출현: 오버월드, 밤, 월드 3일째부터, 하늘이 보이는 곳에 있는 플레이어 근처.
+ * 공중 디스트로이어 출현: 오버월드, 밤, 하늘이 보이는 곳에 있는 플레이어 근처.
+ * v0.43.11: 월드 3일째 조건 대신, 누군가 정찰 디스트로이어를 (서버 합계) 12마리 잡은 뒤부터.
  * 2분마다 플레이어마다 5% (근처 160칸 안에 이미 있으면 안 나옴).
  */
 @EventBusSubscriber(modid = TycoonCraft.MODID)
@@ -26,7 +27,7 @@ public final class CarrierSpawner {
     public static void onTick(ServerTickEvent.Post e) {
         if (e.getServer().getTickCount() % EVERY != 0) return;
         ServerLevel l = e.getServer().overworld();
-        if (l.getDifficulty() == Difficulty.PEACEFUL || l.isDay() || l.getDayTime() / 24000L < MIN_DAY) return;
+        if (l.getDifficulty() == Difficulty.PEACEFUL || l.isDay() || !DestroyerProgress.unlocked(e.getServer())) return;
         for (ServerPlayer p : l.players()) {
             if (p.isCreative() || p.isSpectator() || !l.canSeeSky(p.blockPosition())) continue;
             if (l.random.nextFloat() >= CHANCE) continue;

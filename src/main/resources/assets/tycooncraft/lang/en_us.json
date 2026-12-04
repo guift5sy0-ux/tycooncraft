@@ -880,5 +880,6 @@
   "tooltip.tycooncraft.dmr_info": "Right-click: low-power scope",
   "tooltip.tycooncraft.flamethrower_info": "1 fuel canister = full tank (10s) · 9 block range · sets fires · not underwater",
   "subtitles.tycooncraft.gun.minigun_spin": "Minigun spins",
-  "subtitles.tycooncraft.gun.flame": "Flames roar"
+  "subtitles.tycooncraft.gun.flame": "Flames roar",
+  "message.tycooncraft.carrier.unlocked": "⚠ Twelve scout destroyers have fallen… flying destroyers will now descend from the night sky!"
 }
