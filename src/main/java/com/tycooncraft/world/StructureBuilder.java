@@ -613,8 +613,7 @@ public final class StructureBuilder {
     /** 테스트·명령어용: 갱단 아지트를 지금 바로 짓는다 */
     public static void hideout(ServerLevel level, BlockPos origin) {
         new StructureBuilder(level, origin).buildHideout();
-        GangHQ.MANUAL.removeIf(m -> m[0] == origin.getX() && m[2] == origin.getZ());
-        GangHQ.MANUAL.add(new long[]{origin.getX(), origin.getY(), origin.getZ(), GangHQ.SIZE});
+        GangHQ.addManual(level, origin);
     }
 
     /**

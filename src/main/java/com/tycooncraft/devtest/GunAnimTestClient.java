@@ -1097,6 +1097,7 @@ public final class GunAnimTestClient {
     static int hqX, hqY, hqZ;
     static com.tycooncraft.mob.CartelBoss hqBoss;
     static net.minecraft.world.entity.Mob tgtGang, tgtScout, tgtGang2, tgtAerial;
+    static int[] cmdHq;
 
     static void hqCam(Minecraft mc, double dx, double dy, double dz, float yaw, float pitch) {
         AutoTestClient.serverKeepPub(mc, sp -> sp.teleportTo(sp.serverLevel(), hqX + dx, hqY + dy, hqZ + dz, yaw, pitch));
@@ -1216,7 +1217,8 @@ public final class GunAnimTestClient {
             });
             case 320 -> AutoTestClient.serverKeepPub(mc, sp -> {
                 System.out.println("[AUTOTEST] v4327 gangTargets scout=" + (tgtGang.getTarget() == tgtScout) + " aerial=" + (tgtGang2.getTarget() == tgtAerial)
-                        + " t1=" + tgtGang.getTarget() + " t2=" + tgtGang2.getTarget());
+                        + " t1=" + tgtGang.getTarget() + " t2=" + tgtGang2.getTarget() + " g2alive=" + tgtGang2.isAlive() + " aerialAlive=" + tgtAerial.isAlive()
+                        + " g2pos=" + tgtGang2.position() + " aerialPos=" + tgtAerial.position() + " g2ticking=" + sp.serverLevel().isPositionEntityTicking(tgtGang2.blockPosition()));
                 for (var e : new net.minecraft.world.entity.Entity[]{tgtGang, tgtScout, tgtGang2, tgtAerial}) e.discard();
             });
             case 340 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 3등급 갑옷 획득 → 두목 확정 등장
@@ -1307,7 +1309,42 @@ public final class GunAnimTestClient {
                 sp.teleportTo(l, hqX + 59.5, hqY + 6, hqZ + 5.5, 15f, 20f);
             });
             case 860 -> AutoTestClient.shotPub(mc, "hq_18freed");
-            case 870 -> liveDone = true;
+            case 862 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.43.25 카르텔 금고: 보스 열쇠 드롭 + 금고 열기
+                var l = sp.serverLevel();
+                var box = new net.minecraft.world.phys.AABB(hqX - 2, hqY - 3, hqZ - 2, hqX + 65, hqY + 20, hqZ + 65);
+                long keys = l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box, e -> e.getItem().is(com.tycooncraft.registry.ModItems.CARTEL_KEY.get())).size();
+                var vp = new net.minecraft.core.BlockPos(hqX + com.tycooncraft.world.GangHQ.VAULT[0], hqY + com.tycooncraft.world.GangHQ.VAULT[1], hqZ + com.tycooncraft.world.GangHQ.VAULT[2]);
+                var be = l.getBlockEntity(vp) instanceof com.tycooncraft.blackmarket.LockedChestBlockEntity c ? c : null;
+                boolean deniedNoKey = be != null && !com.tycooncraft.blackmarket.LockedChestBlock.tryOpen(sp, be);
+                sp.closeContainer();
+                sp.getInventory().add(new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.CARTEL_KEY.get()));
+                int filled = be == null ? -1 : be.filled();
+                boolean opened = be != null && com.tycooncraft.blackmarket.LockedChestBlock.tryOpen(sp, be);
+                sp.closeContainer();
+                System.out.println("[AUTOTEST] v4325 cartel keyDrops=" + keys + " lootDrops=" + com.tycooncraft.mob.CartelBoss.lootDrops + " vault=" + (be != null) + " filled=" + filled
+                        + " deniedNoKey=" + deniedNoKey + " opened=" + opened + " keyLeft=" + sp.getInventory().countItem(com.tycooncraft.registry.ModItems.CARTEL_KEY.get()));
+            });
+            case 866 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.43.28 /tycoon ganghq
+                var l = sp.serverLevel();
+                int x = hqX + 260, z = hqZ + 40;
+                for (int cx = (x - 100) >> 4; cx <= (x + 40) >> 4; cx++) for (int cz = (z - 100) >> 4; cz <= (z + 20) >> 4; cz++) l.getChunk(cx, cz);
+                int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                sp.teleportTo(l, x + 0.5, y, z + 0.5, 180f, 0f);
+                int before = com.tycooncraft.world.GangHQ.MANUAL.size();
+                int r;
+                try { r = sp.server.getCommands().getDispatcher().execute("tycoon ganghq", sp.createCommandSourceStack().withPermission(4)); } catch (Exception ex) { r = -1; System.out.println("[AUTOTEST] v4328 cmd error " + ex); }
+                int[] hq = com.tycooncraft.world.GangHQ.find(l, new net.minecraft.core.BlockPos(x, y, z - 30));
+                var tag = new net.minecraft.nbt.CompoundTag();
+                new com.tycooncraft.world.GangHQ.Data().save(tag, l.registryAccess());
+                cmdHq = hq;
+                System.out.println("[AUTOTEST] v4328 ganghq cmd=" + r + " manual=" + before + "->" + com.tycooncraft.world.GangHQ.MANUAL.size() + " found=" + java.util.Arrays.toString(hq)
+                        + " saved=" + tag.getLongArray("m").length + " hall=" + (hq == null ? null : l.getBlockState(new net.minecraft.core.BlockPos(hq[0] + 31, hq[1] + 2, hq[2] + 7)).getBlock()));
+                sp.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                sp.teleportTo(l, x + 0.5, y + 34, z + 26.5, 180f, 38f);
+            });
+            case 960 -> AutoTestClient.shotPub(mc, "hq_19command");
+            case 970 -> liveDone = true;
             default -> {
             }
         }

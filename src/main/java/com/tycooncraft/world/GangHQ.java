@@ -106,6 +106,7 @@ public final class GangHQ {
         }
         if (s.getTickCount() % 100 != 0) return;
         ServerLevel ow = s.overworld();
+        Data.get(ow);   // 명령어로 지은 본거지 목록 불러오기
         Set<Long> done = new HashSet<>();
         for (ServerPlayer p : ow.players()) {
             if (p.isSpectator()) continue;
@@ -113,6 +114,14 @@ public final class GangHQ {
             if (hq == null || !done.add(BlockPos.asLong(hq[0], hq[1], hq[2]))) continue;
             tickHQ(ow, hq);
         }
+    }
+
+    /** v0.43.28: 명령어로 지은 본거지 — 월드에 저장해서 다시 접속해도 갱단 보충·보스 등장이 됨 */
+    public static void addManual(ServerLevel l, BlockPos o) {
+        Data d = Data.get(l);
+        MANUAL.removeIf(m -> m[0] == o.getX() && m[2] == o.getZ());
+        MANUAL.add(new long[]{o.getX(), o.getY(), o.getZ(), SIZE});
+        d.setDirty();
     }
 
     /** 이 위치가 속한 본거지 {원점 x, y, z, 크기} */
@@ -254,10 +263,16 @@ public final class GangHQ {
 
     /** 본거지별 다음 두목 등장일 */
     public static class Data extends SavedData {
+        static Object loadedFor;
         final java.util.Map<Long, Long> next = new java.util.HashMap<>();
 
         static Data get(ServerLevel l) {
-            return l.getServer().overworld().getDataStorage().computeIfAbsent(new Factory<>(Data::new, Data::load), "tycooncraft_gang_hq");
+            var st = l.getServer().overworld().getDataStorage();
+            if (loadedFor != st) {   // 다른 월드로 들어가면 예전 월드의 수동 본거지 목록을 비움
+                loadedFor = st;
+                MANUAL.clear();
+            }
+            return st.computeIfAbsent(new Factory<>(Data::new, Data::load), "tycooncraft_gang_hq");
         }
 
         long next(long key) {
@@ -273,6 +288,9 @@ public final class GangHQ {
             Data d = new Data();
             long[] k = t.getLongArray("k"), v = t.getLongArray("v");
             for (int i = 0; i < Math.min(k.length, v.length); i++) d.next.put(k[i], v[i]);
+            MANUAL.clear();
+            long[] m = t.getLongArray("m");
+            for (int i = 0; i + 3 < m.length; i += 4) MANUAL.add(new long[]{m[i], m[i + 1], m[i + 2], m[i + 3]});
             return d;
         }
 
@@ -280,6 +298,9 @@ public final class GangHQ {
         public CompoundTag save(CompoundTag t, HolderLookup.Provider r) {
             t.putLongArray("k", next.keySet().stream().mapToLong(Long::longValue).toArray());
             t.putLongArray("v", next.values().stream().mapToLong(Long::longValue).toArray());
+            long[] m = new long[MANUAL.size() * 4];
+            for (int i = 0; i < MANUAL.size(); i++) System.arraycopy(MANUAL.get(i), 0, m, i * 4, 4);
+            t.putLongArray("m", m);
             return t;
         }
     }

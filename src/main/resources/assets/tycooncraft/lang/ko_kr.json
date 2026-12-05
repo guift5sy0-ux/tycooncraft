@@ -907,5 +907,6 @@
   "tooltip.tycooncraft.cartel_key": "갱단 본거지 보스 홀 금고실의 카르텔 금고를 한 번 엽니다 (사용하면 사라짐)",
   "block.tycooncraft.cartel_vault": "카르텔 금고",
   "message.tycooncraft.cartel_vault.locked": "🔒 카르텔 금고다 — 카르텔 보스가 가진 금고 열쇠가 필요하다",
-  "message.tycooncraft.cartel_vault.unlocked": "🔓 카르텔 금고를 열었다!"
+  "message.tycooncraft.cartel_vault.unlocked": "🔓 카르텔 금고를 열었다!",
+  "message.tycooncraft.built.ganghq": "갱단 본거지를 지었어요! 북쪽 대문 안으로 들어가면 갱단이 기다려요. 보스는 모든 플레이어가 3등급 이상 갑옷을 얻으면 나와요."
 }

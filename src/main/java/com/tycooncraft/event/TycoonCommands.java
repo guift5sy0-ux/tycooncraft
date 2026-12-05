@@ -57,6 +57,7 @@ public final class TycoonCommands {
                 .requires(src -> src.hasPermission(2))
                 .then(Commands.literal("village").executes(ctx -> build(ctx, "village")))
                 .then(Commands.literal("ruin").executes(ctx -> build(ctx, "ruin")))
+                .then(Commands.literal("ganghq").executes(ctx -> build(ctx, "ganghq")))   // v0.43.28 갱단 본거지
                 .then(Commands.literal("nearest").executes(TycoonCommands::nearest)));
     }
 
@@ -134,6 +135,8 @@ public final class TycoonCommands {
         BlockPos pos = p.blockPosition();
         switch (type) {
             case "village" -> StructureBuilder.village(p.serverLevel(), pos.offset(4, 0, -16));
+            // 본거지(63×63)는 플레이어 북쪽에: 남쪽 대문 바로 앞에 서게
+            case "ganghq" -> StructureBuilder.hideout(p.serverLevel(), pos.offset(-com.tycooncraft.world.GangHQ.SIZE / 2, 0, -com.tycooncraft.world.GangHQ.SIZE - 4));
             default -> StructureBuilder.ruin(p.serverLevel(), pos.offset(2, 0, -7));
         }
         p.sendSystemMessage(Component.translatable("message.tycooncraft.built." + type).withStyle(ChatFormatting.GOLD));
