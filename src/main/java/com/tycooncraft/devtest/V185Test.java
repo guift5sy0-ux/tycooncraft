@@ -399,7 +399,7 @@ public final class V185Test {
         sp.setYRot(0); sp.setXRot(8);
         for (var e : sl.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, proto.getBoundingBox().inflate(40), e -> e != proto)) e.discard();   // 시야 가리는 슬라임 등 정리
         protoTarget = EntityType.ZOMBIE.create(sl);
-        protoTarget.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 12.5, 180, 0);
+        protoTarget.moveTo(p.getX() + 0.5 - 1.75, p.getY(), p.getZ() + 12.5, 180, 0);   // v0.43.21: 개틀링은 평행 사격 → 오른팔 앞줄에
         protoTarget.setNoAi(true);
         protoTarget.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));   // 햇빛에 타지 않게
         protoTarget.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400);
@@ -417,8 +417,8 @@ public final class V185Test {
 
     static void protoFire(ServerPlayer sp) {
         if (proto == null) return;
-        Vec3 c = protoTarget.getBoundingBox().getCenter().subtract(sp.getEyePosition());
-        sp.setYRot((float) (Math.atan2(-c.x, c.z) * 180 / Math.PI));
+        Vec3 c = protoTarget.getBoundingBox().getCenter().subtract(proto.muzzle(true, 1f));   // v0.43.21: 오른팔 총구에서 겨눔 (상체는 정면 그대로)
+        sp.setYRot(proto.torsoYaw());
         sp.setXRot((float) (-Math.atan2(c.y, c.horizontalDistance()) * 180 / Math.PI));
         proto.action(sp, com.tycooncraft.mech.ProtoDestroyer.ACT_FIRE);
     }

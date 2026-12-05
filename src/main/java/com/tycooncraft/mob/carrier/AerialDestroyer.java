@@ -48,7 +48,8 @@ public class AerialDestroyer extends Monster {
     /** v0.28 하향: 동력원 체력 -20% (150→120), 정찰기 최대 2, 드론 최대 6, 드론 피해 -10% */
     public static final float CORE_HP = 150f,   // v0.43.11: 120 → 150
             BLAST = 6f * 1.2f;
-    public static final int MAX_SCOUTS = 2, MAX_DRONES = 6, HANGAR_EVERY = 260, DRONE_EVERY = 80;
+    public static final int MAX_SCOUTS = 2, MAX_DRONES = 4,   // v0.43.21: 드론 최대 6 → 4
+            HANGAR_EVERY = 260, DRONE_EVERY = 80;
     /** 드론이 모체에서 벗어날 수 있는 최대 거리 */
     public static final double DRONE_LEASH = 50;
     /** 동력원 위치 (몸 기준: x 오른쪽, z 앞) */

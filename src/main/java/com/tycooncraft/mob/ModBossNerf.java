@@ -21,7 +21,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 @EventBusSubscriber(modid = TycoonCraft.MODID)
 public final class ModBossNerf {
     static final ResourceLocation HP_NERF = TycoonCraft.id("boss_hp_nerf");
-    public static final float HP_MULT = 0.85f, DMG_MULT = 0.9f;
+    public static final float HP_MULT = 0.85f, DMG_MULT = 0.9f, AERIAL_DMG_MULT = 0.75f;
     /** v0.43.18: 카르텔 보스는 피해 20% 더 하향 (0.9 × 0.8), v0.43.20: 또 20% (× 0.8) */
     public static final float CARTEL_DMG_MULT = DMG_MULT * 0.8f * 0.8f;
     public static int dmgReduced;
@@ -62,6 +62,10 @@ public final class ModBossNerf {
             return;
         }
         Entity src = event.getSource().getEntity();
+        if (src instanceof com.tycooncraft.mob.carrier.AerialDestroyer && src != event.getEntity()) {   // v0.43.21: 플라잉 디스트로이어 자체 피해(추락 폭발 등) 25% 하향
+            event.setAmount(event.getAmount() * AERIAL_DMG_MULT);
+            return;
+        }
         if (src == null || src == event.getEntity() || !nerfed(src)) return;
         event.setAmount(event.getAmount() * (src instanceof CartelBoss ? CARTEL_DMG_MULT : DMG_MULT));
         dmgReduced++;

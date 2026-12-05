@@ -25,12 +25,20 @@ import net.minecraft.world.phys.Vec3;
 
 /** 눈에 보이는 총알: 빛나는 탄 줄기가 총구에서 탄착점까지 날아가고, 총구 화염 · 스치는 소리 · 탄착 파편 */
 public final class BulletFx {
-    public static int spawned, flashRenders, smokeRenders;
+    public static int spawned, flashRenders, smokeRenders, mechShots;
 
     public static void spawn(TracerPayload p) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        if (p.shooter() >= 0) GunAnim.shot(p.shooter());
+        // v0.43.21: 프로토 디스트로이어 개틀링 — 섬광·총알은 지금 화면의 팔 총구 끝에서 (서버 틱 위치 대신)
+        var mechRider = p.shooter() >= 0 ? mc.level.getEntity(p.shooter()) : null;
+        if (mechRider != null && mechRider.getVehicle() instanceof com.tycooncraft.mech.ProtoDestroyer mech) {
+            float ptk = mc.getTimer().getGameTimeDeltaPartialTick(false);
+            Vec3 r = mech.muzzle(true, ptk), l = mech.muzzle(false, ptk);
+            Vec3 from = r.distanceToSqr(p.from()) <= l.distanceToSqr(p.from()) ? r : l;
+            p = new TracerPayload(from, p.to(), p.kind(), p.impact(), p.shooter(), p.speed(), p.flash());
+            mechShots++;
+        } else if (p.shooter() >= 0) GunAnim.shot(p.shooter());
         boolean mine = mc.player != null && mc.player.getId() == p.shooter();
         boolean fp = mine && mc.options.getCameraType().isFirstPerson() && mc.player.getVehicle() == null;
         if (fp) {
@@ -66,7 +74,7 @@ public final class BulletFx {
         // 탄피 배출: 사람이 든 총만 (포탑·차량·전투기 제외). v0.32: 입체 탄피, 펌프·노리쇠 총은 손으로 당길 때
         var shooter = mc.level.getEntity(p.shooter());
         if (shooter instanceof net.minecraft.world.entity.LivingEntity le && !(shooter.getVehicle() != null && !(shooter.getVehicle() instanceof net.minecraft.world.entity.LivingEntity))
-                && p.kind() != 3 && !(shooter instanceof com.tycooncraft.mech.ProtoDestroyer) && !(shooter instanceof com.tycooncraft.mob.DestroyerGolem)
+                && p.kind() != 3 && !(shooter instanceof com.tycooncraft.mech.ProtoDestroyer) && !(shooter.getVehicle() instanceof com.tycooncraft.mech.ProtoDestroyer) && !(shooter instanceof com.tycooncraft.mob.DestroyerGolem)
                 && mc.level.getGameTime() != lastShellTick.getOrDefault(p.shooter(), -1L)) {
             lastShellTick.put(p.shooter(), mc.level.getGameTime());
             var kind = com.tycooncraft.client.gun.GunKind.of(le.getMainHandItem());

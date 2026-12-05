@@ -81,6 +81,11 @@ public final class GunAnimTestClient {
             si = -2;
             wait = 0;
             if (System.getenv("TC_NEWGUNS") != null) liveT = 5999;   // v0.43 새 총: 동작 컷 다음 실사격
+            if (System.getenv("TC_MECHVIEW") != null) {   // v0.43.21 프로토 디스트로이어
+                gi = KINDS.length;
+                liveT = 10999;
+                wait = 40;
+            }
             if (System.getenv("TC_HQVIEW") != null) {   // v0.43.16 갱단 본거지 + 카르텔 두목
                 gi = KINDS.length;
                 liveT = 9999;
@@ -197,6 +202,10 @@ public final class GunAnimTestClient {
     static void live(Minecraft mc, int phaseT) {
         var o = mc.options;
         liveT++;
+        if (liveT >= 11000) {
+            mechView(mc, liveT - 11000);
+            return;
+        }
         if (liveT >= 10000) {
             hqView(mc, liveT - 10000);
             return;
@@ -1271,6 +1280,132 @@ public final class GunAnimTestClient {
             });
             case 860 -> AutoTestClient.shotPub(mc, "hq_18freed");
             case 870 -> liveDone = true;
+            default -> {
+            }
+        }
+    }
+
+    // ── v0.43.21 프로토 디스트로이어: 상체 회전 속도 · 개틀링 총구/방향 (3인칭) ──
+    static com.tycooncraft.mech.ProtoDestroyer mvMech;
+    static net.minecraft.world.entity.LivingEntity mvTarget;
+
+    static void mechView(Minecraft mc, int t) {
+        var o = mc.options;
+        if (t >= 60 && t <= 200 && t % 2 == 0 && mvMech != null)   // 쏘는 동안 계속 방아쇠
+            AutoTestClient.serverKeepPub(mc, sp -> mvMech.action(sp, com.tycooncraft.mech.ProtoDestroyer.ACT_FIRE));
+        switch (t) {
+            case 1 -> {
+                o.hideGui = true;
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    var sl = sp.serverLevel();
+                    sl.setDayTime(6000);
+                    sl.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, sl.getServer());
+                    var base = sp.blockPosition().offset(30, 0, 0);
+                    int gy = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, base.getX(), base.getZ());
+                    for (var e : sl.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(base).inflate(60))) e.discard();
+                    var m = com.tycooncraft.registry.ModEntities.PROTO_DESTROYER.get().create(sl);
+                    m.moveTo(base.getX() + 0.5, gy, base.getZ() + 0.5, 0, 0);
+                    m.setYBodyRot(0);
+                    sl.addFreshEntity(m);
+                    mvMech = m;
+                    for (int i = -1; i <= 1; i++) {
+                        var z = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(sl);
+                        z.moveTo(base.getX() + 0.5 + i * 4, gy, base.getZ() + 16.5, 180, 0);
+                        z.setNoAi(true);
+                        sl.addFreshEntity(z);
+                    }
+                    sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                    sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 99999, 4, false, false));
+                    sp.getInventory().add(new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.HEAVY_AMMO.get(), 64));
+                    var zt = net.minecraft.world.entity.EntityType.HUSK.create(sl);   // 오른팔 앞줄 과녁
+                    zt.moveTo(base.getX() + 0.5 - 1.75, gy, base.getZ() + 12.5, 180, 0);
+                    zt.setNoAi(true);
+                    zt.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400);
+                    zt.setHealth(400);
+                    sl.addFreshEntity(zt);
+                    mvTarget = zt;
+                    sp.teleportTo(sl, m.getX() + 2, m.getY(), m.getZ(), 0f, 0f);
+                });
+            }
+            case 6 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                boolean ok = sp.startRiding(mvMech, true);
+                sp.setYRot(0);
+                sp.setXRot(5);
+                System.out.println("[AUTOTEST] v4321 mech mount=" + ok);
+            });
+            case 20 -> {   // 시선을 60° 돌림 → 상체가 천천히 따라옴
+                o.setCameraType(CameraType.THIRD_PERSON_BACK);
+                mc.player.setYRot(60f);
+                mc.player.yRotO = 60f;
+            }
+            case 25 -> System.out.println(String.format("[AUTOTEST] v4321 torso after5=%.1f (시선 60, %.1f°/틱) legs=%.1f",
+                    mvMech.torsoYaw(1f), com.tycooncraft.mech.ProtoDestroyer.TORSO_TURN, mvMech.getYRot()));
+            case 40 -> {
+                System.out.println(String.format("[AUTOTEST] v4321 torso after20=%.1f legs=%.1f", mvMech.torsoYaw(1f), mvMech.getYRot()));
+                mc.player.setYRot(0f);
+                mc.player.yRotO = 0f;
+                // 오른팔 총구에서 과녁 가운데로 (팔이 기울면 총구도 움직이므로 두 번 맞춤)
+                float pitch = 4f;
+                for (int k = 0; k < 3; k++) {
+                    mc.player.setXRot(pitch);
+                    mc.player.xRotO = pitch;
+                    var c = mvTarget.getBoundingBox().getCenter().subtract(mvMech.muzzle(true, 1f));
+                    pitch = (float) (-Math.atan2(c.y, c.horizontalDistance()) * 180 / Math.PI);
+                }
+                mc.player.setXRot(pitch);
+                mc.player.xRotO = pitch;
+            }
+            case 81 -> AutoTestClient.shotPub(mc, "mech_1fire_back");
+            case 85 -> AutoTestClient.serverKeepPub(mc, sp -> System.out.println("[AUTOTEST] v4321 rightLaneTarget dmg=" + (400 - mvTarget.getHealth()) + " alive=" + mvTarget.isAlive()
+                    + " pos=" + mvTarget.position().subtract(mvMech.position()) + " torso=" + mvMech.torsoYaw() + " pitch=" + sp.getXRot()));
+            case 86 -> {
+                var a = mvMech.gunDir(1f);
+                var r = mvMech.muzzle(true, 1f).subtract(mvMech.position());
+                var l = mvMech.muzzle(false, 1f).subtract(mvMech.position());
+                System.out.println(String.format("[AUTOTEST] v4321 gunDir=(%.2f,%.2f,%.2f) muzzleR=(%.2f,%.2f,%.2f) muzzleL=(%.2f,%.2f,%.2f) shots=%d clientMechFx=%d",
+                        a.x, a.y, a.z, r.x, r.y, r.z, l.x, l.y, l.z, com.tycooncraft.mech.ProtoDestroyer.shots, com.tycooncraft.client.BulletFx.mechShots));
+                o.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            }
+            case 101 -> AutoTestClient.shotPub(mc, "mech_2fire_front");
+            case 104 -> {   // 위를 겨누고 쏨 (팔·총구가 같이 들림)
+                o.setCameraType(CameraType.THIRD_PERSON_BACK);
+                mc.player.setXRot(-25f);
+                mc.player.xRotO = -25f;
+            }
+            case 123 -> AutoTestClient.shotPub(mc, "mech_3fire_up");
+            case 126 -> {   // 옆에서 보기: 시선을 90° 돌리면 상체는 천천히 — 사격 방향은 상체 정면
+                mc.player.setYRot(90f);
+                mc.player.yRotO = 90f;
+                mc.player.setXRot(10f);
+                mc.player.xRotO = 10f;
+            }
+            case 133 -> AutoTestClient.shotPub(mc, "mech_4turning");
+            case 141 -> AutoTestClient.shotPub(mc, "mech_5turning2");
+            case 149 -> AutoTestClient.shotPub(mc, "mech_6turning3");
+            case 152 -> {   // 3인칭에서 HUD 켜고: 양팔 총알 닿는 곳 표시
+                o.hideGui = false;
+                mc.player.setYRot(130f);
+                mc.player.yRotO = 130f;
+                mc.player.setXRot(8f);
+                mc.player.xRotO = 8f;
+            }
+            case 156 -> AutoTestClient.shotPub(mc, "mech_7marks_turning");
+            case 190 -> AutoTestClient.shotPub(mc, "mech_8marks_settled");
+            case 192 -> {
+                o.setCameraType(CameraType.FIRST_PERSON);
+            }
+            case 200 -> {
+                AutoTestClient.shotPub(mc, "mech_9cockpit");
+                System.out.println("[AUTOTEST] v4321 marksDrawn=" + com.tycooncraft.client.mech.ProtoClient.marksDrawn);
+            }
+            case 210 -> {
+                o.setCameraType(CameraType.FIRST_PERSON);
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    sp.stopRiding();
+                    mvMech.discard();
+                });
+            }
+            case 214 -> liveDone = true;
             default -> {
             }
         }

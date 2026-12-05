@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class MiniDrone extends Monster {
     /** v0.28: 4 → 3.6 (플라잉 디스트로이어 피해 -10%) · 편대 드론은 4 그대로 */
-    public static final float DAMAGE = 3.6f, ALLY_DAMAGE = 4f;
+    public static final float DAMAGE = 3.6f * 0.75f, ALLY_DAMAGE = 4f;   // v0.43.21: 적 드론(플라잉 디스트로이어) 피해 25% 하향
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> ALLY =
             net.minecraft.network.syncher.SynchedEntityData.defineId(MiniDrone.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
 

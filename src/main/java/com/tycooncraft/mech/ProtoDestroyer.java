@@ -66,6 +66,10 @@ public class ProtoDestroyer extends PathfinderMob {
     public int animT, lastAttack;
     public static int shots, rockets, slams, dryFires;
     private int rocketsLeft;
+    /** v0.43.21: 회전 속도 50% 하향 — 다리 3.5 → 1.75°/틱, 상체(양팔)도 시선을 즉시 따라가지 않고 이 속도로 돎 */
+    public static final float LEG_TURN = 1.75f, TORSO_TURN = 4.5f, ARM_PITCH_MAX = 35f;
+    private float torso, torsoO;
+    private boolean torsoInit;
 
     public ProtoDestroyer(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -155,7 +159,7 @@ public class ProtoDestroyer extends PathfinderMob {
         super.tickRidden(rider, input);
         float yaw = rider.getYRot();
         float d = Mth.wrapDegrees(yaw - getYRot());
-        setYRot(getYRot() + Mth.clamp(d, -3.5f, 3.5f));   // 육중하게 천천히 돎
+        setYRot(getYRot() + Mth.clamp(d, -LEG_TURN, LEG_TURN));   // 육중하게 천천히 돎
         yRotO = getYRot();
         yBodyRot = yHeadRot = getYRot();
         setXRot(rider.getXRot() * 0.5f);
@@ -181,11 +185,47 @@ public class ProtoDestroyer extends PathfinderMob {
      * 시점과 팔이 따로 놀지 않게 조종석 위치·총구도 이 방향 기준.
      */
     public float torsoYaw() {
-        return getFirstPassenger() instanceof Player p ? p.getYRot() : yBodyRot;
+        return torsoInit ? torso : yBodyRot;
     }
 
     public float torsoYaw(float pt) {
-        return getFirstPassenger() instanceof Player p ? Mth.rotLerp(pt, p.yRotO, p.getYRot()) : Mth.rotLerp(pt, yBodyRotO, yBodyRot);
+        return torsoInit ? Mth.rotLerp(pt, torsoO, torso) : Mth.rotLerp(pt, yBodyRotO, yBodyRot);
+    }
+
+    /** 상체가 조종사 시선 쪽으로 TORSO_TURN 씩 따라 돎 (서버·클라이언트 모두 같은 계산) */
+    private void turnTorso() {
+        if (!torsoInit) {
+            torso = torsoO = yBodyRot;
+            torsoInit = true;
+        }
+        torsoO = torso;
+        float want = getFirstPassenger() instanceof Player p ? p.getYRot() : yBodyRot;
+        torso += Mth.clamp(Mth.wrapDegrees(want - torso), -TORSO_TURN, TORSO_TURN);
+    }
+
+    /** 팔(개틀링) 위아래 각도: 조종사 시선, ±35° (모델의 팔 회전과 같은 값) */
+    public float armPitch(float pt) {
+        return getFirstPassenger() instanceof Player p ? Mth.clamp(Mth.lerp(pt, p.xRotO, p.getXRot()), -ARM_PITCH_MAX, ARM_PITCH_MAX) : 0f;
+    }
+
+    /** 개틀링이 겨누는 방향 = 상체 정면 + 팔 각도 (양팔 평행 — 안쪽·바깥쪽으로 꺾어 쏘지 않음) */
+    public Vec3 gunDir(float pt) {
+        float yaw = torsoYaw(pt) * Mth.DEG_TO_RAD, pitch = armPitch(pt) * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.sin(yaw) * Mth.cos(pitch), -Mth.sin(pitch), Mth.cos(yaw) * Mth.cos(pitch));
+    }
+
+    /**
+     * 총구 끝 월드 좌표 (모델 ProtoDestroyerGeo 그대로): 팔 축 (좌우 ±21, 높이 55, 앞 1)/16 블록에서
+     * 총열 끝까지 (바깥 7, 앞 38.4)/16 — 팔이 위아래로 꺾이면 총구도 같이 움직임
+     */
+    public Vec3 muzzle(boolean right, float pt) {
+        float yaw = torsoYaw(pt) * Mth.DEG_TO_RAD, pitch = armPitch(pt) * Mth.DEG_TO_RAD;
+        double fx = -Mth.sin(yaw), fz = Mth.cos(yaw), rx = -fz, rz = fx;
+        double side = (right ? 1 : -1) * (21 + 7) / 16.0;
+        double L = 38.4 / 16.0;
+        double up = 55 / 16.0 - L * Mth.sin(pitch), fwd = 1 / 16.0 + L * Mth.cos(pitch);
+        Vec3 base = new Vec3(Mth.lerp(pt, xo, getX()), Mth.lerp(pt, yo, getY()), Mth.lerp(pt, zo, getZ()));
+        return base.add(fx * fwd + rx * side, up, fz * fwd + rz * side);
     }
 
     @Override
@@ -270,8 +310,9 @@ public class ProtoDestroyer extends PathfinderMob {
             playSound(SoundEvents.FIRE_EXTINGUISH, 1.5f, 0.6f);
         }
         ServerLevel sl = (ServerLevel) level();
-        Vec3 muzzle = local(shots % 2 == 0 ? 1.75 : -1.75, 3.4, 2.5);   // 오른팔·왼팔 번갈아
-        Vec3 aim = aimPoint(rider).subtract(muzzle).normalize();
+        // v0.43.21: 오른팔·왼팔 번갈아, 실제 총구 끝에서 팔이 겨눈 방향 그대로 (조준점으로 꺾어 모으지 않음)
+        Vec3 muzzle = muzzle(shots % 2 == 0, 1f);
+        Vec3 aim = gunDir(1f);
         aim = aim.add(random.nextGaussian() * 0.02, random.nextGaussian() * 0.015, random.nextGaussian() * 0.02).normalize();
         Ballistics.shoot(sl, rider, muzzle, aim, 70, GUN_DMG, 1, 1.3f, false, true, damageSources().playerAttack(rider), e -> e != this && e != rider);
         // v0.20.0: 총구 섬광·연기는 BulletFx 가 그림
@@ -298,6 +339,7 @@ public class ProtoDestroyer extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
+        turnTorso();
         if (level().isClientSide) {
             int a = attack();
             if (a != lastAttack) {
@@ -319,7 +361,7 @@ public class ProtoDestroyer extends PathfinderMob {
                 if (rider != null && rocketsLeft > 0 && (attackT == 6 || attackT == 12 || attackT == 18) && take(rider, ModItems.ROCKET.get())) {
                     rocketsLeft--;
                     Vec3 from = local(-1.75, 4.4, 1.3);
-                    Vec3 dir = aimPoint(rider).subtract(from).normalize();
+                    Vec3 dir = aimPoint(rider).subtract(from).normalize();   // 로켓은 조준점으로 (유도 느낌)
                     level().addFreshEntity(RocketEntity.create(ModEntities.ROCKET.get(), level(), rider, from.add(dir.scale(1.6)), dir.scale(1.3), RocketEntity.ROCKET, 2.4f));
                     playSound(ModSounds.RPG_FIRE.get(), 2.5f, 1.0f);
                     rockets++;

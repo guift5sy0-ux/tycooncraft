@@ -81,12 +81,10 @@ public final class ProtoClient {
             hull.xRot += Mth.sin(age * 0.05f) * 0.008f;                  // 대기 중 미세한 떨림
             // v0.38.1 상체(조종석·양팔)가 조종사 시선을 곧바로 따라 돎 — 다리만 천천히. 위아래는 팔이 시선 그대로
             float ptk = pt();
-            float aimPitchDeg = e.getXRot();
             float twist = Mth.wrapDegrees(e.torsoYaw(ptk) - Mth.rotLerp(ptk, e.yBodyRotO, e.yBodyRot));
-            if (e.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player rider) aimPitchDeg = Mth.lerp(ptk, rider.xRotO, rider.getXRot());
             hull.yRot += twist * Mth.DEG_TO_RAD;
             lastTwist = twist;
-            float aimPitch = Mth.clamp(aimPitchDeg, -35, 35) * Mth.DEG_TO_RAD;
+            float aimPitch = e.armPitch(ptk) * Mth.DEG_TO_RAD;   // v0.43.21: 서버 총구 계산과 같은 값
             b.get("arm_left").xRot += aimPitch;
             b.get("arm_right").xRot += aimPitch;
             float t = e.animT + pt();
@@ -217,6 +215,7 @@ public final class ProtoClient {
     public static void hud(RenderGuiEvent.Post e) {
         ProtoDestroyer m = piloting();
         Minecraft mc = Minecraft.getInstance();
+        if (m != null && !mc.options.hideGui) gunMarks(e.getGuiGraphics(), m, e.getPartialTick().getGameTimeDeltaPartialTick(false));
         if (m == null || mc.options.hideGui || CockpitHud.cockpit() != null) return;   // 1인칭은 조종석 화면(CockpitHud)
         GuiGraphics g = e.getGuiGraphics();
         int w = g.guiWidth(), h = g.guiHeight();
@@ -237,6 +236,40 @@ public final class ProtoClient {
                 m.rocketCd() > 0 || (!cr && rockets == 0) ? 0xFF909090 : 0xFF80FF80);
         g.drawString(font, Component.translatable(m.slamCd() > 0 ? "hud.tycooncraft.proto.stomp_wait" : "hud.tycooncraft.proto.stomp"), x, y + 29,
                 m.slamCd() > 0 ? 0xFF909090 : 0xFF80FF80);
+    }
+
+    public static int marksDrawn;
+
+    /**
+     * v0.43.21 개틀링은 상체 정면으로 평행하게 쏘므로(조준점으로 모이지 않음), 양팔 총알이 닿는 곳을 화면에 작은 표시로 보여 줌.
+     * 상체가 시선을 천천히 따라오는 동안 표시가 십자선 쪽으로 미끄러져 옴.
+     */
+    static void gunMarks(GuiGraphics g, ProtoDestroyer m, float pt) {
+        Minecraft mc = Minecraft.getInstance();
+        var cam = mc.gameRenderer.getMainCamera();
+        net.minecraft.world.phys.Vec3 cp = cam.getPosition();
+        org.joml.Vector3f f = cam.getLookVector(), u = cam.getUpVector(), l = cam.getLeftVector();
+        double tan = Math.tan(Math.toRadians(mc.options.fov().get() * mc.player.getFieldOfViewModifier()) / 2);
+        int w = g.guiWidth(), h = g.guiHeight();
+        net.minecraft.world.phys.Vec3 dir = m.gunDir(pt);
+        for (boolean right : new boolean[]{true, false}) {
+            net.minecraft.world.phys.Vec3 from = m.muzzle(right, pt), to = from.add(dir.scale(70));
+            var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+            net.minecraft.world.phys.Vec3 at = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? to : hit.getLocation();
+            net.minecraft.world.phys.Vec3 v = at.subtract(cp);
+            double z = v.x * f.x() + v.y * f.y() + v.z * f.z();
+            if (z < 0.5) continue;
+            double sx = -(v.x * l.x() + v.y * l.y() + v.z * l.z()) / z, sy = (v.x * u.x() + v.y * u.y() + v.z * u.z()) / z;
+            int px = (int) Math.round(w / 2.0 + sx / tan * (h / 2.0)), py = (int) Math.round(h / 2.0 - sy / tan * (h / 2.0));
+            if (px < 0 || py < 0 || px > w || py > h) continue;
+            int c = m.overheated() ? 0xC0FF4030 : 0xC0FFB040;
+            g.fill(px - 4, py - 4, px - 1, py - 3, c); g.fill(px - 4, py - 4, px - 3, py - 1, c);   // ⌜ ⌝ ⌞ ⌟
+            g.fill(px + 1, py - 4, px + 4, py - 3, c); g.fill(px + 3, py - 4, px + 4, py - 1, c);
+            g.fill(px - 4, py + 3, px - 1, py + 4, c); g.fill(px - 4, py + 1, px - 3, py + 4, c);
+            g.fill(px + 1, py + 3, px + 4, py + 4, c); g.fill(px + 3, py + 1, px + 4, py + 4, c);
+            marksDrawn++;
+        }
     }
 
     static void bar(GuiGraphics g, int x, int y, float f, int col, Component label, net.minecraft.client.gui.Font font) {
