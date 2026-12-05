@@ -173,7 +173,7 @@ public final class CockpitHud {
         for (int i = 0; i < 4; i++) lamp(g, px + 24 + i * 12, ly, i < lit ? (rReady ? GREEN : AMBER) : 0xFF303030);
         g.drawString(font, "STMP", px + 76, ly + 1, AMBER_DIM, false);
         lamp(g, px + 104, ly, m.slamCd() > 0 ? 0xFF303030 : GREEN);
-        g.drawString(font, m.focus() ? "FOCUS" : "PARA", px + 118, ly + 1, m.focus() ? AMBER : AMBER_DIM, false);   // v0.43.22 사격 방식 (B)
+        g.drawString(font, m.auto() ? (m.autoTarget() != null ? "AUTO*" : "AUTO") : m.focus() ? "FOCUS" : "PARA", px + 118, ly + 1, m.mode() > 0 ? AMBER : AMBER_DIM, false);   // v0.43.22 사격 방식 (B)
         // 오른쪽: 속도·고도 + 경고등
         double spd = m.getDeltaMovement().horizontalDistance() * 20 * 3.6;
         int rx = w - 110;

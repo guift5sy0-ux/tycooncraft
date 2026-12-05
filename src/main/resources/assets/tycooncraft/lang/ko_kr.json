@@ -569,7 +569,7 @@
   "entity.tycooncraft.proto_destroyer": "프로토 디스트로이어",
   "item.tycooncraft.proto_destroyer": "프로토 디스트로이어",
   "tooltip.tycooncraft.proto.1": "땅에 우클릭해 배치 → 우클릭으로 탑승",
-  "tooltip.tycooncraft.proto.2": "좌클릭(누르기) 양팔 개틀링 [중탄] · B 정면/집중 사격 전환 · 우클릭 로켓 3연발 [로켓] · 스페이스 점프",
+  "tooltip.tycooncraft.proto.2": "좌클릭(누르기) 양팔 개틀링 [중탄] · B 정면/집중/자동 조준 · 우클릭 로켓 3연발 [로켓] · 스페이스 점프",
   "tooltip.tycooncraft.proto.3": "높이 뛰어 착지하면 충격파 · 탑승자는 기체가 대신 맞아줌",
   "tooltip.tycooncraft.proto.4": "웅크리고 빈손 우클릭: 회수 · 철/강철 주괴: 수리",
   "tooltip.tycooncraft.proto.health": "기체 체력 %s / %s",
@@ -901,5 +901,6 @@
   "gunpart.slot.rail": "측면 레일",
   "gui.tycooncraft.gun_slot.rail": "레일",
   "hud.tycooncraft.proto.focus": "집중 사격 [B]",
-  "hud.tycooncraft.proto.parallel": "정면 사격 [B]"
+  "hud.tycooncraft.proto.parallel": "정면 사격 [B]",
+  "hud.tycooncraft.proto.auto": "자동 조준 [B]"
 }
