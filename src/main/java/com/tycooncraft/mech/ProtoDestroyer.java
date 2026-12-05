@@ -46,7 +46,7 @@ import java.util.UUID;
  */
 public class ProtoDestroyer extends PathfinderMob {
     public static final int IDLE = 0, FIRING = 1, ROCKETS = 2, SLAM = 3;
-    public static final int ACT_FIRE = 1, ACT_ROCKETS = 2, ACT_JUMP = 4;
+    public static final int ACT_FIRE = 1, ACT_ROCKETS = 2, ACT_JUMP = 4, ACT_FOCUS = 8;
     public static final int MAX_HEAT = 180, ROCKET_CD = 120, SLAM_CD = 40;
     public static final float GUN_DMG = 3.5f;
     public static final int MAX_HP = 200;
@@ -59,6 +59,8 @@ public class ProtoDestroyer extends PathfinderMob {
     private static final EntityDataAccessor<Integer> ATTACK = SynchedEntityData.defineId(ProtoDestroyer.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HEAT = SynchedEntityData.defineId(ProtoDestroyer.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> OVERHEAT = SynchedEntityData.defineId(ProtoDestroyer.class, EntityDataSerializers.BOOLEAN);
+    /** v0.43.22 집중 사격: 양팔이 안쪽으로 모여 십자선 가운데로 쏨 (B 키) */
+    private static final EntityDataAccessor<Boolean> FOCUS = SynchedEntityData.defineId(ProtoDestroyer.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> ROCKET_T = SynchedEntityData.defineId(ProtoDestroyer.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SLAM_T = SynchedEntityData.defineId(ProtoDestroyer.class, EntityDataSerializers.INT);
     @Nullable private UUID owner;
@@ -66,8 +68,11 @@ public class ProtoDestroyer extends PathfinderMob {
     public int animT, lastAttack;
     public static int shots, rockets, slams, dryFires;
     private int rocketsLeft;
-    /** v0.43.21: 회전 속도 50% 하향 — 다리 3.5 → 1.75°/틱, 상체(양팔)도 시선을 즉시 따라가지 않고 이 속도로 돎 */
-    public static final float LEG_TURN = 1.75f, TORSO_TURN = 4.5f, ARM_PITCH_MAX = 35f;
+    /** v0.43.22: 다리는 원래대로 3.5°/틱, 상체(양팔)만 천천히 — 2.25°/틱 (시선 90°를 돌리는 데 2초) */
+    public static final float LEG_TURN = 3.5f, TORSO_TURN = 2.25f, ARM_PITCH_MAX = 35f;
+    /** 집중 사격 때 조준점까지 거리 (양쪽에서 매 틱 계산, 팔이 안쪽으로 모이는 각도에 씀) */
+    private float focusDist = 30f, focusDistO = 30f;
+    public static int focusToggles;
     private float torso, torsoO;
     private boolean torsoInit;
 
@@ -88,12 +93,34 @@ public class ProtoDestroyer extends PathfinderMob {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(ATTACK, IDLE).define(HEAT, 0).define(OVERHEAT, false).define(ROCKET_T, 0).define(SLAM_T, 0);
+        b.define(ATTACK, IDLE).define(HEAT, 0).define(OVERHEAT, false).define(FOCUS, false).define(ROCKET_T, 0).define(SLAM_T, 0);
     }
 
     public int attack() { return entityData.get(ATTACK); }
     public int heat() { return entityData.get(HEAT); }
     public boolean overheated() { return entityData.get(OVERHEAT); }
+    public boolean focus() { return entityData.get(FOCUS); }
+
+    /** 집중 사격으로 꺾을 수 있는 최대 각도 (상체 정면 기준 좌우) — 상체가 아직 안 돈 쪽으로는 못 쏨 */
+    public static final float FOCUS_MAX_YAW = 12f;
+
+    /** 실제 탄도: 정면 사격 = 상체 정면 평행 / 집중 사격 = 십자선 가운데로 (단, 상체 정면에서 ±12°까지만) */
+    public Vec3 shotDir(boolean right, float pt, @Nullable Vec3 focusAt) {
+        if (!focus() || focusAt == null) return gunDir(pt);
+        Vec3 d = focusAt.subtract(muzzle(right, pt));
+        float wantYaw = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG);
+        float yaw = torsoYaw(pt) + Mth.clamp(Mth.wrapDegrees(wantYaw - torsoYaw(pt)), -FOCUS_MAX_YAW, FOCUS_MAX_YAW);
+        float pitch = Mth.clamp((float) (-Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG), -ARM_PITCH_MAX, ARM_PITCH_MAX);
+        float yr = yaw * Mth.DEG_TO_RAD, pr = pitch * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.sin(yr) * Mth.cos(pr), -Mth.sin(pr), Mth.cos(yr) * Mth.cos(pr));
+    }
+
+    /** 집중 사격 때 팔이 안쪽으로 모이는 각도(라디안). 정면 사격이면 0 */
+    public float toe(float pt) {
+        if (!focus()) return 0f;
+        float d = Math.max(4f, Mth.lerp(pt, focusDistO, focusDist));
+        return (float) Math.atan2(21 / 16.0, d);
+    }
     public int rocketCd() { return entityData.get(ROCKET_T); }
     public int slamCd() { return entityData.get(SLAM_T); }
 
@@ -221,9 +248,9 @@ public class ProtoDestroyer extends PathfinderMob {
     public Vec3 muzzle(boolean right, float pt) {
         float yaw = torsoYaw(pt) * Mth.DEG_TO_RAD, pitch = armPitch(pt) * Mth.DEG_TO_RAD;
         double fx = -Mth.sin(yaw), fz = Mth.cos(yaw), rx = -fz, rz = fx;
-        double side = (right ? 1 : -1) * (21 + 7) / 16.0;
-        double L = 38.4 / 16.0;
-        double up = 55 / 16.0 - L * Mth.sin(pitch), fwd = 1 / 16.0 + L * Mth.cos(pitch);
+        double L = 38.4 / 16.0, toe = toe(pt);
+        double side = (right ? 1 : -1) * ((21 + 7) / 16.0 - L * Math.sin(toe));   // 집중 사격이면 총구가 안쪽으로
+        double up = 55 / 16.0 - L * Mth.sin(pitch), fwd = 1 / 16.0 + L * Mth.cos(pitch) * Math.cos(toe);
         Vec3 base = new Vec3(Mth.lerp(pt, xo, getX()), Mth.lerp(pt, yo, getY()), Mth.lerp(pt, zo, getZ()));
         return base.add(fx * fwd + rx * side, up, fz * fwd + rz * side);
     }
@@ -252,7 +279,7 @@ public class ProtoDestroyer extends PathfinderMob {
     }
 
     /** 탑승자 시선이 닿는 곳 (조준점) */
-    private Vec3 aimPoint(Player rider) {
+    public Vec3 aimPoint(Player rider) {
         Vec3 eye = rider.getEyePosition(), look = rider.getLookAngle();
         Vec3 from = eye.add(look.scale(2)), to = eye.add(look.scale(80));
         var hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, rider));
@@ -260,7 +287,8 @@ public class ProtoDestroyer extends PathfinderMob {
         // 조준선에 걸린 생명체가 있으면 그 지점으로 수렴 (양팔 총구가 옆으로 떨어져 있어도 맞도록)
         var eh = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(level(), rider, from, end,
                 new net.minecraft.world.phys.AABB(from, end).inflate(1), e -> e != this && e != rider && e instanceof LivingEntity && e.isAlive() && !e.isSpectator(), 0.3f);
-        return eh != null ? eh.getLocation() : end;
+        if (eh == null) return end;
+        return eh.getEntity().getBoundingBox().clip(from, end).orElse(eh.getEntity().getBoundingBox().getCenter());   // 실제로 조준선이 닿은 몸 위치 (발밑 X)
     }
 
     public void action(ServerPlayer rider, int act) {
@@ -275,7 +303,12 @@ public class ProtoDestroyer extends PathfinderMob {
                 setAttack(ROCKETS);
                 entityData.set(ROCKET_T, ROCKET_CD);
             }
-            case ACT_JUMP -> playSound(SoundEvents.PISTON_EXTEND, 1.6f, 0.5f);   // 점프 자체는 조종하는 클라이언트가 처리
+            case ACT_JUMP -> playSound(SoundEvents.PISTON_EXTEND, 1.6f, 0.5f);
+            case ACT_FOCUS -> {
+                entityData.set(FOCUS, !focus());
+                focusToggles++;
+                playSound(SoundEvents.CROSSBOW_LOADING_END.value(), 1.4f, focus() ? 0.7f : 0.9f);
+            }   // 점프 자체는 조종하는 클라이언트가 처리
             default -> {}
         }
     }
@@ -312,7 +345,7 @@ public class ProtoDestroyer extends PathfinderMob {
         ServerLevel sl = (ServerLevel) level();
         // v0.43.21: 오른팔·왼팔 번갈아, 실제 총구 끝에서 팔이 겨눈 방향 그대로 (조준점으로 꺾어 모으지 않음)
         Vec3 muzzle = muzzle(shots % 2 == 0, 1f);
-        Vec3 aim = gunDir(1f);
+        Vec3 aim = shotDir(shots % 2 == 0, 1f, focus() ? aimPoint(rider) : null);   // v0.43.22 집중 사격: 십자선 가운데로 (상체 정면 ±12°까지)
         aim = aim.add(random.nextGaussian() * 0.02, random.nextGaussian() * 0.015, random.nextGaussian() * 0.02).normalize();
         Ballistics.shoot(sl, rider, muzzle, aim, 70, GUN_DMG, 1, 1.3f, false, true, damageSources().playerAttack(rider), e -> e != this && e != rider);
         // v0.20.0: 총구 섬광·연기는 BulletFx 가 그림
@@ -340,6 +373,8 @@ public class ProtoDestroyer extends PathfinderMob {
     public void tick() {
         super.tick();
         turnTorso();
+        focusDistO = focusDist;
+        if (focus() && getFirstPassenger() instanceof Player fr) focusDist = (float) aimPoint(fr).distanceTo(position().add(0, 3.4, 0));
         if (level().isClientSide) {
             int a = attack();
             if (a != lastAttack) {

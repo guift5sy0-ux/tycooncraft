@@ -1288,10 +1288,11 @@ public final class GunAnimTestClient {
     // ── v0.43.21 프로토 디스트로이어: 상체 회전 속도 · 개틀링 총구/방향 (3인칭) ──
     static com.tycooncraft.mech.ProtoDestroyer mvMech;
     static net.minecraft.world.entity.LivingEntity mvTarget;
+    static float focusHp0;
 
     static void mechView(Minecraft mc, int t) {
         var o = mc.options;
-        if (t >= 60 && t <= 200 && t % 2 == 0 && mvMech != null)   // 쏘는 동안 계속 방아쇠
+        if (((t >= 60 && t <= 140) || (t >= 214 && t <= 250)) && t % 2 == 0 && mvMech != null)   // 쏘는 동안 계속 방아쇠
             AutoTestClient.serverKeepPub(mc, sp -> mvMech.action(sp, com.tycooncraft.mech.ProtoDestroyer.ACT_FIRE));
         switch (t) {
             case 1 -> {
@@ -1382,6 +1383,33 @@ public final class GunAnimTestClient {
             case 133 -> AutoTestClient.shotPub(mc, "mech_4turning");
             case 141 -> AutoTestClient.shotPub(mc, "mech_5turning2");
             case 149 -> AutoTestClient.shotPub(mc, "mech_6turning3");
+            case 160 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.43.22 집중 사격으로 바꾸고 과녁 가운데 겨눔
+                mvMech.action(sp, com.tycooncraft.mech.ProtoDestroyer.ACT_FOCUS);
+                sp.getInventory().add(new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.HEAVY_AMMO.get(), 64));
+                sp.getInventory().add(new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.HEAVY_AMMO.get(), 64));
+                mvTarget.setHealth(400);
+                focusHp0 = 400;
+            });
+            case 162 -> {
+                mc.player.setYRot(0f);
+                mc.player.yRotO = 0f;
+                var c = mvTarget.getBoundingBox().getCenter().add(1.75, 0, 0).subtract(mc.player.getEyePosition());   // 기체 가운데 앞 (오른팔 줄에서 1.75 옆)
+                float p = (float) (-Math.atan2(c.y, c.horizontalDistance()) * 180 / Math.PI);
+                mc.player.setXRot(p);
+                mc.player.xRotO = p;
+                AutoTestClient.serverKeepPub(mc, sp -> {
+                    mvTarget.teleportTo(mvMech.getX(), mvTarget.getY(), mvTarget.getZ());   // 과녁을 기체 정면 가운데로
+                });
+            }
+            case 234 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                var fa = mvMech.aimPoint(sp);
+                System.out.println("[AUTOTEST] v4322dbg torso=" + mvMech.torsoYaw() + " riderYaw=" + sp.getYRot() + " riderPitch=" + sp.getXRot() + " aimAt=" + fa.subtract(mvMech.position())
+                        + " target=" + mvTarget.position().subtract(mvMech.position()) + " dirR=" + mvMech.shotDir(true, 1f, fa) + " muzzleR=" + mvMech.muzzle(true, 1f).subtract(mvMech.position()));
+            });
+            case 236 -> AutoTestClient.serverKeepPub(mc, sp -> System.out.println(String.format("[AUTOTEST] v4322 overheated=%s heat=%d focus=%s toggles=%d centerTargetDmg=%.1f toe=%.3f torsoTurn=%.2f legTurn=%.2f",
+                    mvMech.overheated(), mvMech.heat(), mvMech.focus(), com.tycooncraft.mech.ProtoDestroyer.focusToggles, focusHp0 - mvTarget.getHealth(), mvMech.toe(1f),
+                    com.tycooncraft.mech.ProtoDestroyer.TORSO_TURN, com.tycooncraft.mech.ProtoDestroyer.LEG_TURN)));
+            case 238 -> AutoTestClient.shotPub(mc, "mech_10focus");
             case 152 -> {   // 3인칭에서 HUD 켜고: 양팔 총알 닿는 곳 표시
                 o.hideGui = false;
                 mc.player.setYRot(130f);
@@ -1390,22 +1418,22 @@ public final class GunAnimTestClient {
                 mc.player.xRotO = 8f;
             }
             case 156 -> AutoTestClient.shotPub(mc, "mech_7marks_turning");
-            case 190 -> AutoTestClient.shotPub(mc, "mech_8marks_settled");
-            case 192 -> {
+            case 242 -> AutoTestClient.shotPub(mc, "mech_8marks_settled");
+            case 244 -> {
                 o.setCameraType(CameraType.FIRST_PERSON);
             }
-            case 200 -> {
+            case 250 -> {
                 AutoTestClient.shotPub(mc, "mech_9cockpit");
                 System.out.println("[AUTOTEST] v4321 marksDrawn=" + com.tycooncraft.client.mech.ProtoClient.marksDrawn);
             }
-            case 210 -> {
+            case 260 -> {
                 o.setCameraType(CameraType.FIRST_PERSON);
                 AutoTestClient.serverKeepPub(mc, sp -> {
                     sp.stopRiding();
                     mvMech.discard();
                 });
             }
-            case 214 -> liveDone = true;
+            case 264 -> liveDone = true;
             default -> {
             }
         }

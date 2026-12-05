@@ -87,6 +87,9 @@ public final class ProtoClient {
             float aimPitch = e.armPitch(ptk) * Mth.DEG_TO_RAD;   // v0.43.21: 서버 총구 계산과 같은 값
             b.get("arm_left").xRot += aimPitch;
             b.get("arm_right").xRot += aimPitch;
+            float toe = e.toe(ptk);   // v0.43.22 집중 사격: 양팔이 십자선 쪽으로 모임
+            b.get("arm_right").yRot -= toe;
+            b.get("arm_left").yRot += toe;
             float t = e.animT + pt();
             switch (e.attack()) {
                 case ProtoDestroyer.FIRING -> {
@@ -195,7 +198,15 @@ public final class ProtoClient {
             send(m, ProtoDestroyer.ACT_JUMP);
         }
         jumpWas = j;
+        // v0.43.22 B(사격 모드 키): 정면 사격 ↔ 집중 사격 (총을 안 들어도 메크 안에서는 됨)
+        var key = com.tycooncraft.client.gun.GunInput.FIRE_MODE.getKey();
+        boolean b = key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM
+                && com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow().getWindow(), key.getValue());
+        if (b && !focusWas) send(m, ProtoDestroyer.ACT_FOCUS);
+        focusWas = b;
     }
+
+    static boolean focusWas;
 
     @SubscribeEvent
     public static void onClick(InputEvent.InteractionKeyMappingTriggered e) {
@@ -236,6 +247,8 @@ public final class ProtoClient {
                 m.rocketCd() > 0 || (!cr && rockets == 0) ? 0xFF909090 : 0xFF80FF80);
         g.drawString(font, Component.translatable(m.slamCd() > 0 ? "hud.tycooncraft.proto.stomp_wait" : "hud.tycooncraft.proto.stomp"), x, y + 29,
                 m.slamCd() > 0 ? 0xFF909090 : 0xFF80FF80);
+        g.drawString(font, Component.translatable(m.focus() ? "hud.tycooncraft.proto.focus" : "hud.tycooncraft.proto.parallel"), x + 96, y + 29,
+                m.focus() ? 0xFFFFC040 : 0xFFB0B0B0);
     }
 
     public static int marksDrawn;
@@ -251,9 +264,12 @@ public final class ProtoClient {
         org.joml.Vector3f f = cam.getLookVector(), u = cam.getUpVector(), l = cam.getLeftVector();
         double tan = Math.tan(Math.toRadians(mc.options.fov().get() * mc.player.getFieldOfViewModifier()) / 2);
         int w = g.guiWidth(), h = g.guiHeight();
-        net.minecraft.world.phys.Vec3 dir = m.gunDir(pt);
+        net.minecraft.world.phys.Vec3 dir0 = m.gunDir(pt);
+        net.minecraft.world.phys.Vec3 focusAt = m.focus() ? m.aimPoint(mc.player) : null;
         for (boolean right : new boolean[]{true, false}) {
-            net.minecraft.world.phys.Vec3 from = m.muzzle(right, pt), to = from.add(dir.scale(70));
+            net.minecraft.world.phys.Vec3 from = m.muzzle(right, pt);
+            net.minecraft.world.phys.Vec3 dir = m.shotDir(right, pt, focusAt);
+            net.minecraft.world.phys.Vec3 to = from.add(dir.scale(70));
             var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
                     net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
             net.minecraft.world.phys.Vec3 at = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? to : hit.getLocation();
