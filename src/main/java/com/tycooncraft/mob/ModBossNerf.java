@@ -22,8 +22,8 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 public final class ModBossNerf {
     static final ResourceLocation HP_NERF = TycoonCraft.id("boss_hp_nerf");
     public static final float HP_MULT = 0.85f, DMG_MULT = 0.9f;
-    /** v0.43.18: 카르텔 보스는 피해 20% 더 하향 (0.9 × 0.8) */
-    public static final float CARTEL_DMG_MULT = DMG_MULT * 0.8f;
+    /** v0.43.18: 카르텔 보스는 피해 20% 더 하향 (0.9 × 0.8), v0.43.20: 또 20% (× 0.8) */
+    public static final float CARTEL_DMG_MULT = DMG_MULT * 0.8f * 0.8f;
     public static int dmgReduced;
 
     public static boolean nerfed(Entity e) {

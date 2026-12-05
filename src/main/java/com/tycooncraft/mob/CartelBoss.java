@@ -61,13 +61,13 @@ import java.util.Set;
 public class CartelBoss extends GunnerEntity {
     public static final int IDLE = 0, MINIGUN = 1, GRENADE = 2, ROCKET = 3, CHARGE_WIND = 4, CHARGE = 5, STUN = 6, AIRSTRIKE = 7, ROAR = 8, RELOAD = 9;
     /** v0.43.18: 미니건 사격 뒤 2초 재장전 (아무 공격도 안 함) */
-    public static final int RELOAD_TICKS = 40;
+    public static final int RELOAD_TICKS = 80;   // v0.43.20: 4초
     private static final EntityDataAccessor<Integer> ATTACK = SynchedEntityData.defineId(CartelBoss.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(CartelBoss.class, EntityDataSerializers.INT);
     private static final net.minecraft.resources.ResourceLocation ENRAGE = com.tycooncraft.TycoonCraft.id("kingpin_enrage");
 
     /** 미니건 한 발: 보스 피해 너프(×0.9) 뒤 최종 2.4 */
-    public static final float BULLET = 2.4f / 0.9f;   // v0.43.18: 피해 20% 하향 → 최종 1.92 (ModBossNerf.CARTEL_DMG_MULT)
+    public static final float BULLET = 2.4f / 0.9f;   // 최종 = 이 값 × ModBossNerf.CARTEL_DMG_MULT (v0.43.20: 1.54)
     private final BossBar bar = new BossBar(Component.translatable("entity.tycooncraft.cartel_boss"), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10, 64);
     private int attackT, gunCd = 30, nadeCd = 60, rocketCd = 80, chargeCd = 40, strikeCd = 60;
     private Vec3 chargeDir = Vec3.ZERO;
@@ -244,11 +244,11 @@ public class CartelBoss extends GunnerEntity {
     // ── 황금 미니건 ──
     private void tickMinigun(ServerLevel sl, LivingEntity t) {
         getNavigation().stop();
-        int dur = phase() >= 2 ? 60 : 48;   // v0.43.17: 사격 2.4초 (3페이즈 3초)
+        int dur = 40;   // v0.43.20: 사격 2초 (모든 페이즈)
         if (t != null && t.isAlive() && attackT > spinUp() && attackT <= spinUp() + dur && attackT % 2 == 0) {
             Vec3 muzzle = local(0.85, 1.45, 2.4);
             Vec3 aim = t.getBoundingBox().getCenter().subtract(muzzle).normalize();
-            double sp = 0.06;   // v0.43.17
+            double sp = 0.078;   // v0.43.20: 퍼짐 30% 증가
             aim = aim.add(random.nextGaussian() * sp, random.nextGaussian() * sp * 0.7, random.nextGaussian() * sp).normalize();
             Ballistics.shoot(sl, this, muzzle, aim, 42, BULLET, 0, 1.4f, false, true, damageSources().mobAttack(this),
                     e -> e != this && !(e instanceof GunnerEntity) && !(e instanceof GangTruck));
@@ -408,8 +408,8 @@ public class CartelBoss extends GunnerEntity {
         }
         if (attackT == 12) {
             List<EntityType<? extends GunnerEntity>> crew = phase() >= 2
-                    ? List.of(ModEntities.ENFORCER.get(), ModEntities.MARKSMAN.get(), ModEntities.MERCENARY.get())   // v0.43.17: 2명 / 3명
-                    : List.of(ModEntities.BRUTE.get(), ModEntities.GANGSTER.get());
+                    ? List.of(ModEntities.ENFORCER.get(), ModEntities.MARKSMAN.get())   // v0.43.20: 1명 / 2명
+                    : List.of(ModEntities.BRUTE.get());
             for (var type : crew) {
                 GunnerEntity g = type.create(sl);
                 if (g == null) continue;
@@ -437,7 +437,7 @@ public class CartelBoss extends GunnerEntity {
         if (source.is(DamageTypeTags.IS_EXPLOSION)) amount *= 0.6f;
         int a = attack();
         if (a == STUN) amount *= 1.5f;
-        else if (a == ROAR) amount *= 0.2f;
+        else if (a == ROAR) amount *= 0.6f;   // v0.43.20: 포효 중 피해 감소 80% → 40%
         return super.hurt(source, amount);
     }
 
