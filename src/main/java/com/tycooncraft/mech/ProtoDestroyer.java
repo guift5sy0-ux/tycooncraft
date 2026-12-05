@@ -68,8 +68,8 @@ public class ProtoDestroyer extends PathfinderMob {
     public int animT, lastAttack;
     public static int shots, rockets, slams, dryFires;
     private int rocketsLeft;
-    /** v0.43.22: 다리는 원래대로 3.5°/틱, 상체(양팔)만 천천히 — 2.25°/틱 (시선 90°를 돌리는 데 2초) */
-    public static final float LEG_TURN = 3.5f, TORSO_TURN = 2.25f, ARM_PITCH_MAX = 35f;
+    /** v0.43.23: 상체는 다시 시선을 바로 따라감 — 대신 탑승 중 시선 자체가 천천히 돎 (ProtoClient.limitTurn) */
+    public static final float LEG_TURN = 3.5f, TORSO_TURN = 360f, ARM_PITCH_MAX = 35f;
     /** 집중 사격 때 조준점까지 거리 (양쪽에서 매 틱 계산, 팔이 안쪽으로 모이는 각도에 씀) */
     private float focusDist = 30f, focusDistO = 30f;
     public static int focusToggles;

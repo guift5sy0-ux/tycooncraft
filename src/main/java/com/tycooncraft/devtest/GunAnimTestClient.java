@@ -1288,12 +1288,17 @@ public final class GunAnimTestClient {
     // ── v0.43.21 프로토 디스트로이어: 상체 회전 속도 · 개틀링 총구/방향 (3인칭) ──
     static com.tycooncraft.mech.ProtoDestroyer mvMech;
     static net.minecraft.world.entity.LivingEntity mvTarget;
-    static float focusHp0;
+    static float focusHp0, mvYaw0;
 
     static void mechView(Minecraft mc, int t) {
         var o = mc.options;
         if (((t >= 60 && t <= 140) || (t >= 214 && t <= 250)) && t % 2 == 0 && mvMech != null)   // 쏘는 동안 계속 방아쇠
             AutoTestClient.serverKeepPub(mc, sp -> mvMech.action(sp, com.tycooncraft.mech.ProtoDestroyer.ACT_FIRE));
+        if (t >= 9 && t <= 18 && mc.player != null) mc.player.turn(400, 0);   // v0.43.23: 마우스를 한 틱에 60°씩 휙휙 돌려 봄
+        if (t == 8 && mc.player != null) mvYaw0 = mc.player.getYRot();
+        if (t == 19 && mc.player != null)
+            System.out.println(String.format("[AUTOTEST] v4323 turnLimit asked=600deg got=%.1fdeg in 10 ticks (limit %.0f/s) limitedCalls=%d",
+                    mc.player.getYRot() - mvYaw0, com.tycooncraft.client.mech.ProtoClient.YAW_PER_SEC, com.tycooncraft.client.mech.ProtoClient.limited));
         switch (t) {
             case 1 -> {
                 o.hideGui = true;

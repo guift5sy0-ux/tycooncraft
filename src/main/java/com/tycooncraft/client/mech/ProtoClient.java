@@ -253,6 +253,28 @@ public final class ProtoClient {
 
     public static int marksDrawn;
 
+    /** v0.43.23 탑승 중 시선 회전 한계: 좌우 초당 90°, 위아래 초당 60° (마우스를 빨리 돌려도 이 이상 안 돎) */
+    public static final double YAW_PER_SEC = 90, PITCH_PER_SEC = 60;
+    private static long yawT, pitchT;
+    private static double yawBudget, pitchBudget;
+    public static int limited;
+
+    /** Entity.turn 의 마우스 입력(도 단위 = 값×0.15)을 남은 회전 여유만큼만 통과시킴 */
+    public static double limitTurn(net.minecraft.world.entity.Entity e, double in, boolean yaw) {
+        if (in == 0 || !(e instanceof net.minecraft.client.player.LocalPlayer) || !(e.getVehicle() instanceof ProtoDestroyer)) return in;
+        long now = System.nanoTime();
+        double rate = yaw ? YAW_PER_SEC : PITCH_PER_SEC;
+        long last = yaw ? yawT : pitchT;
+        double budget = (yaw ? yawBudget : pitchBudget) + (last == 0 ? 0 : (now - last) / 1e9 * rate);
+        budget = Math.min(budget, rate * 0.1);   // 쌓아 둘 수 있는 건 0.1초치까지
+        double deg = Math.abs(in) * 0.15;
+        double use = Math.min(deg, budget);
+        if (use < deg) limited++;
+        budget -= use;
+        if (yaw) { yawT = now; yawBudget = budget; } else { pitchT = now; pitchBudget = budget; }
+        return Math.signum(in) * use / 0.15;
+    }
+
     /**
      * v0.43.21 개틀링은 상체 정면으로 평행하게 쏘므로(조준점으로 모이지 않음), 양팔 총알이 닿는 곳을 화면에 작은 표시로 보여 줌.
      * 상체가 시선을 천천히 따라오는 동안 표시가 십자선 쪽으로 미끄러져 옴.

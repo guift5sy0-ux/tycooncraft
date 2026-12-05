@@ -12,6 +12,7 @@
   },
   "client": [
     "client.HumanoidModelMixin",
-    "client.ItemInHandLayerMixin"
+    "client.ItemInHandLayerMixin",
+    "client.EntityTurnMixin"
   ]
 }
