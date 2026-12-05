@@ -109,6 +109,9 @@ public class GangTruck extends Monster {
         targetSelector.addGoal(1, new HurtByTargetGoal(this, GunnerEntity.class, GangTruck.class));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, DestroyerGolem.class, false));
+        // v0.43.27: 정찰·플라잉 디스트로이어도 적 (예전엔 골렘만 노림)
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, com.tycooncraft.mob.carrier.ScoutDestroyer.class, false));
+        targetSelector.addGoal(3, GunnerEntity.skyTarget(this));
     }
 
     /** 운전석(첫 번째 좌석)에 갱단원이 있어야 움직인다 */

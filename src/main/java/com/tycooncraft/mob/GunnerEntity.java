@@ -96,6 +96,16 @@ public class GunnerEntity extends Monster implements RangedAttackMob {
                 .add(Attributes.ATTACK_DAMAGE, 4);
     }
 
+    /** v0.43.27: 플라잉 디스트로이어 노리기 — 위아래 40칸까지 찾음 */
+    public static NearestAttackableTargetGoal<com.tycooncraft.mob.carrier.AerialDestroyer> skyTarget(net.minecraft.world.entity.Mob self) {
+        return new NearestAttackableTargetGoal<>(self, com.tycooncraft.mob.carrier.AerialDestroyer.class, false) {
+            @Override
+            protected net.minecraft.world.phys.AABB getTargetSearchArea(double d) {
+                return mob.getBoundingBox().inflate(d, 40, d);
+            }
+        };
+    }
+
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
@@ -106,6 +116,9 @@ public class GunnerEntity extends Monster implements RangedAttackMob {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, DestroyerGolem.class, false));   // 갱단 ↔ 디스트로이어 적대
+        // v0.43.27: 정찰·플라잉 디스트로이어도 적 (예전엔 골렘만 노림)
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, com.tycooncraft.mob.carrier.ScoutDestroyer.class, false));
+        targetSelector.addGoal(3, skyTarget(this));   // 하늘 높이 떠 있어도 (기본 탐색은 위아래 4칸뿐)
     }
 
     protected Item weapon() {

@@ -1096,6 +1096,7 @@ public final class GunAnimTestClient {
     // ── v0.43.16 갱단 본거지 + 카르텔 두목 ──
     static int hqX, hqY, hqZ;
     static com.tycooncraft.mob.CartelBoss hqBoss;
+    static net.minecraft.world.entity.Mob tgtGang, tgtScout, tgtGang2, tgtAerial;
 
     static void hqCam(Minecraft mc, double dx, double dy, double dz, float yaw, float pitch) {
         AutoTestClient.serverKeepPub(mc, sp -> sp.teleportTo(sp.serverLevel(), hqX + dx, hqY + dy, hqZ + dz, yaw, pitch));
@@ -1199,6 +1200,24 @@ public final class GunAnimTestClient {
                         + " unlockedNoArmor=" + com.tycooncraft.world.GangHQ.unlocked(sp.server) + " boss=" + l.getEntitiesOfClass(com.tycooncraft.mob.CartelBoss.class, box).size());
                 for (var g : l.getEntitiesOfClass(com.tycooncraft.mob.GunnerEntity.class, box.inflate(10))) g.discard();   // 사진·보스전 방해 안 되게
                 sp.getInventory().add(new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.VEST_3.get()));
+            });
+            case 280 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.43.27 갱단이 정찰·플라잉 디스트로이어를 노림
+                var l = sp.serverLevel();
+                double x = hqX - 40.5, z = hqZ + 31.5;
+                int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) x, (int) z);
+                tgtGang = com.tycooncraft.registry.ModEntities.GANGSTER.get().create(l);
+                tgtGang.moveTo(x, y, z, 0, 0); tgtGang.setNoAi(false); l.addFreshEntity(tgtGang);
+                tgtScout = com.tycooncraft.registry.ModEntities.SCOUT_DESTROYER.get().create(l);
+                tgtScout.moveTo(x, y, z + 10, 0, 0); tgtScout.setNoAi(true); l.addFreshEntity(tgtScout);
+                tgtGang2 = com.tycooncraft.registry.ModEntities.GANGSTER.get().create(l);
+                tgtGang2.moveTo(x, y, z + 55, 0, 0); l.addFreshEntity(tgtGang2);
+                tgtAerial = com.tycooncraft.registry.ModEntities.AERIAL_DESTROYER.get().create(l);
+                tgtAerial.moveTo(x, y + 12, z + 65, 0, 0); tgtAerial.setNoAi(true); l.addFreshEntity(tgtAerial);
+            });
+            case 320 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                System.out.println("[AUTOTEST] v4327 gangTargets scout=" + (tgtGang.getTarget() == tgtScout) + " aerial=" + (tgtGang2.getTarget() == tgtAerial)
+                        + " t1=" + tgtGang.getTarget() + " t2=" + tgtGang2.getTarget());
+                for (var e : new net.minecraft.world.entity.Entity[]{tgtGang, tgtScout, tgtGang2, tgtAerial}) e.discard();
             });
             case 340 -> AutoTestClient.serverKeepPub(mc, sp -> {   // 3등급 갑옷 획득 → 두목 확정 등장
                 var l = sp.serverLevel();
