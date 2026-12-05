@@ -43,15 +43,15 @@ import org.jetbrains.annotations.Nullable;
 public class GunnerEntity extends Monster implements RangedAttackMob {
     public enum Kind {
         GANGSTER(26, 0.28, 5.0f, 1, 0.045f, 34, 22, 32),
-        MERCENARY(32, 0.27, 6.5f, 1, 0.03f, 18, 26, 40),
-        OUTLAW(30, 0.29, 3.2f, 6, 0.10f, 40, 12, 18),
+        MERCENARY(28, 0.27, 5.5f, 1, 0.03f, 28, 26, 40),   // v0.43.25: 상성표 기준 하향 (갱스터 3.3 → 2배)
+        OUTLAW(36, 0.29, 4.2f, 6, 0.10f, 40, 12, 18),   // v0.43.25: 상향 (1.2 → 1.5배)
         BOSS(350 / 0.85, 0.27, 7.0f, 1, 0.035f, 7, 30, 48),   // v0.43.17: 실제 체력 350 (보스 너프 0.85 적용 후)
         // v0.29 언더시티 변종 갱단 (더 강함)
         // v0.43.16: 변종 셋 다 체력·피해 15% 하향
         // v0.29.1 조정: 집행자는 피해를 크게 낮춘 탱커, 돌격대 산탄 약화, 저격수는 쏘기 1초 전 붉은 조준선
-        ENFORCER(80.75, 0.23, 2.125f, 1, 0.06f, 15, 22, 40),     // 집행자: 맷집 탱커 (초당 피해 약 3)
-        BRUTE(51, 0.33, 2.55f, 6, 0.11f, 30, 12, 32),        // 돌격대: 빠르게 붙어서 산탄 (근접 초당 약 12)
-        MARKSMAN(28.9, 0.27, 11.9f, 1, 0.006f, 60, 42, 56);     // 저격수: 멀리서 한 방 (조준선 1초 뒤 발사)
+        ENFORCER(95, 0.23, 3.4f, 1, 0.06f, 15, 22, 40),   // v0.43.25: 상향 (2.2 → 3배)     // 집행자: 맷집 탱커 (초당 피해 약 3)
+        BRUTE(60, 0.33, 3.75f, 6, 0.11f, 30, 12, 32),   // v0.43.25: 상향 (1.9 → 2.5배)        // 돌격대: 빠르게 붙어서 산탄 (근접 초당 약 12)
+        MARKSMAN(34, 0.27, 14.3f, 1, 0.006f, 60, 42, 56);   // v0.43.25: 상향 (2.1 → 2.5배)     // 저격수: 멀리서 한 방 (조준선 1초 뒤 발사)
 
         final double health, speed;
         final float damage, spread;
@@ -228,7 +228,7 @@ public class GunnerEntity extends Monster implements RangedAttackMob {
         for (int i = 0; i < kind.pellets; i++) {
             Vec3 dir = base.add(random.nextGaussian() * spread, random.nextGaussian() * spread, random.nextGaussian() * spread).normalize();
             Ballistics.shoot(sl, this, from.add(dir.scale(0.6)), dir, kind.range + 8, kind.damage, 0, 1.5f, false, true,
-                    damageSources().mobAttack(this), e -> !(e instanceof GunnerEntity));
+                    damageSources().mobAttack(this), e -> !(e instanceof GunnerEntity) || com.tycooncraft.devtest.ArenaSim.foes(this, e));
         }
         sl.playSound(null, getX(), getY(), getZ(), fireSound(), SoundSource.HOSTILE, 3.0f, 0.95f + random.nextFloat() * 0.1f);
         Vec3 m = from.add(base.scale(1.0)).add(0, -0.25, 0);

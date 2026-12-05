@@ -70,7 +70,7 @@ public class GangTruck extends Monster {
     }
 
     public static AttributeSupplier.Builder attributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 160).add(Attributes.ARMOR, 8).add(Attributes.ARMOR_TOUGHNESS, 4)
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 110).add(Attributes.ARMOR, 8).add(Attributes.ARMOR_TOUGHNESS, 4)
                 .add(Attributes.MOVEMENT_SPEED, 0.34).add(Attributes.FOLLOW_RANGE, 64).add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
                 .add(Attributes.STEP_HEIGHT, 1.1).add(Attributes.ATTACK_DAMAGE, 0);
     }
@@ -160,8 +160,9 @@ public class GangTruck extends Monster {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance diff, MobSpawnType reason, @Nullable SpawnGroupData data) {
         SpawnGroupData d = super.finalizeSpawn(level, diff, reason, data);
-        List<EntityType<? extends GunnerEntity>> crew = List.of(ModEntities.GANGSTER.get(), ModEntities.MERCENARY.get(),
-                ModEntities.OUTLAW.get(), random.nextBoolean() ? ModEntities.GANGSTER.get() : ModEntities.MERCENARY.get());
+        // v0.43.25: 승무원 4 → 3 (상성표 기준 트럭 하향)
+        List<EntityType<? extends GunnerEntity>> crew = List.of(ModEntities.GANGSTER.get(),
+                random.nextBoolean() ? ModEntities.GANGSTER.get() : ModEntities.MERCENARY.get(), ModEntities.OUTLAW.get());
         for (EntityType<? extends GunnerEntity> t : crew) {
             GunnerEntity g = t.create(level.getLevel());
             if (g == null) continue;
@@ -217,7 +218,7 @@ public class GangTruck extends Monster {
         double sp = getDeltaMovement().horizontalDistance();
         if (sp > 0.14) {
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.4))) {
-                if (e == this || e.getVehicle() == this || e instanceof GunnerEntity || e instanceof GangTruck) continue;
+                if (e == this || e.getVehicle() == this || (e instanceof GunnerEntity || e instanceof GangTruck) && !com.tycooncraft.devtest.ArenaSim.foes(this, e)) continue;
                 if (ramCd.getOrDefault(e.getId(), 0) > tickCount) continue;
                 ramCd.put(e.getId(), tickCount + 20);
                 Vec3 fwd = Vec3.directionFromRotation(0, getYRot());
@@ -257,8 +258,8 @@ public class GangTruck extends Monster {
             Vec3 m = muzzle();
             Vec3 dir = t.getBoundingBox().getCenter().subtract(m).normalize()
                     .add(random.nextGaussian() * 0.035, random.nextGaussian() * 0.03, random.nextGaussian() * 0.035).normalize();
-            Ballistics.shoot(sl, this, m, dir, 48, 3.5f, 0, 1.5f, false, true, damageSources().mobAttack(this),
-                    e -> e != this && !(e instanceof GunnerEntity) && !(e instanceof GangTruck) && e.getVehicle() != this);
+            Ballistics.shoot(sl, this, m, dir, 48, 2.0f, 0, 1.5f, false, true, damageSources().mobAttack(this),
+                    e -> e != this && (!(e instanceof GunnerEntity) && !(e instanceof GangTruck) || com.tycooncraft.devtest.ArenaSim.foes(this, e)) && e.getVehicle() != this);
             sl.sendParticles(ParticleTypes.FLASH, m.x, m.y, m.z, 1, 0, 0, 0, 0);
             sl.sendParticles(com.tycooncraft.registry.ModParticles.SMOKE.get(), m.x, m.y, m.z, 2, 0.05, 0.05, 0.05, 0.01);
             SoundEvent s = ModSounds.RIFLE_FIRE.get();
@@ -271,7 +272,7 @@ public class GangTruck extends Monster {
     // ── 피해 / 파괴 ──
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (source.getEntity() instanceof GunnerEntity || source.getEntity() instanceof GangTruck) return false;   // 아군 오사 무시
+        if ((source.getEntity() instanceof GunnerEntity || source.getEntity() instanceof GangTruck) && !com.tycooncraft.devtest.ArenaSim.foes(this, source.getEntity())) return false;   // 아군 오사 무시
         boolean r = super.hurt(source, amount);
         if (r && !level().isClientSide && getHealth() < getMaxHealth() * 0.35f && !deployed) {
             List<Entity> ps = List.copyOf(getPassengers());

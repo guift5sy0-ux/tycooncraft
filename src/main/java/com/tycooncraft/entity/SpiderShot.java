@@ -67,12 +67,12 @@ public class SpiderShot extends ThrowableItemProjectile {
     protected void onHitEntity(EntityHitResult hit) {
         if (!(hit.getEntity() instanceof LivingEntity t) || hit.getEntity() == getOwner()) return;
         if (venom()) {
-            t.hurt(damageSources().mobProjectile(this, getOwner() instanceof LivingEntity o ? o : null), 5f);
+            t.hurt(damageSources().mobProjectile(this, getOwner() instanceof LivingEntity o ? o : null), 3.5f);
             t.addEffect(new MobEffectInstance(MobEffects.POISON, 200, 1), getOwner());
             t.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0), getOwner());
             t.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 0), getOwner());
         } else {
-            t.hurt(damageSources().mobProjectile(this, getOwner() instanceof LivingEntity o ? o : null), 2f);
+            t.hurt(damageSources().mobProjectile(this, getOwner() instanceof LivingEntity o ? o : null), 1.5f);
             t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 3), getOwner());
             web(t.blockPosition());
         }

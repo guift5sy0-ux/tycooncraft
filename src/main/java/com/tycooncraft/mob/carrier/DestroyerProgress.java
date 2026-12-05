@@ -18,6 +18,8 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 @EventBusSubscriber(modid = TycoonCraft.MODID)
 public class DestroyerProgress extends SavedData {
     public static final int UNLOCK = 12;
+    /** v0.43.25: 디스트로이어(골렘) 자연 스폰은 정찰 디스트로이어를 서버 합계 5마리 잡은 뒤부터 */
+    public static final int GOLEM_UNLOCK = 5;
     public int scoutKills;
 
     public static DestroyerProgress get(MinecraftServer s) {
@@ -26,6 +28,10 @@ public class DestroyerProgress extends SavedData {
 
     public static boolean unlocked(MinecraftServer s) {
         return get(s).scoutKills >= UNLOCK;
+    }
+
+    public static boolean golemUnlocked(MinecraftServer s) {
+        return s != null && get(s).scoutKills >= GOLEM_UNLOCK;
     }
 
     static DestroyerProgress load(CompoundTag t, HolderLookup.Provider p) {

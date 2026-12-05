@@ -123,7 +123,8 @@ public class TycoonCraft {
         // 보스급: 자연 스폰은 드물게 (조건 통과 후에도 1/5~1/8)
         event.register(ModEntities.DESTROYER_GOLEM.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, reason, pos, random) -> net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(type, level, reason, pos, random)
-                        && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL || random.nextInt(5) == 0),
+                        && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL
+                            || (random.nextInt(5) == 0 && com.tycooncraft.mob.carrier.DestroyerProgress.golemUnlocked(level.getLevel().getServer()))),   // v0.43.25: 정찰 5마리 처치 후
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         // 갱단 트럭: 밤에 드물게 (조건 통과 후 1/4)
         event.register(ModEntities.GANG_TRUCK.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,

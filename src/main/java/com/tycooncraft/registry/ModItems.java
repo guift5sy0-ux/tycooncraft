@@ -176,6 +176,14 @@ public final class ModItems {
                     tip.add(net.minecraft.network.chat.Component.translatable("tooltip.tycooncraft.undercity_key").withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
             });
+    /** v0.43.25 카르텔 보스가 떨어뜨리는 카르텔 금고 열쇠 (본거지 보스 홀 금고실의 카르텔 금고를 한 번 엶) */
+    public static final DeferredItem<Item> CARTEL_KEY = ITEMS.register("cartel_key",
+            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack st, TooltipContext ctx, java.util.List<net.minecraft.network.chat.Component> tip, net.minecraft.world.item.TooltipFlag f) {
+                    tip.add(net.minecraft.network.chat.Component.translatable("tooltip.tycooncraft.cartel_key").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            });
     public static final DeferredItem<BlockItem> LOCKED_CHEST = ITEMS.registerSimpleBlockItem(ModBlocks.LOCKED_CHEST);
     public static final DeferredItem<DeferredSpawnEggItem> GANGSTER_EGG = ITEMS.register("gangster_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.GANGSTER, 0x1C1C20, 0xB01E22, new Item.Properties()));

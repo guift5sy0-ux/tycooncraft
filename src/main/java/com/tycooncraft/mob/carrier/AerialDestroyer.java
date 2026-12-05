@@ -141,7 +141,7 @@ public class AerialDestroyer extends Monster {
         if (src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(src, amount);   // /kill 등
         if (level().isClientSide || isInvulnerableTo(src) || !isAlive()) return false;
         if (crashing() || src.is(DamageTypeTags.IS_FALL) || src.is(DamageTypeTags.IS_DROWNING) || src.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
-        if (Destroyers.isDestroyer(src.getEntity()) || src.getEntity() == this) return false;
+        if (Destroyers.isDestroyer(src.getEntity()) && !com.tycooncraft.devtest.ArenaSim.foes(this, src.getEntity()) || src.getEntity() == this) return false;
         Vec3 from = src.getSourcePosition() != null ? src.getSourcePosition() : src.getEntity() != null ? src.getEntity().position() : position();
         int idx = nearestCore(from);
         if (idx < 0) return false;
@@ -238,7 +238,7 @@ public class AerialDestroyer extends Monster {
             return;
         }
         LivingEntity t = getTarget();
-        if (t != null && (!Destroyers.prey(t) || t.distanceToSqr(this) > 90 * 90)) {
+        if (t != null && (!Destroyers.prey(t) && !com.tycooncraft.devtest.ArenaSim.foes(this, t) || t.distanceToSqr(this) > 90 * 90)) {
             setTarget(null);
             t = null;
         }
@@ -292,6 +292,7 @@ public class AerialDestroyer extends Monster {
             s.setFromCarrier(true);
             s.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200, 0, false, false));
             s.setTarget(t);
+            for (String tg : getTags()) s.addTag(tg);
             sl.addFreshEntity(s);
             scouts.add(s);
             scoutsLaunched++;
@@ -306,6 +307,7 @@ public class AerialDestroyer extends Monster {
         d.moveTo(getX(), getY() - 0.5, getZ(), getYRot(), 0);
         d.finalizeSpawn(sl, sl.getCurrentDifficultyAt(blockPosition()), MobSpawnType.MOB_SUMMONED, null);
         d.setCarrier(this);
+        for (String tg : getTags()) d.addTag(tg);
         sl.addFreshEntity(d);
         drones.add(d);
         dronesLaunched++;

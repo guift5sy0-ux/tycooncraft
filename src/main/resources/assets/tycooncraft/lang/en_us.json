@@ -902,5 +902,10 @@
   "gui.tycooncraft.gun_slot.rail": "Rail",
   "hud.tycooncraft.proto.focus": "Focus fire [B]",
   "hud.tycooncraft.proto.parallel": "Parallel fire [B]",
-  "hud.tycooncraft.proto.auto": "Auto-aim [B]"
+  "hud.tycooncraft.proto.auto": "Auto-aim [B]",
+  "item.tycooncraft.cartel_key": "Cartel Vault Key",
+  "tooltip.tycooncraft.cartel_key": "Opens the Cartel Vault in the gang HQ boss hall once (consumed)",
+  "block.tycooncraft.cartel_vault": "Cartel Vault",
+  "message.tycooncraft.cartel_vault.locked": "🔒 The Cartel Vault — you need the Cartel Boss's vault key",
+  "message.tycooncraft.cartel_vault.unlocked": "🔓 You cracked the Cartel Vault!"
 }

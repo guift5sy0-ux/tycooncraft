@@ -118,7 +118,7 @@ public final class AutoTestClient {
             }
             case 10 -> later(mc);
             case 12 -> {
-                if (GunAnimTestClient.tick(mc, phaseT) || phaseT > 2400) next(11);
+                if (GunAnimTestClient.tick(mc, phaseT) || phaseT > (System.getenv("TC_ARENA") != null ? 400000 : 2400)) next(11);
             }
             case 11 -> {
                 if (phaseT == 10) {

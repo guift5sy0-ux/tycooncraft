@@ -29,7 +29,8 @@ public class LockedChestBlockEntity extends BaseContainerBlockEntity {
     private NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
     boolean locked = true;
     long openedAt = -1;
-    int tier;   // 0 보통, 1 변종 은신처(더 좋음)
+    int tier;   // 0 보통, 1 변종 은신처(더 좋음), 2 카르텔 금고 (v0.43.25, 카르텔 열쇠로 엶)
+    public static final int CARTEL = 2;
 
     public LockedChestBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.LOCKED_CHEST.get(), pos, state);
@@ -40,6 +41,8 @@ public class LockedChestBlockEntity extends BaseContainerBlockEntity {
         this.tier = tier;
         Collections.fill(items, ItemStack.EMPTY);
         List<ItemStack> loot = new ArrayList<>();
+        if (tier == CARTEL) cartelLoot(r, loot);
+        else {
         loot.addAll(Coins.toStacks((tier == 1 ? 12_000 : 4_000) + r.nextInt(tier == 1 ? 30_000 : 12_000)));
         Item[] ammo = {ModItems.LIGHT_AMMO.get(), ModItems.HEAVY_AMMO.get(), ModItems.SHOTGUN_SHELL.get()};
         loot.add(new ItemStack(ammo[r.nextInt(3)], 8 + r.nextInt(17)));
@@ -51,6 +54,7 @@ public class LockedChestBlockEntity extends BaseContainerBlockEntity {
         if (r.nextFloat() < (tier == 1 ? 0.3f : 0.1f)) loot.add(new ItemStack(ModItems.UNDERCITY_KEY.get()));
         if (r.nextFloat() < (tier == 1 ? 0.12f : 0.03f)) loot.add(new ItemStack(r.nextBoolean() ? ModItems.RIFLE.get() : ModItems.SHOTGUN.get()));
         if (r.nextFloat() < 0.15f) loot.add(new ItemStack(ModItems.BLACK_MARKET_PASS.get()));
+        }
         List<Integer> slots = new ArrayList<>();
         for (int i = 0; i < 27; i++) slots.add(i);
         Collections.shuffle(slots, new java.util.Random(r.nextLong()));
@@ -58,6 +62,20 @@ public class LockedChestBlockEntity extends BaseContainerBlockEntity {
         locked = true;
         openedAt = -1;
         setChanged();
+    }
+
+    /** 카르텔 금고: 동전 뭉치, 다이아·네더라이트, 고급 파츠, 로켓, 최고급 총 1자루 */
+    static void cartelLoot(RandomSource r, List<ItemStack> loot) {
+        loot.addAll(Coins.toStacks(120_000 + r.nextInt(120_001)));
+        loot.add(new ItemStack(Items.DIAMOND, 4 + r.nextInt(5)));
+        loot.add(new ItemStack(Items.NETHERITE_INGOT, 1 + (r.nextFloat() < 0.35f ? 1 : 0)));
+        loot.add(new ItemStack(Items.GOLD_BLOCK, 2 + r.nextInt(3)));
+        loot.add(new ItemStack(ModItems.ROCKET.get(), 6 + r.nextInt(7)));
+        loot.add(new ItemStack(ModItems.HEAVY_AMMO.get(), 32 + r.nextInt(33)));
+        for (com.tycooncraft.gun.GunPart part : com.tycooncraft.mob.CartelBoss.randomParts(r, 2))
+            loot.add(new ItemStack(ModItems.GUN_PART_ITEMS.get(part).get()));
+        Item[] guns = {ModItems.VSS.get(), ModItems.RPG.get(), ModItems.MINIGUN.get(), ModItems.RT20.get()};
+        loot.add(new ItemStack(guns[r.nextInt(guns.length)]));
     }
 
     public boolean locked() {
@@ -72,7 +90,7 @@ public class LockedChestBlockEntity extends BaseContainerBlockEntity {
 
     @Override
     protected Component getDefaultName() {
-        return Component.translatable("block.tycooncraft.locked_chest");
+        return Component.translatable(tier == CARTEL ? "block.tycooncraft.cartel_vault" : "block.tycooncraft.locked_chest");
     }
 
     @Override

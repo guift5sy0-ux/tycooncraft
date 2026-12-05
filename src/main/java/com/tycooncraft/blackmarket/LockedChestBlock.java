@@ -89,11 +89,12 @@ public class LockedChestBlock extends BaseEntityBlock {
             setLockedState(level, pos, true);
         }
         if (be.locked) {
-            ItemStack key = findKey(sp);
+            boolean cartel = be.tier == LockedChestBlockEntity.CARTEL;
+            ItemStack key = findKey(sp, cartel ? ModItems.CARTEL_KEY.get() : ModItems.UNDERCITY_KEY.get());
             if (key.isEmpty()) {
                 denied++;
                 level.playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 1f, 1f);
-                sp.displayClientMessage(Component.translatable("message.tycooncraft.locked_chest.locked").withStyle(ChatFormatting.RED), true);
+                sp.displayClientMessage(Component.translatable(cartel ? "message.tycooncraft.cartel_vault.locked" : "message.tycooncraft.locked_chest.locked").withStyle(ChatFormatting.RED), true);
                 return false;
             }
             key.shrink(1);   // 열쇠는 1회용
@@ -103,18 +104,19 @@ public class LockedChestBlock extends BaseEntityBlock {
             setLockedState(level, pos, false);
             unlocks++;
             level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 1f, 1.4f);
-            sp.displayClientMessage(Component.translatable("message.tycooncraft.locked_chest.unlocked").withStyle(ChatFormatting.GOLD), true);
+            sp.displayClientMessage(Component.translatable(cartel ? "message.tycooncraft.cartel_vault.unlocked" : "message.tycooncraft.locked_chest.unlocked").withStyle(ChatFormatting.GOLD), true);
+            if (cartel) level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 1f, 0.8f);
         }
         level.playSound(null, pos, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.8f, 0.9f);
         sp.openMenu(be);
         return true;
     }
 
-    static ItemStack findKey(ServerPlayer sp) {
-        if (sp.getMainHandItem().is(ModItems.UNDERCITY_KEY.get())) return sp.getMainHandItem();
-        if (sp.getOffhandItem().is(ModItems.UNDERCITY_KEY.get())) return sp.getOffhandItem();
+    static ItemStack findKey(ServerPlayer sp, net.minecraft.world.item.Item k) {
+        if (sp.getMainHandItem().is(k)) return sp.getMainHandItem();
+        if (sp.getOffhandItem().is(k)) return sp.getOffhandItem();
         var inv = sp.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(ModItems.UNDERCITY_KEY.get())) return inv.getItem(i);
+        for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(k)) return inv.getItem(i);
         return ItemStack.EMPTY;
     }
 

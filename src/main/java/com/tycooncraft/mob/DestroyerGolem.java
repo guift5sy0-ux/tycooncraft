@@ -142,7 +142,7 @@ public class DestroyerGolem extends Monster {
                     Vec3 aim = t.getBoundingBox().getCenter().subtract(muzzle).normalize();
                     aim = aim.add(random.nextGaussian() * 0.045, random.nextGaussian() * 0.03, random.nextGaussian() * 0.045).normalize();
                     Ballistics.shoot((ServerLevel) level(), this, muzzle, aim, 40, 2.6f, 0, 1.3f, false, true,
-                            damageSources().mobAttack(this), e -> e != this && !(e instanceof DestroyerGolem));
+                            damageSources().mobAttack(this), e -> e != this && (!(e instanceof DestroyerGolem) || com.tycooncraft.devtest.ArenaSim.foes(this, e)));
                     // v0.20.0: 총구 섬광·연기는 BulletFx 가 그림
                     playSound(ModSounds.SMG_FIRE.get(), 2.2f, 0.72f + random.nextFloat() * 0.06f);
                     shots++;
@@ -188,7 +188,7 @@ public class DestroyerGolem extends Monster {
         if (!floor.isAir()) sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, floor), c.x, c.y + 0.2, c.z, 80, 2.0, 0.2, 2.0, 0.3);
         sl.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y + 0.3, c.z, 3, 1.0, 0.1, 1.0, 0);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(4.5, 1.5, 4.5))) {
-            if (e == this || e instanceof DestroyerGolem) continue;
+            if (e == this || e instanceof DestroyerGolem && !com.tycooncraft.devtest.ArenaSim.foes(this, e)) continue;
             double d = e.position().distanceTo(c);
             if (d > 5) continue;
             e.hurt(damageSources().mobAttack(this), (float) (15 - d * 1.5));

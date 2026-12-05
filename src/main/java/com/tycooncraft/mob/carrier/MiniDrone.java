@@ -328,7 +328,7 @@ public class MiniDrone extends Monster {
         Vec3 dir = t.getBoundingBox().getCenter().subtract(from).normalize()
                 .add(random.nextGaussian() * 0.04, random.nextGaussian() * 0.04, random.nextGaussian() * 0.04).normalize();
         Ballistics.shoot(sl, this, from.add(dir.scale(0.5)), dir, 32, DAMAGE, 0, 1.2f, false, true, damageSources().mobAttack(this),
-                e -> !Destroyers.isDestroyer(e));
+                e -> !Destroyers.isDestroyer(e) || com.tycooncraft.devtest.ArenaSim.foes(this, e));
         sl.playSound(null, getX(), getY(), getZ(), ModSounds.PISTOL_FIRE.get(), SoundSource.HOSTILE, 1.2f, 1.6f);
     }
 

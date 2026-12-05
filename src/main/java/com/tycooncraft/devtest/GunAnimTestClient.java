@@ -81,6 +81,11 @@ public final class GunAnimTestClient {
             si = -2;
             wait = 0;
             if (System.getenv("TC_NEWGUNS") != null) liveT = 5999;   // v0.43 새 총: 동작 컷 다음 실사격
+            if (System.getenv("TC_ARENA") != null) {   // v0.43.25 몹 투기장 (서버 ArenaSim 이 다 돌 때까지 기다림)
+                gi = KINDS.length;
+                liveT = 11999;
+                wait = 40;
+            }
             if (System.getenv("TC_MECHVIEW") != null) {   // v0.43.21 프로토 디스트로이어
                 gi = KINDS.length;
                 liveT = 10999;
@@ -202,6 +207,10 @@ public final class GunAnimTestClient {
     static void live(Minecraft mc, int phaseT) {
         var o = mc.options;
         liveT++;
+        if (liveT >= 12000) {
+            if (ArenaSim.done) liveDone = true;
+            return;
+        }
         if (liveT >= 11000) {
             mechView(mc, liveT - 11000);
             return;

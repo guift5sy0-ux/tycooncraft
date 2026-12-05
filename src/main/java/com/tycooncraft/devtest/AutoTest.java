@@ -178,7 +178,7 @@ public final class AutoTest {
     @SubscribeEvent
     public static void onTick(ServerTickEvent.Post event) {
         if (player == null || t < 0) return;
-        if (System.getenv("TC_VEHVIEW") != null || System.getenv("TC_NEWGUNS") != null || System.getenv("TC_TPVIEW") != null || System.getenv("TC_ADSVIEW") != null || System.getenv("TC_UCVIEW") != null || System.getenv("TC_HQVIEW") != null || System.getenv("TC_MECHVIEW") != null) return;   // 차·헬기 외관 / 새 총 테스트: 서버 대본 끔
+        if (System.getenv("TC_VEHVIEW") != null || System.getenv("TC_NEWGUNS") != null || System.getenv("TC_TPVIEW") != null || System.getenv("TC_ADSVIEW") != null || System.getenv("TC_UCVIEW") != null || System.getenv("TC_HQVIEW") != null || System.getenv("TC_MECHVIEW") != null || System.getenv("TC_ARENA") != null) return;   // 차·헬기 외관 / 새 총 테스트: 서버 대본 끔
         if (System.getenv("TC_BIKEONLY") != null && t > 200) return;   // 빠른 바이크·조작 테스트 중엔 서버 대본을 멈춤
         t++;
         ServerLevel level = player.serverLevel();

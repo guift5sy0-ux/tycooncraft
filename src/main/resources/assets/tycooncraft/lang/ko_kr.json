@@ -902,5 +902,10 @@
   "gui.tycooncraft.gun_slot.rail": "레일",
   "hud.tycooncraft.proto.focus": "집중 사격 [B]",
   "hud.tycooncraft.proto.parallel": "정면 사격 [B]",
-  "hud.tycooncraft.proto.auto": "자동 조준 [B]"
+  "hud.tycooncraft.proto.auto": "자동 조준 [B]",
+  "item.tycooncraft.cartel_key": "카르텔 금고 열쇠",
+  "tooltip.tycooncraft.cartel_key": "갱단 본거지 보스 홀 금고실의 카르텔 금고를 한 번 엽니다 (사용하면 사라짐)",
+  "block.tycooncraft.cartel_vault": "카르텔 금고",
+  "message.tycooncraft.cartel_vault.locked": "🔒 카르텔 금고다 — 카르텔 보스가 가진 금고 열쇠가 필요하다",
+  "message.tycooncraft.cartel_vault.unlocked": "🔓 카르텔 금고를 열었다!"
 }

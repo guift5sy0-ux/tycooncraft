@@ -56,9 +56,9 @@ public final class ModBossNerf {
 
     @SubscribeEvent
     public static void onHurt(LivingIncomingDamageEvent event) {
-        // v0.43.12: 정찰 디스트로이어의 베기는 난이도와 상관없이 정확히 8
+        // v0.43.12: 정찰 디스트로이어의 베기는 난이도와 상관없이 고정 (v0.43.25: 8 → 10)
         if (event.getSource().getDirectEntity() instanceof com.tycooncraft.mob.carrier.ScoutDestroyer && event.getSource().is(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK)) {
-            event.setAmount(8f);
+            event.setAmount(10f);
             return;
         }
         Entity src = event.getSource().getEntity();

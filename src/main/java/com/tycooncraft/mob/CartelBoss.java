@@ -251,7 +251,7 @@ public class CartelBoss extends GunnerEntity {
             double sp = 0.078;   // v0.43.20: 퍼짐 30% 증가
             aim = aim.add(random.nextGaussian() * sp, random.nextGaussian() * sp * 0.7, random.nextGaussian() * sp).normalize();
             Ballistics.shoot(sl, this, muzzle, aim, 42, BULLET, 0, 1.4f, false, true, damageSources().mobAttack(this),
-                    e -> e != this && !(e instanceof GunnerEntity) && !(e instanceof GangTruck));
+                    e -> e != this && (!(e instanceof GunnerEntity) && !(e instanceof GangTruck) || com.tycooncraft.devtest.ArenaSim.foes(this, e)));
             playSound(ModSounds.MINIGUN_FIRE.get(), 2.6f, 0.85f + random.nextFloat() * 0.08f);
             shots++;
         }
@@ -343,7 +343,7 @@ public class CartelBoss extends GunnerEntity {
         if (!floor.isAir() && attackT % 2 == 0)
             sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, floor), getX(), getY() + 0.1, getZ(), 8, 0.6, 0.1, 0.6, 0.1);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.7))) {
-            if (e == this || e instanceof GunnerEntity || e instanceof GangTruck || !chargeHit.add(e.getId())) continue;
+            if (e == this || (e instanceof GunnerEntity || e instanceof GangTruck) && !com.tycooncraft.devtest.ArenaSim.foes(this, e) || !chargeHit.add(e.getId())) continue;
             e.hurt(damageSources().mobAttack(this), 15f);
             e.push(chargeDir.x * 2.2, 0.7, chargeDir.z * 2.2);
             e.hurtMarked = true;
@@ -417,6 +417,7 @@ public class CartelBoss extends GunnerEntity {
                 g.moveTo(getX() + Math.cos(ang) * 4, getY(), getZ() + Math.sin(ang) * 4, random.nextFloat() * 360, 0);
                 g.finalizeSpawn(sl, sl.getCurrentDifficultyAt(blockPosition()), MobSpawnType.MOB_SUMMONED, null);
                 g.setTarget(getTarget());
+                for (String tg : getTags()) g.addTag(tg);
                 g.getPersistentData().putBoolean("tycooncraft_boss_minion", true);
                 if (sl.addFreshEntity(g)) summoned++;
             }
@@ -433,7 +434,7 @@ public class CartelBoss extends GunnerEntity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         Entity src = source.getEntity();
-        if (src == this || src instanceof GunnerEntity || src instanceof GangTruck) return false;   // 자기 폭발·부하 오사 무시
+        if (src == this || (src instanceof GunnerEntity || src instanceof GangTruck) && !com.tycooncraft.devtest.ArenaSim.foes(this, src)) return false;   // 자기 폭발·부하 오사 무시
         if (source.is(DamageTypeTags.IS_EXPLOSION)) amount *= 0.6f;
         int a = attack();
         if (a == STUN) amount *= 1.5f;
@@ -454,11 +455,28 @@ public class CartelBoss extends GunnerEntity {
         }
     }
 
+    /** v0.43.19 에 추가된 고급 파츠 6종 중 서로 다른 n개 */
+    public static final com.tycooncraft.gun.GunPart[] ADVANCED_PARTS = {com.tycooncraft.gun.GunPart.COMPENSATOR, com.tycooncraft.gun.GunPart.HOLO_SIGHT,
+            com.tycooncraft.gun.GunPart.LASER_SIGHT, com.tycooncraft.gun.GunPart.ANGLED_GRIP, com.tycooncraft.gun.GunPart.DRUM_MAG, com.tycooncraft.gun.GunPart.HOLLOW_POINT};
+    public static int lootDrops;
+
+    public static java.util.List<com.tycooncraft.gun.GunPart> randomParts(net.minecraft.util.RandomSource r, int n) {
+        java.util.List<com.tycooncraft.gun.GunPart> all = new java.util.ArrayList<>(java.util.List.of(ADVANCED_PARTS));
+        java.util.Collections.shuffle(all, new java.util.Random(r.nextLong()));
+        return all.subList(0, Math.min(n, all.size()));
+    }
+
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, source, recentlyHit);
-        spawnAtLocation(new ItemStack(com.tycooncraft.economy.Coins.scaled(ModItems.COIN_EMERALD.get()), 3 + random.nextInt(3)));
-        spawnAtLocation(new ItemStack(com.tycooncraft.economy.Coins.scaled(ModItems.COIN_GOLD.get()), 8 + random.nextInt(9)));
+        // v0.43.25: 보상 강화 — 동전 상향, 고급 파츠 2~3개, 카르텔 금고 열쇠
+        spawnAtLocation(new ItemStack(com.tycooncraft.economy.Coins.scaled(ModItems.COIN_EMERALD.get()), 10 + random.nextInt(6)));
+        spawnAtLocation(new ItemStack(com.tycooncraft.economy.Coins.scaled(ModItems.COIN_GOLD.get()), 20 + random.nextInt(13)));
+        for (com.tycooncraft.gun.GunPart part : randomParts(random, 2 + random.nextInt(2)))
+            spawnAtLocation(new ItemStack(ModItems.GUN_PART_ITEMS.get(part).get()));
+        var key = spawnAtLocation(new ItemStack(ModItems.CARTEL_KEY.get()));
+        if (key != null) key.setInvulnerable(true);
+        lootDrops++;
         spawnAtLocation(new ItemStack(ModItems.ROCKET.get(), 6));
         if (random.nextFloat() < 0.5f) spawnAtLocation(new ItemStack(ModItems.BLACK_MARKET_PASS.get()));
         int k = random.nextInt(3);

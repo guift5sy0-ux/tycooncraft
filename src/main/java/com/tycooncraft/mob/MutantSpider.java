@@ -44,8 +44,8 @@ public class MutantSpider extends Spider {
 
     public static AttributeSupplier.Builder attributes() {
         return Spider.createAttributes()
-                .add(Attributes.MAX_HEALTH, 180)
-                .add(Attributes.ATTACK_DAMAGE, 12)
+                .add(Attributes.MAX_HEALTH, 130)   // v0.43.25: 180 → 130
+                .add(Attributes.ATTACK_DAMAGE, 8.5)
                 .add(Attributes.MOVEMENT_SPEED, 0.34)
                 .add(Attributes.ARMOR, 8)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.9)

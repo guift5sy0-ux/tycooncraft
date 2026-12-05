@@ -156,6 +156,7 @@ public final class GangHQ {
                 if (l.addFreshEntity(g)) spawned++;
             }
         }
+        ensureVault(l, hq);
         // 카르텔 두목 확정 등장
         if (!unlocked(l.getServer())) return;
         // 본거지 전체 엔티티가 올라온 뒤에만 판단 (아직 안 불러온 두목을 못 보고 하나 더 세우지 않게)
@@ -179,6 +180,20 @@ public final class GangHQ {
             bossSpawns++;
             d.set(key, Long.MAX_VALUE);   // 살아 있는 동안은 다시 안 세움 (죽으면 3일 뒤)
         }
+    }
+
+    /** v0.43.25 보스 홀 금고실 안쪽의 카르텔 금고 (카르텔 열쇠로 엶). 예전에 지은 본거지에도 생김 */
+    public static final int[] VAULT = {46, 0, 10};
+    public static int vaultsPlaced;
+
+    static void ensureVault(ServerLevel l, int[] hq) {
+        if (hq[3] < SIZE) return;
+        BlockPos v = new BlockPos(hq[0] + VAULT[0], hq[1] + VAULT[1], hq[2] + VAULT[2]);
+        if (!l.isLoaded(v) || l.getBlockState(v).is(com.tycooncraft.registry.ModBlocks.LOCKED_CHEST.get())) return;
+        l.setBlock(v, com.tycooncraft.registry.ModBlocks.LOCKED_CHEST.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.WEST), 3);
+        if (l.getBlockEntity(v) instanceof com.tycooncraft.blackmarket.LockedChestBlockEntity be) be.restock(l.random, com.tycooncraft.blackmarket.LockedChestBlockEntity.CARTEL);
+        vaultsPlaced++;
     }
 
     static EntityType<GunnerEntity> pick(RandomSource r) {

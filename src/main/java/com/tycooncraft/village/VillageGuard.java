@@ -128,7 +128,7 @@ public class VillageGuard extends PathfinderMob implements RangedAttackMob {
         // 주민·경비병·골렘, 수배 안 된 플레이어는 총알이 지나감
         Ballistics.shoot(sl, this, from.add(dir.scale(0.6)), dir, RANGE + 8, target instanceof Player ? PLAYER_DAMAGE : DAMAGE * (target instanceof Creeper ? 2f : 1f), 0, 1.5f, false, true,
                 damageSources().mobAttack(this),
-                e -> !(e instanceof Villager) && !(e instanceof VillageGuard) && !(e instanceof net.minecraft.world.entity.animal.IronGolem)
+                e -> com.tycooncraft.devtest.ArenaSim.foes(this, e) || !(e instanceof Villager) && !(e instanceof VillageGuard) && !(e instanceof net.minecraft.world.entity.animal.IronGolem)
                         && (!(e instanceof Player p) || GuardAlert.wanted(p)));
         sl.playSound(null, getX(), getY(), getZ(), ModSounds.RIFLE_FIRE.get(), SoundSource.NEUTRAL, 3.0f, 0.95f + random.nextFloat() * 0.1f);
         GuardAlert.shotsFired++;

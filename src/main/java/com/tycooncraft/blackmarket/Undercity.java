@@ -472,7 +472,7 @@ public final class Undercity {
     }
 
     /** 플레이어 한 명 주변(72칸) 최대 거주 갱단 수 */
-    public static final int LOCAL_CAP = 10;
+    public static final int LOCAL_CAP = 7;   // v0.43.25: 10 → 7
     /** 골목 서쪽 문 앞: 이 반경 안에는 갱단이 새로 생기지 않음 */
     public static final BlockPos GATE = new BlockPos(-18, 64, 0);
     public static final int GATE_SAFE = 40;
@@ -544,7 +544,7 @@ public final class Undercity {
     /** 5초마다 보충 확률 (v0.43.6: 25% → 31.25%, 빈도 1.25배) */
     public static final float SPAWN_CHANCE = 0.3125f;
     /** 플레이어 한 명 주변(72칸) 길거리 순찰 갱단 최대 수, 순찰 범위 */
-    public static final int PATROL_CAP = 11, PATROL_LEASH = 44;
+    public static final int PATROL_CAP = 7, PATROL_LEASH = 44;   // v0.43.25: 11 → 7 (무리 너프)
     /** v0.43.15: 미로(기지 밖) 길거리 갱단 생성률 1.8배 — 보충 확률 0.3125 → 0.5625, 최대 인원 6 → 11 */
     public static final float PATROL_CHANCE = SPAWN_CHANCE * 1.8f;
     public static int patrols, baseNotTicking, baseNoSpot;
