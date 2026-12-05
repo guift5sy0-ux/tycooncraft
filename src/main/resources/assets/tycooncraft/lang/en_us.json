@@ -884,5 +884,20 @@
   "message.tycooncraft.carrier.unlocked": "⚠ Twelve scout destroyers have fallen… flying destroyers will now descend from the night sky!",
   "item.tycooncraft.undercity_map": "Undercity Map",
   "tooltip.tycooncraft.undercity_map": "Gold center: Black Market alley · Red: gang bases",
-  "tooltip.tycooncraft.undercity_map2": "Light blue: drop points (exit manholes) · Brown: ruins"
+  "tooltip.tycooncraft.undercity_map2": "Light blue: drop points (exit manholes) · Brown: ruins",
+  "item.tycooncraft.part_compensator": "Muzzle Compensator",
+  "tooltip.tycooncraft.part.compensator": "Recoil -35% · spread -15% (takes the muzzle, like a silencer)",
+  "item.tycooncraft.part_holo_sight": "Holographic Sight",
+  "tooltip.tycooncraft.part.holo_sight": "Spread -30% · recoil -10% · more zoom when aiming",
+  "item.tycooncraft.part_laser_sight": "Laser Sight",
+  "tooltip.tycooncraft.part.laser_sight": "Hip-fire spread -50%",
+  "item.tycooncraft.part_angled_grip": "Angled Grip",
+  "tooltip.tycooncraft.part.angled_grip": "Recoil -25% · reload -15%",
+  "item.tycooncraft.part_drum_mag": "Drum Magazine",
+  "tooltip.tycooncraft.part.drum_mag": "Magazine x2 · reload +35%",
+  "item.tycooncraft.part_hollow_point": "Hollow-Point Kit",
+  "tooltip.tycooncraft.part.hollow_point": "+25% damage vs armor under 4 · -20% vs armored",
+  "gunpart.slot.muzzle": "Muzzle",
+  "gunpart.slot.rail": "Side rail",
+  "gui.tycooncraft.gun_slot.rail": "Rail"
 }

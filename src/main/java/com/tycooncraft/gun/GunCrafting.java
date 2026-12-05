@@ -63,6 +63,13 @@ public final class GunCrafting {
             l.add(r(part(GunPart.AP_ROUNDS), 1, ModItems.HEAVY_AMMO.get(), 4, ModItems.STEEL_INGOT.get(), 2, Items.COAL, 1));
             l.add(r(part(GunPart.INCENDIARY_ROUNDS), 1, ModItems.LIGHT_AMMO.get(), 4, Items.GUNPOWDER, 2, Items.BLAZE_POWDER, 1));
             l.add(r(part(GunPart.BRASS_CATCHER), 1, Items.LEATHER, 3, ModItems.COPPER_PLATE.get(), 1, Items.STRING, 2));
+            // v0.43.19 새 파츠
+            l.add(r(part(GunPart.COMPENSATOR), 1, ModItems.STEEL_PLATE.get(), 2, ModItems.STEEL_ROD.get(), 1));
+            l.add(r(part(GunPart.HOLO_SIGHT), 1, ModItems.IRON_PLATE.get(), 2, Items.GLASS_PANE, 2, Items.REDSTONE, 2, Items.AMETHYST_SHARD, 1, ModItems.CIRCUIT.get(), 1));
+            l.add(r(part(GunPart.LASER_SIGHT), 1, ModItems.IRON_PLATE.get(), 1, Items.REDSTONE, 3, Items.GLASS_PANE, 1, ModItems.CIRCUIT.get(), 1));
+            l.add(r(part(GunPart.ANGLED_GRIP), 1, ModItems.IRON_PLATE.get(), 1, ModItems.RUBBER.get(), 2));
+            l.add(r(part(GunPart.DRUM_MAG), 1, ModItems.STEEL_PLATE.get(), 4, ModItems.MECHANISM.get(), 1, ModItems.IRON_ROD.get(), 2));
+            l.add(r(part(GunPart.HOLLOW_POINT), 1, ModItems.LIGHT_AMMO.get(), 4, Items.COPPER_INGOT, 2, Items.GUNPOWDER, 1));
             l.add(r(ModItems.SILENCER_ADVANCED.get(), 1, ModItems.SILENCER.get(), 1, ModItems.STEEL_PLATE.get(), 2, Items.BLACK_WOOL, 2, ModItems.GOLD_PLATE.get(), 1));
             // 탄약 (가공 재료로 만들면 더 많이 나옴)
             l.add(r(ModItems.LIGHT_AMMO.get(), 16, ModItems.COPPER_PLATE.get(), 1, Items.GUNPOWDER, 1, ModItems.IRON_ROD.get(), 1));

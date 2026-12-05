@@ -109,15 +109,38 @@ public final class GunParts {
     /** 탄 퍼짐 배율 (레드닷·조준경·손잡이) */
     public static float spreadMult(ItemStack gun) {
         float m = 1f;
+        if (has(gun, GunPart.HOLO_SIGHT)) m *= 0.7f;
+        if (has(gun, GunPart.COMPENSATOR)) m *= 0.85f;
         if (has(gun, GunPart.RED_DOT)) m *= 0.6f;
         if (has(gun, GunPart.SCOPE)) m *= 0.75f;
         if (has(gun, GunPart.VERTICAL_GRIP)) m *= 0.9f;
         return m;
     }
 
+    /** v0.43.19 레이저 조준기: 우클릭 조준 안 할 때(지향 사격) 퍼짐 배율 */
+    public static float hipMult(ItemStack gun) {
+        return has(gun, GunPart.LASER_SIGHT) ? 0.5f : 1f;
+    }
+
+    /** v0.43.19 탄창 배율 (드럼 탄창 2배) */
+    public static float magMult(ItemStack gun) {
+        return has(gun, GunPart.DRUM_MAG) ? 2f : 1f;
+    }
+
+    /** v0.43.19 재장전 시간 배율 (앵글 손잡이 -15%, 드럼 탄창 +35%) */
+    public static float reloadMult(ItemStack gun) {
+        float m = 1f;
+        if (has(gun, GunPart.ANGLED_GRIP)) m *= 0.85f;
+        if (has(gun, GunPart.DRUM_MAG)) m *= 1.35f;
+        return m;
+    }
+
     /** 반동 배율 */
     public static float recoilMult(ItemStack gun) {
         float m = 1f;
+        if (has(gun, GunPart.COMPENSATOR)) m *= 0.65f;
+        if (has(gun, GunPart.ANGLED_GRIP)) m *= 0.75f;
+        if (has(gun, GunPart.HOLO_SIGHT)) m *= 0.9f;
         if (has(gun, GunPart.VERTICAL_GRIP)) m *= 0.6f;
         if (has(gun, GunPart.RED_DOT)) m *= 0.9f;
         if (has(gun, GunPart.HEAVY_BARREL)) m *= 1.1f;

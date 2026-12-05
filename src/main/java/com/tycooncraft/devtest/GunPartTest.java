@@ -58,6 +58,53 @@ public final class GunPartTest {
         int extra = 0;
         for (int i = 0; i < fp.getInventory().getContainerSize(); i++) if (fp.getInventory().getItem(i).getItem() instanceof com.tycooncraft.gun.GunPartItem) extra++;
         System.out.println("[AUTOTEST] v17 migrate installed=" + GunParts.installed(old) + " enchantsLeft=" + old.getEnchantments().size() + " extraPartsInBag=" + extra);
+
+        // v0.43.19: 총 인챈트 삭제 + 새 파츠
+        ItemStack van = new ItemStack(rifle);
+        van.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING), 3);
+        GunEvents.migrate(fp, van);
+        var unb = reg.getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING);
+        var table = net.minecraft.world.item.enchantment.EnchantmentHelper.selectEnchantment(level.random, new ItemStack(rifle), 30,
+                reg.getTag(net.minecraft.tags.EnchantmentTags.IN_ENCHANTING_TABLE).map(h -> h.stream()).orElseThrow());
+        System.out.println("[AUTOTEST] v4319 noEnchant vanillaLeft=" + van.getEnchantments().size() + " enchantable=" + new ItemStack(rifle).isEnchantable()
+                + " value=" + rifle.getEnchantmentValue() + " supportsUnbreaking=" + new ItemStack(rifle).supportsEnchantment(unb) + " tableRoll=" + table.size()
+                + " firepowerLevelWithEnchant=" + GunEnchants.level(old, GunEnchants.FIREPOWER));
+        GunItem smg = (GunItem) ModItems.SMG.get();
+        ItemStack s0 = new ItemStack(smg), s1 = new ItemStack(smg);
+        GunParts.install(s1, GunPart.DRUM_MAG);
+        GunParts.install(s1, GunPart.ANGLED_GRIP);
+        GunParts.install(s1, GunPart.COMPENSATOR);
+        GunParts.install(s1, GunPart.HOLO_SIGHT);
+        GunParts.install(s1, GunPart.LASER_SIGHT);
+        System.out.println(String.format("[AUTOTEST] v4319 newParts smg mag %d→%d reload %d→%d spread=%.3f recoil=%.3f hip=%.2f installed=%s",
+                smg.magazine(s0), smg.magazine(s1), smg.reloadTicks(s0), smg.reloadTicks(s1), GunParts.spreadMult(s1), GunParts.recoilMult(s1), GunParts.hipMult(s1), GunParts.installed(s1)));
+        // 소음기 ↔ 보정기 (같은 총구): 소음기 레시피 거부
+        ItemStack comp = new ItemStack(rifle);
+        GunParts.install(comp, GunPart.COMPENSATOR);
+        CraftingInput silIn = CraftingInput.of(2, 1, List.of(comp, new ItemStack(ModItems.SILENCER.get())));
+        boolean silRefused = rm.getRecipeFor(RecipeType.CRAFTING, silIn, level).isEmpty();
+        ItemStack sil = new ItemStack(rifle);
+        sil.set(com.tycooncraft.registry.ModComponents.SILENCER_TIER.get(), 1);
+        CraftingInput compIn = CraftingInput.of(2, 1, List.of(sil, new ItemStack(ModItems.GUN_PART_ITEMS.get(GunPart.COMPENSATOR).get())));
+        boolean compRefused = rm.getRecipeFor(RecipeType.CRAFTING, compIn, level).isEmpty();
+        // 할로포인트: 맨몸 좀비 vs 갑옷 좀비
+        float[] hp = new float[2];
+        for (int k = 0; k < 2; k++) {
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+            z.moveTo(fp.getX() + 3, fp.getY(), fp.getZ() + 40 + k * 4, 0, 0);
+            if (k == 1) {
+                z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(6);   // 철 흉갑만큼 (장비 반영은 다음 틱이라 직접)
+            }
+            level.addFreshEntity(z);
+            float h0 = z.getHealth();
+            com.tycooncraft.gun.Ballistics.nextHollow = true;
+            com.tycooncraft.gun.Ballistics.shoot(level, null, z.position().add(0, 1, -3), new net.minecraft.world.phys.Vec3(0, 0, 1), 10, 5f, 0, 1.5f, false, false,
+                    level.damageSources().generic(), e -> e == z);
+            hp[k] = h0 - z.getHealth();
+            z.discard();
+        }
+        System.out.println(String.format("[AUTOTEST] v4319 muzzle silencerRefusedWithComp=%s compRefusedWithSilencer=%s hollow bare=%.2f armored=%.2f (총알 5)",
+                silRefused, compRefused, hp[0], hp[1]));
     }
 
     private GunPartTest() {}

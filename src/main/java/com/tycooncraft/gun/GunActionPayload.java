@@ -83,6 +83,12 @@ public record GunActionPayload(int action, int arg) implements CustomPacketPaylo
         GunPart part = pi.part;
         if (!GunParts.supported(gun).contains(part) || GunParts.has(gun, part)) return;
         it.shrink(1);
+        if (part.slot == GunPart.Slot.MUZZLE && GunItem.silencerTier(gun) > 0 && !gun.is(ModItems.VSS.get())) {   // 총구는 하나: 소음기를 빼고 보정기
+            int st = GunItem.silencerTier(gun);
+            gun.remove(ModComponents.SILENCED.get());
+            gun.set(ModComponents.SILENCER_TIER.get(), 0);
+            give(p, new ItemStack(st == 2 ? ModItems.SILENCER_ADVANCED.get() : ModItems.SILENCER.get()));
+        }
         GunPart old = GunParts.install(gun, part);
         if (old != null) give(p, new ItemStack(GunParts.item(old)));
         trimAmmo(p, gun);
@@ -107,6 +113,8 @@ public record GunActionPayload(int action, int arg) implements CustomPacketPaylo
         int tier = it.is(ModItems.SILENCER_ADVANCED.get()) ? 2 : it.is(ModItems.SILENCER.get()) ? 1 : 0;
         if (tier == 0 || GunItem.silencerTier(gun) == tier) return;
         it.shrink(1);
+        GunPart comp = GunParts.remove(gun, GunPart.Slot.MUZZLE);   // 총구는 하나: 보정기를 빼고 소음기
+        if (comp != null) give(p, new ItemStack(GunParts.item(comp)));
         int old = GunItem.silencerTier(gun);
         gun.remove(ModComponents.SILENCED.get());
         gun.set(ModComponents.SILENCER_TIER.get(), tier);

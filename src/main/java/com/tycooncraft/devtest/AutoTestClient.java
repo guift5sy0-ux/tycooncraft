@@ -671,8 +671,8 @@ public final class AutoTestClient {
                         {com.tycooncraft.registry.ModItems.SMG.get(), new com.tycooncraft.gun.GunPart[]{com.tycooncraft.gun.GunPart.RED_DOT, com.tycooncraft.gun.GunPart.VERTICAL_GRIP, com.tycooncraft.gun.GunPart.MAG_COUPLER}},
                         {com.tycooncraft.registry.ModItems.PISTOL.get(), new com.tycooncraft.gun.GunPart[]{com.tycooncraft.gun.GunPart.RED_DOT, com.tycooncraft.gun.GunPart.EXTENDED_MAG, com.tycooncraft.gun.GunPart.RAPID_TRIGGER}},
                         {com.tycooncraft.registry.ModItems.SHOTGUN.get(), new com.tycooncraft.gun.GunPart[]{com.tycooncraft.gun.GunPart.RED_DOT, com.tycooncraft.gun.GunPart.EXTENDED_MAG, com.tycooncraft.gun.GunPart.HEAVY_BARREL}},
-                        {com.tycooncraft.registry.ModItems.SNIPER.get(), new com.tycooncraft.gun.GunPart[]{com.tycooncraft.gun.GunPart.VERTICAL_GRIP, com.tycooncraft.gun.GunPart.EXTENDED_MAG, com.tycooncraft.gun.GunPart.BRASS_CATCHER}},
-                        {com.tycooncraft.registry.ModItems.RIFLE.get(), new com.tycooncraft.gun.GunPart[]{}}};
+                        {com.tycooncraft.registry.ModItems.SMG.get(), new com.tycooncraft.gun.GunPart[]{com.tycooncraft.gun.GunPart.COMPENSATOR, com.tycooncraft.gun.GunPart.HOLO_SIGHT, com.tycooncraft.gun.GunPart.LASER_SIGHT, com.tycooncraft.gun.GunPart.ANGLED_GRIP, com.tycooncraft.gun.GunPart.DRUM_MAG}},
+                        {com.tycooncraft.registry.ModItems.RIFLE.get(), new com.tycooncraft.gun.GunPart[]{com.tycooncraft.gun.GunPart.COMPENSATOR, com.tycooncraft.gun.GunPart.HOLO_SIGHT, com.tycooncraft.gun.GunPart.LASER_SIGHT, com.tycooncraft.gun.GunPart.ANGLED_GRIP, com.tycooncraft.gun.GunPart.DRUM_MAG}}};   // v0.43.19 새 파츠
                 for (int i = 0; i < guns.length; i++) {
                     var wall = new net.minecraft.core.BlockPos(-24 + (i % 3) * 2, y + 2 - (i / 3) * 2, z);
                     sl.setBlockAndUpdate(wall, net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState());
@@ -682,7 +682,7 @@ public final class AutoTestClient {
                     frame.setItem(st, false);
                     sl.addFreshEntity(frame);
                 }
-                sp.teleportTo(sl, -21.5, g + 1.8, z + 3.6, 180f, 8f);
+                sp.teleportTo(sl, -21.5, g + 2.2, z + 4.6, 180f, 22f);   // v0.43.19: 아랫줄(새 파츠)도 보이게
             });
             case 2605 -> shot(mc, "68_gun_parts_wall");
             case 2607 -> serverDo(mc, sp -> {

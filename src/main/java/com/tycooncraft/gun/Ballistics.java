@@ -105,6 +105,9 @@ public final class Ballistics {
     public static boolean nextSilenced;
     /** RT-20: 전차·디스트로이어(프로토 포함)에 1.1배 */
     public static boolean nextAntiMaterial;
+    /** v0.43.19 할로포인트탄: 방어력 4 미만 대상 +25%, 그 이상 -20% */
+    public static boolean nextHollow;
+    public static final float HOLLOW_SOFT = 1.25f, HOLLOW_HARD = 0.8f;
     public static final float ANTI_MATERIAL_MULT = 1.1f;
 
     public static boolean armoredTarget(Entity e) {
@@ -162,6 +165,11 @@ public final class Ballistics {
             boolean head = isHead(target, impact);
             float d = damage(target, dmg * (n == 0 ? 1f : 0.7f), head, headMult);
             if (nextAntiMaterial && armoredTarget(target)) { d *= ANTI_MATERIAL_MULT; BULLET_RAW *= ANTI_MATERIAL_MULT; }
+            if (nextHollow && target instanceof LivingEntity hl) {
+                float hm = hl.getArmorValue() < 4 ? HOLLOW_SOFT : HOLLOW_HARD;
+                d *= hm;
+                BULLET_RAW *= hm;
+            }
             target.invulnerableTime = 0;
             // 엔더 드래곤 같은 다중 부위 몹: 실제 체력은 본체에 있으므로 본체의 무적 시간도 풀어 준다
             if (target instanceof net.neoforged.neoforge.entity.PartEntity<?> part) part.getParent().invulnerableTime = 0;
@@ -202,6 +210,7 @@ public final class Ballistics {
         nextSpeed = 0;
         nextSilenced = false;
         nextAntiMaterial = false;
+        nextHollow = false;
         return first;
     }
 

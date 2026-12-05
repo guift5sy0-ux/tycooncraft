@@ -43,7 +43,11 @@ public final class GunEvents {
         boolean changed = false;
         for (var e : ench.entrySet()) {
             var key = e.getKey().unwrapKey().orElse(null);
-            if (key == null || !key.location().getNamespace().equals(com.tycooncraft.TycoonCraft.MODID)) continue;
+            if (key == null || !key.location().getNamespace().equals(com.tycooncraft.TycoonCraft.MODID)) {   // v0.43.19: 총엔 바닐라 인챈트도 없음
+                keep.set(e.getKey(), 0);
+                changed = true;
+                continue;
+            }
             GunPart part = switch (key.location().getPath()) {
                 case "firepower" -> GunPart.HEAVY_BARREL;
                 case "rapid_fire" -> GunPart.RAPID_TRIGGER;

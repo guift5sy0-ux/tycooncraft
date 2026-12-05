@@ -52,6 +52,7 @@ public class SilencerRecipe extends CustomRecipe {
         Found f = scan(input);
         if (f.gun().isEmpty() || f.others() > 0 || !GunItem.canTakeSilencer(f.gun())) return false;
         boolean silenced = GunItem.silenced(f.gun());
+        if (f.silencers() == 1 && GunParts.has(f.gun(), GunPart.COMPENSATOR)) return false;   // v0.43.19: 보정기부터 떼야 함
         return (f.silencers() == 1 && !silenced) || (f.silencers() == 0 && silenced);
     }
 

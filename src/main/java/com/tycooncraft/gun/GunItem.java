@@ -81,7 +81,7 @@ public class GunItem extends Item {
 
     // ── 인챈트 반영 수치 ──
     public int magazine(ItemStack stack) {
-        return Math.round(stats.magazine() * (1 + 0.25f * GunEnchants.level(stack, GunEnchants.EXTENDED_MAG)) * com.tycooncraft.blackmarket.IllegalMods.magMult(stack));
+        return Math.round(stats.magazine() * (1 + 0.25f * GunEnchants.level(stack, GunEnchants.EXTENDED_MAG)) * GunParts.magMult(stack) * com.tycooncraft.blackmarket.IllegalMods.magMult(stack));
     }
 
     public int fireDelay(ItemStack stack) {
@@ -105,7 +105,7 @@ public class GunItem extends Item {
 
     public int reloadTicks(ItemStack stack) {
         if (stack.is(ModItems.RT20.get())) return RT20_RELOAD;
-        return Math.max(5, Math.round(stats.reloadTicks() * RELOAD_SCALE * (1 - 0.2f * GunEnchants.level(stack, GunEnchants.QUICK_RELOAD))));
+        return Math.max(5, Math.round(stats.reloadTicks() * RELOAD_SCALE * (1 - 0.2f * GunEnchants.level(stack, GunEnchants.QUICK_RELOAD)) * GunParts.reloadMult(stack)));
     }
 
     public float damage(ItemStack stack) {
@@ -122,15 +122,30 @@ public class GunItem extends Item {
         return (1 - 0.25f * GunEnchants.level(stack, GunEnchants.PRECISION)) * GunParts.spreadMult(stack) * com.tycooncraft.blackmarket.IllegalMods.spreadMult(stack);
     }
 
-    // ── 인챈트 가능 ──
+    // ── v0.43.19: 총은 인챈트 불가 (마법부여대·모루 모두) — 대신 파츠 ──
     @Override
     public boolean isEnchantable(ItemStack stack) {
-        return true;
+        return false;
     }
 
     @Override
     public int getEnchantmentValue() {
-        return 14;
+        return 0;
+    }
+
+    @Override
+    public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+        return false;
+    }
+
+    @Override
+    public boolean isPrimaryItemFor(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+        return false;
+    }
+
+    @Override
+    public boolean isBookEnchantable(ItemStack stack, ItemStack book) {
+        return false;
     }
 
     // ── 사용 ──
@@ -365,7 +380,7 @@ public class GunItem extends Item {
         // 우클릭 조준: 스코프 총은 거의 정확히, 나머지도 크게 모임 (연사도 그대로 가능)
         boolean aim = AIMING.get();
         // v0.43.13: 스코프로 조준하면 탄 퍼짐 없음 (정확히 십자선으로)
-        float spread = aim && isScoped(stack) ? 0f : stats.spread() * SPREAD_SCALE * precision(stack) * (aim ? 0.4f : 1f) * braced(player, stack);
+        float spread = aim && isScoped(stack) ? 0f : stats.spread() * SPREAD_SCALE * precision(stack) * (aim ? 0.4f : GunParts.hipMult(stack)) * braced(player, stack);
         Vec3 dir = player.getViewVector(1f)
                 .add(r.nextGaussian() * spread, r.nextGaussian() * spread, r.nextGaussian() * spread).normalize();
         int hunter = GunEnchants.level(stack, GunEnchants.HEADHUNTER);
@@ -378,6 +393,7 @@ public class GunItem extends Item {
         }
         boolean rt20 = stack.is(ModItems.RT20.get());
         Ballistics.nextAntiMaterial = rt20;
+        Ballistics.nextHollow = GunParts.has(stack, GunPart.HOLLOW_POINT);
         Ballistics.shoot(level, player, origin, dir, stats.range(), damage(stack),
                 GunEnchants.level(stack, GunEnchants.PIERCING) + (rt20 ? 1 : 0), 1.5f + 0.5f * hunter,
                 GunEnchants.level(stack, GunEnchants.INCENDIARY) > 0, !quiet, level.damageSources().playerAttack(player),

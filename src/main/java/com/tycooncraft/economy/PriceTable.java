@@ -188,6 +188,11 @@ public final class PriceTable {
                     com.tycooncraft.gun.GunPart.MAG_COUPLER, 110.0, com.tycooncraft.gun.GunPart.RAPID_TRIGGER, 220.0, com.tycooncraft.gun.GunPart.AP_ROUNDS, 200.0,
                     com.tycooncraft.gun.GunPart.INCENDIARY_ROUNDS, 190.0, com.tycooncraft.gun.GunPart.BRASS_CATCHER, 80.0).entrySet())
                 p.put(ModItems.GUN_PART_ITEMS.get(e.getKey()).get(), e.getValue());
+            // v0.43.19 새 파츠
+            for (var e : java.util.Map.of(com.tycooncraft.gun.GunPart.COMPENSATOR, 150.0, com.tycooncraft.gun.GunPart.HOLO_SIGHT, 240.0,
+                    com.tycooncraft.gun.GunPart.LASER_SIGHT, 170.0, com.tycooncraft.gun.GunPart.ANGLED_GRIP, 70.0,
+                    com.tycooncraft.gun.GunPart.DRUM_MAG, 230.0, com.tycooncraft.gun.GunPart.HOLLOW_POINT, 160.0).entrySet())
+                p.put(ModItems.GUN_PART_ITEMS.get(e.getKey()).get(), e.getValue());
             p.put(ModItems.DRONE.get(), 450.0);
             p.put(ModItems.DRONE_MK2.get(), 1100.0);
             p.put(ModItems.SILENCER_ADVANCED.get(), 300.0);

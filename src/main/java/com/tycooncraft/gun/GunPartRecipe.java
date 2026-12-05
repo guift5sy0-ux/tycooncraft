@@ -43,7 +43,8 @@ public class GunPartRecipe extends CustomRecipe {
     public boolean matches(CraftingInput in, Level level) {
         Found f = scan(in);
         if (f.gun.isEmpty() || f.others > 0) return false;
-        if (f.part != null) return GunParts.supported(f.gun).contains(f.part) && !GunParts.has(f.gun, f.part);
+        if (f.part != null) return GunParts.supported(f.gun).contains(f.part) && !GunParts.has(f.gun, f.part)
+                && !(f.part.slot == GunPart.Slot.MUZZLE && GunItem.silenced(f.gun));   // v0.43.19: 소음기와 보정기는 같은 총구
         return !GunParts.installed(f.gun).isEmpty() && !GunItem.silenced(f.gun);   // 소음기부터 떼고(소음기 레시피) 나머지 파츠
     }
 

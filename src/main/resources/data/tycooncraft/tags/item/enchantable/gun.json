@@ -1,12 +1,4 @@
 {
-  "values": [
-    "tycooncraft:pistol",
-    "tycooncraft:smg",
-    "tycooncraft:rifle",
-    "tycooncraft:shotgun",
-    "tycooncraft:sniper",
-    "tycooncraft:vss",
-    "tycooncraft:dual_pistols",
-    "tycooncraft:judge"
-  ]
+  "replace": true,
+  "values": []
 }

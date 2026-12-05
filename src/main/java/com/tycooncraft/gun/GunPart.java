@@ -15,9 +15,17 @@ public enum GunPart {
     RAPID_TRIGGER("rapid_trigger", Slot.TRIGGER, true),
     AP_ROUNDS("ap_rounds", Slot.AMMO, false),
     INCENDIARY_ROUNDS("incendiary_rounds", Slot.AMMO, false),
-    BRASS_CATCHER("brass_catcher", Slot.SIDE, true);
+    BRASS_CATCHER("brass_catcher", Slot.SIDE, true),
+    // v0.43.19: 새 파츠 (총 인챈트 삭제를 대신)
+    COMPENSATOR("compensator", Slot.MUZZLE, true),
+    HOLO_SIGHT("holo_sight", Slot.OPTIC, true),
+    LASER_SIGHT("laser_sight", Slot.RAIL, true),
+    ANGLED_GRIP("angled_grip", Slot.UNDER, true),
+    DRUM_MAG("drum_mag", Slot.MAG, true),
+    HOLLOW_POINT("hollow_point", Slot.AMMO, false);
 
-    public enum Slot { BARREL, OPTIC, UNDER, MAG, TRIGGER, AMMO, SIDE }
+    /** MUZZLE 은 소음기와 같은 자리 (같이 못 닮), RAIL 은 옆 레일 */
+    public enum Slot { BARREL, OPTIC, UNDER, MAG, TRIGGER, AMMO, SIDE, MUZZLE, RAIL }
 
     public final String id;
     public final Slot slot;
@@ -37,15 +45,17 @@ public enum GunPart {
 
     /** 총마다 달 수 있는 파츠 (모델·현실성 기준) */
     public static final Map<String, Set<GunPart>> SUPPORT = Map.ofEntries(
-            Map.entry("lmg", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS)),
-            Map.entry("minigun", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS)),
-            Map.entry("dmr", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS)),
-            Map.entry("pistol", EnumSet.of(RED_DOT, EXTENDED_MAG, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS)),
-            Map.entry("smg", EnumSet.of(HEAVY_BARREL, RED_DOT, VERTICAL_GRIP, EXTENDED_MAG, MAG_COUPLER, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, BRASS_CATCHER)),
+            Map.entry("lmg", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS, HOLLOW_POINT)),
+            Map.entry("minigun", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS, HOLLOW_POINT)),
+            Map.entry("dmr", EnumSet.of(AP_ROUNDS, INCENDIARY_ROUNDS, HOLLOW_POINT)),
+            Map.entry("pistol", EnumSet.of(RED_DOT, EXTENDED_MAG, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, COMPENSATOR, LASER_SIGHT, HOLLOW_POINT)),
+            Map.entry("smg", EnumSet.of(HEAVY_BARREL, RED_DOT, VERTICAL_GRIP, EXTENDED_MAG, MAG_COUPLER, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, BRASS_CATCHER,
+                    COMPENSATOR, HOLO_SIGHT, LASER_SIGHT, ANGLED_GRIP, DRUM_MAG, HOLLOW_POINT)),
             Map.entry("rifle", EnumSet.allOf(GunPart.class)),
-            Map.entry("shotgun", EnumSet.of(HEAVY_BARREL, RED_DOT, VERTICAL_GRIP, EXTENDED_MAG, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS)),
-            Map.entry("sniper", EnumSet.of(HEAVY_BARREL, VERTICAL_GRIP, EXTENDED_MAG, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, BRASS_CATCHER)),
-            Map.entry("vss", EnumSet.of(EXTENDED_MAG, MAG_COUPLER, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, BRASS_CATCHER)),
-            Map.entry("judge", EnumSet.of(RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS)),
-            Map.entry("dual_pistols", EnumSet.of(RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS)));
+            Map.entry("shotgun", EnumSet.of(HEAVY_BARREL, RED_DOT, VERTICAL_GRIP, EXTENDED_MAG, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS,
+                    COMPENSATOR, HOLO_SIGHT, LASER_SIGHT, ANGLED_GRIP, HOLLOW_POINT)),
+            Map.entry("sniper", EnumSet.of(HEAVY_BARREL, VERTICAL_GRIP, EXTENDED_MAG, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, BRASS_CATCHER, ANGLED_GRIP, HOLLOW_POINT)),
+            Map.entry("vss", EnumSet.of(EXTENDED_MAG, MAG_COUPLER, RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, BRASS_CATCHER, HOLLOW_POINT)),
+            Map.entry("judge", EnumSet.of(RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, HOLLOW_POINT)),
+            Map.entry("dual_pistols", EnumSet.of(RAPID_TRIGGER, AP_ROUNDS, INCENDIARY_ROUNDS, HOLLOW_POINT)));
 }

@@ -884,5 +884,20 @@
   "message.tycooncraft.carrier.unlocked": "⚠ 정찰 디스트로이어가 12기나 격파됐다… 이제 밤하늘에서 플라잉 디스트로이어가 내려온다!",
   "item.tycooncraft.undercity_map": "언더시티 지도",
   "tooltip.tycooncraft.undercity_map": "가운데 금색: 암시장 골목 · 빨강: 갱단 기지",
-  "tooltip.tycooncraft.undercity_map2": "하늘색: 낙하 지점(출구 맨홀) · 갈색: 폐허 광장"
+  "tooltip.tycooncraft.undercity_map2": "하늘색: 낙하 지점(출구 맨홀) · 갈색: 폐허 광장",
+  "item.tycooncraft.part_compensator": "총구 보정기",
+  "tooltip.tycooncraft.part.compensator": "반동 -35% · 퍼짐 -15% (소음기와 같은 총구 자리)",
+  "item.tycooncraft.part_holo_sight": "홀로그램 조준기",
+  "tooltip.tycooncraft.part.holo_sight": "퍼짐 -30% · 반동 -10% · 우클릭 조준 시 더 확대",
+  "item.tycooncraft.part_laser_sight": "레이저 조준기",
+  "tooltip.tycooncraft.part.laser_sight": "조준 안 하고 쏠 때 퍼짐 -50%",
+  "item.tycooncraft.part_angled_grip": "앵글 손잡이",
+  "tooltip.tycooncraft.part.angled_grip": "반동 -25% · 재장전 -15%",
+  "item.tycooncraft.part_drum_mag": "드럼 탄창",
+  "tooltip.tycooncraft.part.drum_mag": "탄창 2배 · 재장전 +35%",
+  "item.tycooncraft.part_hollow_point": "할로포인트탄 키트",
+  "tooltip.tycooncraft.part.hollow_point": "방어력 4 미만 대상 피해 +25% · 그 이상 -20%",
+  "gunpart.slot.muzzle": "총구",
+  "gunpart.slot.rail": "측면 레일",
+  "gui.tycooncraft.gun_slot.rail": "레일"
 }

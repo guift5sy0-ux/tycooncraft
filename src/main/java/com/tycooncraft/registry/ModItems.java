@@ -262,7 +262,10 @@ public final class ModItems {
 
     private static DeferredItem<GearItem> gear(String name, net.minecraft.core.Holder<net.minecraft.world.item.ArmorMaterial> mat, ArmorItem.Type type,
                                                int durability, String tip, Object... pct) {
-        return ITEMS.register(name, () -> new GearItem(mat, type, new Item.Properties().durability(type.getDurability(durability)), tip, pct));
+        Item.Properties props = new Item.Properties().durability(type.getDurability(durability));
+        if (mat == ModArmorMaterials.JUGGERNAUT) props = props.fireResistant();   // v0.43.19: 중장갑은 네더라이트처럼 용암·불에 안 탐
+        final Item.Properties fp = props;
+        return ITEMS.register(name, () -> new GearItem(mat, type, fp, tip, pct));
     }
 
     private static DeferredItem<CoinItem> coin(String name, long value) {

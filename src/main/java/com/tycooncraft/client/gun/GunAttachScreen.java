@@ -37,6 +37,7 @@ public class GunAttachScreen extends Screen {
         List<Row> out = new ArrayList<>();
         var inv = minecraft.player.getInventory();
         for (GunPart.Slot slot : GunPart.Slot.values()) {
+            if (slot == GunPart.Slot.MUZZLE && GunItem.canTakeSilencer(gun)) continue;   // 소음기 줄에 같이 나옴
             boolean supported = GunParts.supported(gun).stream().anyMatch(p -> p.slot == slot);
             if (!supported) continue;
             GunPart cur = GunParts.installed(gun).stream().filter(p -> p.slot == slot).findFirst().orElse(null);
@@ -52,14 +53,17 @@ public class GunAttachScreen extends Screen {
         if (GunItem.canTakeSilencer(gun)) {
             int tier = GunItem.silencerTier(gun);
             List<int[]> opts = new ArrayList<>();
+            boolean comp = GunParts.has(gun, GunPart.COMPENSATOR);
             for (int i = 0; i < inv.getContainerSize(); i++) {
                 ItemStack s = inv.getItem(i);
                 int t = s.is(ModItems.SILENCER_ADVANCED.get()) ? 2 : s.is(ModItems.SILENCER.get()) ? 1 : 0;
                 if (t > 0 && t != tier && opts.stream().noneMatch(o -> inv.getItem(o[0]).getItem() == s.getItem())) opts.add(new int[]{i, GunActionPayload.ATTACH_SILENCER});
+                if (!comp && s.getItem() instanceof GunPartItem pi && pi.part == GunPart.COMPENSATOR && GunParts.supported(gun).contains(GunPart.COMPENSATOR)
+                        && opts.stream().noneMatch(o -> inv.getItem(o[0]).getItem() == s.getItem())) opts.add(new int[]{i, GunActionPayload.ATTACH_PART});
             }
             out.add(0, new Row(Component.translatable("gui.tycooncraft.gun_slot.muzzle"),
-                    tier == 0 ? ItemStack.EMPTY : new ItemStack(tier == 2 ? ModItems.SILENCER_ADVANCED.get() : ModItems.SILENCER.get()),
-                    GunActionPayload.DETACH_SILENCER, 0, opts));
+                    comp ? new ItemStack(GunParts.item(GunPart.COMPENSATOR)) : tier == 0 ? ItemStack.EMPTY : new ItemStack(tier == 2 ? ModItems.SILENCER_ADVANCED.get() : ModItems.SILENCER.get()),
+                    comp ? GunActionPayload.DETACH_PART : GunActionPayload.DETACH_SILENCER, comp ? GunPart.Slot.MUZZLE.ordinal() : 0, opts));
         }
         return out;
     }
