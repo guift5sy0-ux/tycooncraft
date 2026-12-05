@@ -101,14 +101,8 @@ public final class GangHQ {
         if (s.getTickCount() % 40 == 0) {
             boolean before = unlocked(s);
             for (ServerPlayer p : s.getPlayerList().getPlayers())
-                if (!flagged(p) && hasT3(p)) {
-                    persisted(p).putBoolean(ARMOR_FLAG, true);
-                    p.sendSystemMessage(Component.translatable("message.tycooncraft.hq.armor_got").withStyle(ChatFormatting.GOLD));
-                }
-            if (!before && unlocked(s)) {
-                unlockAnnounced++;
-                s.getPlayerList().broadcastSystemMessage(Component.translatable("message.tycooncraft.hq.kingpin_ready").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD), false);
-            }
+                if (!flagged(p) && hasT3(p)) persisted(p).putBoolean(ARMOR_FLAG, true);
+            if (!before && unlocked(s)) unlockAnnounced++;   // v0.43.18: 알림 문구 없음
         }
         if (s.getTickCount() % 100 != 0) return;
         ServerLevel ow = s.overworld();
@@ -236,10 +230,6 @@ public final class GangHQ {
             if (e instanceof Villager v) v.playCelebrateSound();
             freed++;
         }
-        if (freed > 0)
-            for (ServerPlayer p : l.players())
-                if (area.inflate(16).contains(p.position()))
-                    p.sendSystemMessage(Component.translatable("message.tycooncraft.hq.freed", freed).withStyle(ChatFormatting.GREEN));
         return freed;
     }
 

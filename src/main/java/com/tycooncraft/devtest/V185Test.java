@@ -217,6 +217,40 @@ public final class V185Test {
         System.out.println(String.format("[AUTOTEST] v310 armor40 plain=" + plain + " prot4=%d taken=%.2f expect=%.2f prot=%s thorns=%s bulletOk=%s foil=%s bulletArmorVest=%.2f table=%s",
                 armorSeen, taken, expect,
                 vest.supportsEnchantment(prot), vest.supportsEnchantment(thorns), vest.supportsEnchantment(bullet), vest.hasFoil(), bp, tb));
+        enchantTableArmor(sp);
+    }
+
+    /** v0.43.18: 실제 마법부여대 화면에 우리 갑옷을 올렸을 때 뜨는 인챈트 (책장 15개) */
+    static void enchantTableArmor(ServerPlayer sp) {
+        var sl = sp.serverLevel();
+        BlockPos t = sp.blockPosition().offset(6, 0, 6);
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = 0; dy <= 1; dy++)
+            sl.setBlockAndUpdate(t.offset(dx, dy, dz), Math.abs(dx) == 2 || Math.abs(dz) == 2 ? net.minecraft.world.level.block.Blocks.BOOKSHELF.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        sl.setBlockAndUpdate(t, net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE.defaultBlockState());
+        StringBuilder out = new StringBuilder();
+        for (var item : new net.minecraft.world.item.Item[]{ModItems.VEST_1.get(), ModItems.VEST_3.get(), ModItems.HELMET_2.get(), ModItems.PANTS_3.get(), ModItems.BOOTS_1.get(), ModItems.VEST_4.get(), ModItems.COMBAT_BOOTS.get()}) {
+            int offered = 0, bullet = 0, rolls = 200;
+            for (int i = 0; i < rolls; i++) {
+                sp.onEnchantmentPerformed(ItemStack.EMPTY, 0);   // 시드 바꿈
+                var menu = new net.minecraft.world.inventory.EnchantmentMenu(900 + i, sp.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(sl, t));
+                menu.getSlot(1).set(new ItemStack(net.minecraft.world.item.Items.LAPIS_LAZULI, 3));
+                menu.getSlot(0).set(new ItemStack(item));
+                menu.slotsChanged(menu.getSlot(0).container);
+                boolean any = false;
+                for (int k = 0; k < 3; k++) {
+                    if (menu.costs[k] > 0) any = true;
+                    if (menu.enchantClue[k] >= 0) {
+                        var h = sl.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).asHolderIdMap().byId(menu.enchantClue[k]);
+                        if (h != null && h.is(com.tycooncraft.gun.GunEnchants.BULLET_PROTECTION)) bullet++;
+                    }
+                }
+                if (any) offered++;
+                menu.getSlot(0).set(ItemStack.EMPTY);
+                menu.getSlot(1).set(ItemStack.EMPTY);
+            }
+            out.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath()).append(" offered=").append(offered).append("/").append(rolls).append(" bulletClues=").append(bullet).append("; ");
+        }
+        System.out.println("[AUTOTEST] v4318 enchantTable " + out);
     }
 
     static BlockPos kitOrigin;

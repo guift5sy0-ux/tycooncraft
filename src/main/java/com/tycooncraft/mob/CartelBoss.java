@@ -59,13 +59,15 @@ import java.util.Set;
  * 모든 공격은 미리 보임(예열 소리·자세·붉은 연기). 폭발은 블록을 부수지 않음. 처치하면 본거지의 포로(주민·철골렘)가 풀려남.
  */
 public class CartelBoss extends GunnerEntity {
-    public static final int IDLE = 0, MINIGUN = 1, GRENADE = 2, ROCKET = 3, CHARGE_WIND = 4, CHARGE = 5, STUN = 6, AIRSTRIKE = 7, ROAR = 8;
+    public static final int IDLE = 0, MINIGUN = 1, GRENADE = 2, ROCKET = 3, CHARGE_WIND = 4, CHARGE = 5, STUN = 6, AIRSTRIKE = 7, ROAR = 8, RELOAD = 9;
+    /** v0.43.18: 미니건 사격 뒤 2초 재장전 (아무 공격도 안 함) */
+    public static final int RELOAD_TICKS = 40;
     private static final EntityDataAccessor<Integer> ATTACK = SynchedEntityData.defineId(CartelBoss.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(CartelBoss.class, EntityDataSerializers.INT);
     private static final net.minecraft.resources.ResourceLocation ENRAGE = com.tycooncraft.TycoonCraft.id("kingpin_enrage");
 
     /** 미니건 한 발: 보스 피해 너프(×0.9) 뒤 최종 2.4 */
-    public static final float BULLET = 2.4f / ModBossNerf.DMG_MULT;
+    public static final float BULLET = 2.4f / 0.9f;   // v0.43.18: 피해 20% 하향 → 최종 1.92 (ModBossNerf.CARTEL_DMG_MULT)
     private final BossBar bar = new BossBar(Component.translatable("entity.tycooncraft.cartel_boss"), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10, 64);
     private int attackT, gunCd = 30, nadeCd = 60, rocketCd = 80, chargeCd = 40, strikeCd = 60;
     private Vec3 chargeDir = Vec3.ZERO;
@@ -163,7 +165,6 @@ public class CartelBoss extends GunnerEntity {
         int want = hp < 0.33f ? 2 : hp < 0.66f ? 1 : 0;
         if (want > phase()) {
             entityData.set(PHASE, want);
-            bar.setName(Component.translatable("entity.tycooncraft.cartel_boss").append(Component.literal(want == 2 ? " — 격노" : " — 본색")));
             if (want == 2) {
                 var spd = getAttribute(Attributes.MOVEMENT_SPEED);
                 if (spd != null && !spd.hasModifier(ENRAGE)) spd.addPermanentModifier(new AttributeModifier(ENRAGE, 0.2, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
@@ -219,6 +220,11 @@ public class CartelBoss extends GunnerEntity {
                 }
             }
             case AIRSTRIKE -> tickAirstrike(sl, t);
+            case RELOAD -> {   // 탄띠 갈아 끼우는 2초: 제자리, 공격 없음
+                getNavigation().stop();
+                if (attackT == 8) playSound(ModSounds.RIFLE_RELOAD.get(), 2.2f, 0.85f);
+                if (attackT >= RELOAD_TICKS) setAttack(IDLE);
+            }
             case ROAR -> tickRoar(sl);
             default -> setAttack(IDLE);
         }
@@ -251,7 +257,7 @@ public class CartelBoss extends GunnerEntity {
         }
         if (attackT > spinUp() + dur) {
             playSound(ModSounds.MINIGUN_SPINDOWN.get(), 2.5f, 0.85f);
-            setAttack(IDLE);
+            setAttack(RELOAD);
             gunCd = phase() >= 2 ? 45 + random.nextInt(30) : 80 + random.nextInt(40);
         }
     }
@@ -373,9 +379,6 @@ public class CartelBoss extends GunnerEntity {
                 strikes.add(new Vec3(p.x, b.getY(), p.z));
             }
             airstrikes++;
-            for (ServerPlayer pl : sl.players())
-                if (pl.distanceToSqr(this) < 64 * 64)
-                    pl.displayClientMessage(Component.translatable("message.tycooncraft.kingpin.airstrike").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
         }
         if (attackT > 20 && attackT < 62 && attackT % 2 == 0)
             for (Vec3 p : strikes) {
@@ -421,14 +424,9 @@ public class CartelBoss extends GunnerEntity {
         if (attackT >= 36) setAttack(IDLE);
     }
 
+    /** 등장: 나팔 소리만 (v0.43.18 화면 문구 없음) */
     private void announce(ServerLevel sl) {
         announced = true;
-        for (ServerPlayer p : sl.players()) {
-            if (p.distanceToSqr(this) > 72 * 72) continue;
-            p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
-            p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("title.tycooncraft.kingpin").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)));
-            p.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("title.tycooncraft.kingpin.sub").withStyle(ChatFormatting.RED)));
-        }
         playSound(SoundEvents.RAID_HORN.value(), 4f, 0.7f);
     }
 
@@ -453,7 +451,6 @@ public class CartelBoss extends GunnerEntity {
         super.die(source);
         if (level() instanceof ServerLevel sl) {
             freed += com.tycooncraft.world.GangHQ.onBossDeath(sl, this);
-            sl.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.tycooncraft.kingpin.dead").withStyle(ChatFormatting.GOLD), false);
         }
     }
 

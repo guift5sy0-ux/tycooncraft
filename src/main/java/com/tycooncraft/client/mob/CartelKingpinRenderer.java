@@ -151,6 +151,16 @@ public class CartelKingpinRenderer extends MobRenderer<CartelBoss, CartelKingpin
                     gren.visible = true;
                     head.xRot = Mth.lerp(k, head.xRot, -0.45f);
                 }
+                case CartelBoss.RELOAD -> {   // 미니건 탄띠 교체: 총을 내리고 왼손으로 급탄구 만짐
+                    float k = Math.min(1f, t / 6f) * (t > 34 ? Math.max(0f, 1f - (t - 34) / 6f) : 1f);
+                    ra.xRot = Mth.lerp(k, ra.xRot, -0.45f);
+                    gun.xRot = Mth.lerp(k, gun.xRot, -0.15f);
+                    la.xRot = Mth.lerp(k, la.xRot, -0.75f + Mth.sin(t * 0.9f) * 0.12f * k);
+                    la.yRot = 0.7f * k;
+                    la.zRot = Mth.lerp(k, la.zRot, 0.25f);
+                    head.xRot = Mth.lerp(k, head.xRot, 0.45f);
+                    head.yRot *= 1f - k;
+                }
                 case CartelBoss.ROAR -> {
                     float k = Math.min(1f, t / 8f) * (t > 30 ? Math.max(0f, 1f - (t - 30) / 6f) : 1f);
                     ra.zRot = 0.08f + 0.9f * k;

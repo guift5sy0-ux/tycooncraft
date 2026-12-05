@@ -1209,9 +1209,11 @@ public final class GunAnimTestClient {
             case 374 -> hqForce(mc, com.tycooncraft.mob.CartelBoss.MINIGUN);
             case 386 -> hqCam(mc, 31.5, 0, 24.5, 165f, -8f);
             case 404 -> AutoTestClient.shotPub(mc, "hq_10minigun");
-            case 438 -> hqCam(mc, 31.5, 0, 25.5, 180f, -8f);
-            case 440 -> hqForce(mc, com.tycooncraft.mob.CartelBoss.GRENADE);
-            case 450 -> AutoTestClient.shotPub(mc, "hq_11grenade");
+            case 446 -> AutoTestClient.serverKeepPub(mc, sp -> System.out.println("[AUTOTEST] v4318 afterMinigun attack=" + (hqBoss == null ? -1 : hqBoss.attack()) + " (9=재장전)"));
+            case 450 -> AutoTestClient.shotPub(mc, "hq_10b_reload");
+            case 452 -> hqCam(mc, 31.5, 0, 25.5, 180f, -8f);
+            case 454 -> hqForce(mc, com.tycooncraft.mob.CartelBoss.GRENADE);
+            case 464 -> AutoTestClient.shotPub(mc, "hq_11grenade");
             case 478 -> hqCam(mc, 36.5, 0, 26.5, 160f, -8f);
             case 480 -> hqForce(mc, com.tycooncraft.mob.CartelBoss.ROCKET);
             case 491 -> AutoTestClient.shotPub(mc, "hq_12rocket");
