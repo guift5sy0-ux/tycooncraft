@@ -908,5 +908,11 @@
   "block.tycooncraft.cartel_vault": "카르텔 금고",
   "message.tycooncraft.cartel_vault.locked": "🔒 카르텔 금고다 — 카르텔 보스가 가진 금고 열쇠가 필요하다",
   "message.tycooncraft.cartel_vault.unlocked": "🔓 카르텔 금고를 열었다!",
-  "message.tycooncraft.built.ganghq": "갱단 본거지를 지었어요! 북쪽 대문 안으로 들어가면 갱단이 기다려요. 보스는 모든 플레이어가 3등급 이상 갑옷을 얻으면 나와요."
+  "message.tycooncraft.built.ganghq": "갱단 본거지를 지었어요! 북쪽 대문 안으로 들어가면 갱단이 기다려요. 보스는 모든 플레이어가 3등급 이상 갑옷을 얻으면 나와요.",
+  "block.tycooncraft.conveyor": "컨베이어",
+  "item.tycooncraft.drill_head": "굴착기 드릴",
+  "item.tycooncraft.auto_miner": "자동 굴착기 TC-X1",
+  "entity.tycooncraft.auto_miner": "자동 굴착기",
+  "tooltip.tycooncraft.conveyor": "설치한 방향(화살표)으로 위의 아이템·몹·플레이어를 운반 · 빈손 우클릭: 줄 전체 속도 1~5단 · 웅크리면 멈춰 섬",
+  "message.tycooncraft.conveyor_speed": "⚙ 컨베이어 %s단 — %s칸"
 }

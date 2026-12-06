@@ -373,6 +373,12 @@ public final class AutoTestClient {
             case 710 -> key(o.keyAttack, false);
             case 713 -> shot(mc, "29_rpg_fire");
             // ── v0.12: 자동 굴착기, 연막탄, 섬광탄 (통합 서버에서 직접 순간이동·지급) ──
+            case 740 -> serverDo(mc, sp -> {   // v0.43.30 되살린 굴착기·컨베이어 보기
+                var m = AutoTest.miner;
+                if (m != null) System.out.println("[AUTOTEST] v4330 miner seen x=" + String.format("%.1f", m.getX()));
+                // 컨베이어 줄(z=30, x -34~-26)과 굴착기가 판 터널 입구(x=-24, z=22)를 남쪽 위에서 내려다봄
+                sp.teleportTo(sp.serverLevel(), -21.5, g + 5.5, 37.5, 160f, 38f);
+            });
             case 775 -> shot(mc, "30_miner");
             case 780 -> serverDo(mc, sp -> {
                 sp.getInventory().setItem(4, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.SMOKE_GRENADE.get(), 4));

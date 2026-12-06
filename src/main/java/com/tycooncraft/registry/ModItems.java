@@ -160,6 +160,10 @@ public final class ModItems {
             () -> new com.tycooncraft.gun.GrenadeItem(new Item.Properties(), "tooltip.tycooncraft.smoke_grenade"));
     public static final DeferredItem<Item> VENOM_SPIT = ITEMS.registerSimpleItem("venom_spit");
     public static final DeferredItem<Item> WHEEL = ITEMS.registerSimpleItem("wheel");
+    // v0.43.30 자동 굴착기 되살림
+    public static final DeferredItem<Item> DRILL_HEAD = ITEMS.registerSimpleItem("drill_head");
+    public static final DeferredItem<com.tycooncraft.miner.AutoMinerItem> AUTO_MINER = ITEMS.register("auto_miner",
+            () -> new com.tycooncraft.miner.AutoMinerItem(new Item.Properties()));
 
     public static final DeferredItem<FlareItem> CARTEL_FLARE = ITEMS.register("cartel_flare", () -> new FlareItem(new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> ENFORCER_EGG = ITEMS.register("gang_enforcer_spawn_egg",
@@ -228,6 +232,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> HDX = ITEMS.registerSimpleBlockItem(ModBlocks.HDX);
     public static final DeferredItem<BlockItem> EXCHANGE = ITEMS.registerSimpleBlockItem(ModBlocks.EXCHANGE);
     public static final DeferredItem<BlockItem> GUN_WORKBENCH = ITEMS.registerSimpleBlockItem(ModBlocks.GUN_WORKBENCH);
+    public static final DeferredItem<BlockItem> CONVEYOR = ITEMS.registerSimpleBlockItem(ModBlocks.CONVEYOR);
     public static final DeferredItem<BlockItem> SHIP_MOTOR = ITEMS.registerSimpleBlockItem(ModBlocks.SHIP_MOTOR);
     public static final DeferredItem<BlockItem> SHIP_CORE_ENGINE = ITEMS.registerSimpleBlockItem(ModBlocks.SHIP_CORE_ENGINE);
     public static final DeferredItem<BlockItem> SHIP_BOOSTER = ITEMS.registerSimpleBlockItem(ModBlocks.SHIP_BOOSTER);

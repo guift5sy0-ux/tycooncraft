@@ -36,6 +36,8 @@ public final class AutoTest {
     private static ServerPlayer player;
     private static int t = -1;
     private static int gy;
+    static com.tycooncraft.miner.AutoMinerEntity miner;
+    static net.minecraft.world.entity.item.ItemEntity beltItem;
     private static CarEntity car;
     private static HelicopterEntity heli;
     private static LocomotiveEntity loco;
@@ -138,6 +140,18 @@ public final class AutoTest {
         level.setBlockAndUpdate(new BlockPos(-20, gy + 1, 22), Blocks.DIAMOND_ORE.defaultBlockState());
         level.setBlockAndUpdate(new BlockPos(-18, gy + 2, 21), Blocks.IRON_ORE.defaultBlockState());
         level.setBlockAndUpdate(new BlockPos(-5, gy + 1, 22), Blocks.OBSIDIAN.defaultBlockState());
+        // v0.43.30 되살린 자동 굴착기 + 컨베이어
+        miner = com.tycooncraft.registry.ModEntities.AUTO_MINER.get().create(level);
+        miner.moveTo(-26.5, gy, 22.5, -90, 0);
+        miner.setFuel(8000);
+        miner.setRunning(true);
+        level.addFreshEntity(miner);
+        for (int x = -26; x <= -18; x++)
+            level.setBlockAndUpdate(new BlockPos(x, gy, 30), com.tycooncraft.registry.ModBlocks.CONVEYOR.get().defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.EAST));
+        beltItem = new net.minecraft.world.entity.item.ItemEntity(level, -25.5, gy + 0.6, 30.5, new net.minecraft.world.item.ItemStack(Blocks.COBBLESTONE));
+        beltItem.setPickUpDelay(32767);
+        level.addFreshEntity(beltItem);
         // 수류탄: 파편(허스크 옆), 섬광(허스크를 향해), 연막
         fragHusk = net.minecraft.world.entity.EntityType.HUSK.create(level);
         fragHusk.moveTo(-10, gy, -30, 0, 0);
@@ -182,6 +196,19 @@ public final class AutoTest {
         if (System.getenv("TC_BIKEONLY") != null && t > 200) return;   // 빠른 바이크·조작 테스트 중엔 서버 대본을 멈춤
         t++;
         ServerLevel level = player.serverLevel();
+        if (miner != null && (t == 100 || t == 700)) {
+            int items = 0;
+            for (int i = 0; i < miner.storage.getContainerSize(); i++) items += miner.storage.getItem(i).getCount();
+            System.out.println("[AUTOTEST] v4330 belt t=" + t + " x=" + String.format("%.2f y=%.2f", beltItem.getX(), beltItem.getY() - gy) + " alive=" + beltItem.isAlive() + " tc=" + beltItem.tickCount + " (start -25.5, end -17)");
+            System.out.println("[AUTOTEST] v4330 miner t=" + t + String.format(" x=%.1f fuel=%d running=%s mined=%d items=%d", miner.getX(), miner.getFuel(), miner.isRunning(), miner.minedBlocks, items));
+        }
+        if (beltItem != null && t == 60) {
+
+            var bs = new BlockPos(-22, gy, 30);
+            var st = level.getBlockState(bs);
+            st.useWithoutItem(level, player, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(bs), net.minecraft.core.Direction.UP, bs, false));
+            System.out.println("[AUTOTEST] v4330 beltSpeed set=" + com.tycooncraft.block.ConveyorBlock.lastSpeedSet + " far=" + level.getBlockState(new BlockPos(-26, gy, 30)).getValue(com.tycooncraft.block.ConveyorBlock.SPEED_LEVEL));
+        }
         try {
             switch (t) {
                 case 30 -> setup(level);

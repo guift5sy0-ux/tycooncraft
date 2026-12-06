@@ -75,6 +75,7 @@ public final class VehicleClient {
         event.registerEntityRenderer(ModEntities.TANK.get(), TankRenderer::new);
         event.registerEntityRenderer(ModEntities.FIGHTER_JET.get(), JetRenderer::new);
         event.registerEntityRenderer(ModEntities.ROCKET.get(), RocketRenderer::new);
+        event.registerEntityRenderer(ModEntities.AUTO_MINER.get(), AutoMinerRenderer::new);
         event.registerEntityRenderer(ModEntities.BALLISTIC_MISSILE.get(), com.tycooncraft.client.missile.BallisticMissileRenderer::new);
         event.registerEntityRenderer(ModEntities.DESTROYER_GOLEM.get(), com.tycooncraft.client.mob.BossRenderers.Golem::new);
         event.registerEntityRenderer(ModEntities.PROTO_DESTROYER.get(), com.tycooncraft.client.mech.ProtoClient.Renderer::new);

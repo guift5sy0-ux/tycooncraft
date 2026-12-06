@@ -26,8 +26,9 @@ public final class ItemTransfer {
             return ItemHandlerHelper.insertItemStacked(target, stack, false);
         }
         BlockState state = level.getBlockState(front);
+        boolean conveyor = state.getBlock() instanceof com.tycooncraft.block.ConveyorBlock;   // v0.43.30
         boolean open = allowAir && state.getCollisionShape(level, front).isEmpty();
-        if (open) {
+        if (conveyor || open) {
             spawnAt(level, front, dir, stack);
             return ItemStack.EMPTY;
         }
@@ -38,7 +39,7 @@ public final class ItemTransfer {
     public static void spawnAt(Level level, BlockPos pos, Direction dir, ItemStack stack) {
         double x = pos.getX() + 0.5 - dir.getStepX() * 0.35;
         double z = pos.getZ() + 0.5 - dir.getStepZ() * 0.35;
-        double y = pos.getY() + 0.3;
+        double y = pos.getY() + (level.getBlockState(pos).getBlock() instanceof com.tycooncraft.block.ConveyorBlock ? com.tycooncraft.block.ConveyorBlock.BELT_TOP + 0.05 : 0.3);
         ItemEntity entity = new ItemEntity(level, x, y, z, stack.copy(),
                 dir.getStepX() * 0.08, 0.0, dir.getStepZ() * 0.08);
         entity.setPickUpDelay(10);

@@ -41,6 +41,9 @@ public final class ModCreativeTabs {
                         out.accept(ModItems.MISSILE.get());
                         out.accept(ModItems.MISSILE_EXPLOSIVE.get());
                         out.accept(ModItems.COMPRESSED_HDX.get());
+                        out.accept(ModItems.AUTO_MINER.get());
+                        out.accept(ModItems.DRILL_HEAD.get());
+                        out.accept(ModItems.CONVEYOR.get());
                         out.accept(ModItems.WHEEL.get());
                         out.accept(ModItems.ENGINE.get());
                         out.accept(ModItems.PARACHUTE.get());

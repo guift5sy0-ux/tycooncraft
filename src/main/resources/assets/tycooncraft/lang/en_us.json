@@ -908,5 +908,11 @@
   "block.tycooncraft.cartel_vault": "Cartel Vault",
   "message.tycooncraft.cartel_vault.locked": "🔒 The Cartel Vault — you need the Cartel Boss's vault key",
   "message.tycooncraft.cartel_vault.unlocked": "🔓 You cracked the Cartel Vault!",
-  "message.tycooncraft.built.ganghq": "Gang HQ built! Its gate is right north of you — the gang is waiting inside. The boss appears once every player has tier-3 armor or better."
+  "message.tycooncraft.built.ganghq": "Gang HQ built! Its gate is right north of you — the gang is waiting inside. The boss appears once every player has tier-3 armor or better.",
+  "block.tycooncraft.conveyor": "Conveyor",
+  "item.tycooncraft.drill_head": "Excavator Drill",
+  "item.tycooncraft.auto_miner": "Auto Excavator TC-X1",
+  "entity.tycooncraft.auto_miner": "Auto Excavator",
+  "tooltip.tycooncraft.conveyor": "Carries items, mobs and players on top in the arrow direction · empty hand right click: whole line speed 1-5 · sneak to stand still",
+  "message.tycooncraft.conveyor_speed": "⚙ Conveyor speed %s — %s blocks"
 }
