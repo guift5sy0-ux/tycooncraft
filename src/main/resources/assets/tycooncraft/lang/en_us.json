@@ -914,5 +914,9 @@
   "item.tycooncraft.auto_miner": "Auto Excavator TC-X1",
   "entity.tycooncraft.auto_miner": "Auto Excavator",
   "tooltip.tycooncraft.conveyor": "Carries items, mobs and players on top in the arrow direction · empty hand right click: whole line speed 1-5 · sneak to stand still",
-  "message.tycooncraft.conveyor_speed": "⚙ Conveyor speed %s — %s blocks"
+  "message.tycooncraft.conveyor_speed": "⚙ Conveyor speed %s — %s blocks",
+  "block.tycooncraft.slope_conveyor": "Slope Conveyor",
+  "tooltip.tycooncraft.slope_conveyor": "Carries diagonally: up or down one block per block · arrow = travel direction · sneak-place for downhill · sneak + empty hand: up/down · empty hand: line speed",
+  "message.tycooncraft.slope.up": "⬈ Uphill",
+  "message.tycooncraft.slope.down": "⬊ Downhill"
 }

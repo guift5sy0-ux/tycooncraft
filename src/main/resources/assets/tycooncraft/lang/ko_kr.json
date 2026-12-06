@@ -914,5 +914,9 @@
   "item.tycooncraft.auto_miner": "자동 굴착기 TC-X1",
   "entity.tycooncraft.auto_miner": "자동 굴착기",
   "tooltip.tycooncraft.conveyor": "설치한 방향(화살표)으로 위의 아이템·몹·플레이어를 운반 · 빈손 우클릭: 줄 전체 속도 1~5단 · 웅크리면 멈춰 섬",
-  "message.tycooncraft.conveyor_speed": "⚙ 컨베이어 %s단 — %s칸"
+  "message.tycooncraft.conveyor_speed": "⚙ 컨베이어 %s단 — %s칸",
+  "block.tycooncraft.slope_conveyor": "경사 컨베이어",
+  "tooltip.tycooncraft.slope_conveyor": "한 칸 가는 동안 한 칸 오르거나 내리며 사선으로 운반 · 화살표 = 나아가는 방향 · 웅크리고 설치하면 내리막 · 웅크리고 빈손 우클릭: 오르막↔내리막 · 빈손 우클릭: 줄 속도",
+  "message.tycooncraft.slope.up": "⬈ 오르막",
+  "message.tycooncraft.slope.down": "⬊ 내리막"
 }

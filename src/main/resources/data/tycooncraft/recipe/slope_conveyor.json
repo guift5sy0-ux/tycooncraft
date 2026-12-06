@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  C",
+    " CI",
+    "C  "
+  ],
+  "key": {
+    "C": {
+      "item": "tycooncraft:conveyor"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "tycooncraft:slope_conveyor",
+    "count": 3
+  }
+}

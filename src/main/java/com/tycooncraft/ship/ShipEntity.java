@@ -96,7 +96,7 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
     private float inF, inT, inV, rudder;
     /** 셀 위치 → 번호 */
     private final Map<Long, Integer> index = new HashMap<>();
-    private boolean hasTurret, falling;
+    private boolean hasConveyor, hasTurret, falling;
     /** 실려 있는 포탑의 상태 (셀 위치 키) */
     public static final class Turret {
         int target = -1, cooldown, search, lock;
@@ -105,7 +105,7 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
     final Map<Long, Turret> turrets = new HashMap<>();
     final Map<Long, com.tycooncraft.turret.Interceptor.State> ciws = new HashMap<>();
     public static int DOCK_CARRIED;
-    public static int TURRET_SHOTS, BLAST_CELLS, CRASHES;
+    public static int TURRET_SHOTS, BLAST_CELLS, CONVEYOR_PUSHES, CRASHES;
     private double vspeed, fuelAcc;
     private int fuel, floats, boosters, coreEngines;
     private boolean air;
@@ -221,7 +221,7 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
     void rebuild(boolean keepPivot) {
         int mx = 0, mz = 0, my = 0;
         index.clear();
-        hasTurret = false;
+        hasConveyor = hasTurret = false;
         hasBay = false;
         motors = 0;
         boosters = 0;
@@ -238,6 +238,7 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
             if (c.state.getBlock() instanceof ShipBoosterBlock) boosters++;
             if (c.state.getBlock() instanceof ShipFloatBlock) floats++;
             if (c.state.is(com.tycooncraft.registry.ModBlocks.SHIP_CORE_ENGINE.get())) coreEngines++;
+            if (c.state.getBlock() instanceof com.tycooncraft.block.ConveyorBlock) hasConveyor = true;   // v0.43.31 되살림 (경사 포함)
             if (c.state.getBlock() instanceof com.tycooncraft.turret.TurretBlock || c.state.getBlock() instanceof com.tycooncraft.turret.CiwsBlock) hasTurret = true;
             if (c.state.getBlock() instanceof DroneBayBlock) hasBay = true;
             index.put(key(c.x, c.y, c.z), i);
@@ -666,6 +667,9 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
         entityData.set(SPEED, (float) speed);
         if (Math.abs(entityData.get(WHEEL) - rudder) > 0.01f) entityData.set(WHEEL, rudder);
         if (hasTurret && level() instanceof ServerLevel tl) tickTurrets(tl, emp == 0);
+        if (hasConveyor && emp == 0 && !level().isClientSide)
+            for (Entity e : level().getEntities(this, bounds.inflate(0.5, 2, 0.5), e -> !(e instanceof Player) && !(e instanceof ShipEntity) && !e.isPassenger()))
+                if (conveyorPush(e)) CONVEYOR_PUSHES++;
         if (hasBay && level() instanceof ServerLevel bl) DroneBays.tick(this, bl);
         // 서 있는 플레이어가 '공중에 떠 있다'고 쫓겨나지 않도록 + 낙하 피해 방지
         for (Player p : level().players())
@@ -769,6 +773,46 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
     }
 
     // ── 컨베이어: 실린 컨베이어도 위의 물건을 민다 (방향은 운송기와 함께 돈다) ──
+    public boolean conveyorPush(Entity e) {
+        if (e.isShiftKeyDown() || e.isSpectator()) return false;
+        Vec3 l = toLocal(e.position());
+        int lx = Mth.floor(l.x), lz = Mth.floor(l.z);
+        // v0.43.31 경사 컨베이어: 발 칸 또는 그 아래 칸
+        for (int dy = 0; dy >= -1; dy--) {
+            Cell c = cellAt(lx, Mth.floor(l.y + 0.01) + dy, lz);
+            if (c == null || !(c.state.getBlock() instanceof com.tycooncraft.block.SlopeConveyorBlock)) continue;
+            double t = com.tycooncraft.block.SlopeConveyorBlock.progress(c.state, lx + 0.5, lz + 0.5, l.x, l.z);
+            double surf = c.y + com.tycooncraft.block.SlopeConveyorBlock.surface(c.state, t);
+            if (l.y < surf - 0.75 || l.y > surf + 0.4) return false;
+            Direction dir = c.state.getValue(HorizontalDirectionalBlock.FACING);
+            double sp = com.tycooncraft.block.ConveyorBlock.pushSpeed(c.state) * 0.588;
+            double next = c.y + (t + sp > 1 ? (c.state.getValue(com.tycooncraft.block.SlopeConveyorBlock.DOWN) ? 0.5 : 1.5) : com.tycooncraft.block.SlopeConveyorBlock.surface(c.state, t + sp));
+            double px = dir.getAxis() == Direction.Axis.Z ? (lx + 0.5 - l.x) * 0.2 : 0, pz = dir.getAxis() == Direction.Axis.X ? (lz + 0.5 - l.z) * 0.2 : 0;
+            Vec3 w = new Vec3(dir.getStepX() * sp + px, 0, dir.getStepZ() * sp + pz).yRot(-(yaw - yaw0) * Mth.DEG_TO_RAD);
+            e.setPos(e.getX(), getY() + surf, e.getZ());
+            e.setDeltaMovement(w.x, next - surf + (e instanceof net.minecraft.world.entity.item.ItemEntity ? 0.04 : 0.08), w.z);
+            e.setOnGround(true);
+            e.resetFallDistance();
+            return true;
+        }
+        int ly = Mth.floor(l.y - 0.3);
+        Cell c = cellAt(lx, ly, lz);
+        if (c == null || !(c.state.getBlock() instanceof com.tycooncraft.block.ConveyorBlock)) return false;
+        if (l.y < c.y + 0.4 || l.y > c.y + 0.9) return false;
+        Direction dir = c.state.getValue(HorizontalDirectionalBlock.FACING);
+        double sp = com.tycooncraft.block.ConveyorBlock.pushSpeed(c.state);
+        double vx, vz;
+        if (dir.getAxis() == Direction.Axis.X) {
+            vx = dir.getStepX() * sp;
+            vz = (lz + 0.5 - l.z) * 0.2;
+        } else {
+            vz = dir.getStepZ() * sp;
+            vx = (lx + 0.5 - l.x) * 0.2;
+        }
+        Vec3 w = new Vec3(vx, 0, vz).yRot(-(yaw - yaw0) * Mth.DEG_TO_RAD);
+        e.setDeltaMovement(w.x, e.getDeltaMovement().y, w.z);
+        return true;
+    }
 
     // ── 포탑: 실린 포탑도 적을 찾아 쏜다 (탄약은 그 포탑 블록에 들어 있던 것 + 위로 굴러온 탄약) ──
     private Vec3 turretMuzzle(Cell c) {

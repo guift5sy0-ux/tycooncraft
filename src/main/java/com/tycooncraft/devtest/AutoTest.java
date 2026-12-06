@@ -38,6 +38,8 @@ public final class AutoTest {
     private static int gy;
     static com.tycooncraft.miner.AutoMinerEntity miner;
     static net.minecraft.world.entity.item.ItemEntity beltItem;
+    static double beltMaxY;
+    static boolean beltTopSeen;
     private static CarEntity car;
     private static HelicopterEntity heli;
     private static LocomotiveEntity loco;
@@ -146,9 +148,16 @@ public final class AutoTest {
         miner.setFuel(8000);
         miner.setRunning(true);
         level.addFreshEntity(miner);
-        for (int x = -26; x <= -18; x++)
-            level.setBlockAndUpdate(new BlockPos(x, gy, 30), com.tycooncraft.registry.ModBlocks.CONVEYOR.get().defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.EAST));
+        // 평평(-26~-22) → 오르막(-21) → 위층 평평(-20~-18, 한 칸 위) → 내리막(-17) → 평평(-16~-14)
+        var east = com.tycooncraft.registry.ModBlocks.CONVEYOR.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.EAST);
+        var slope = com.tycooncraft.registry.ModBlocks.SLOPE_CONVEYOR.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.EAST);
+        for (int x = -26; x <= -14; x++) {
+            boolean up = x >= -20 && x <= -18;
+            var st = x == -21 ? slope : x == -17 ? slope.setValue(com.tycooncraft.block.SlopeConveyorBlock.DOWN, true) : east;
+            level.setBlockAndUpdate(new BlockPos(x, gy + (up ? 1 : 0), 30), st);
+        }
         beltItem = new net.minecraft.world.entity.item.ItemEntity(level, -25.5, gy + 0.6, 30.5, new net.minecraft.world.item.ItemStack(Blocks.COBBLESTONE));
         beltItem.setPickUpDelay(32767);
         level.addFreshEntity(beltItem);
@@ -196,7 +205,12 @@ public final class AutoTest {
         if (System.getenv("TC_BIKEONLY") != null && t > 200) return;   // 빠른 바이크·조작 테스트 중엔 서버 대본을 멈춤
         t++;
         ServerLevel level = player.serverLevel();
+        if (beltItem != null && beltItem.isAlive()) {
+            beltMaxY = Math.max(beltMaxY, beltItem.getY() - gy);
+            if (beltItem.getX() > -20 && beltItem.getX() < -18) beltTopSeen = true;
+        }
         if (miner != null && (t == 100 || t == 700)) {
+            if (beltItem != null) System.out.println("[AUTOTEST] v4331 slope maxY=" + String.format("%.2f", beltMaxY) + " topSeen=" + beltTopSeen + " moved=" + com.tycooncraft.block.SlopeConveyors.MOVED);
             int items = 0;
             for (int i = 0; i < miner.storage.getContainerSize(); i++) items += miner.storage.getItem(i).getCount();
             System.out.println("[AUTOTEST] v4330 belt t=" + t + " x=" + String.format("%.2f y=%.2f", beltItem.getX(), beltItem.getY() - gy) + " alive=" + beltItem.isAlive() + " tc=" + beltItem.tickCount + " (start -25.5, end -17)");

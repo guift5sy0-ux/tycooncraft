@@ -65,6 +65,8 @@ public final class ModBlocks {
     // ── 운반 (v0.43.30 되살림) ──
     public static final DeferredBlock<com.tycooncraft.block.ConveyorBlock> CONVEYOR = BLOCKS.register("conveyor",
             () -> new com.tycooncraft.block.ConveyorBlock(machineProps().strength(1.0f).noOcclusion()));
+    public static final DeferredBlock<com.tycooncraft.block.SlopeConveyorBlock> SLOPE_CONVEYOR = BLOCKS.register("slope_conveyor",
+            () -> new com.tycooncraft.block.SlopeConveyorBlock(machineProps().strength(1.0f).noOcclusion()));
     public static final DeferredBlock<com.tycooncraft.ship.ShipMotorBlock> SHIP_MOTOR = BLOCKS.register("ship_motor",
             () -> new com.tycooncraft.ship.ShipMotorBlock(machineProps().strength(2.0f, 6.0f)));
     /** v0.27.1 비행 코어 엔진: 운송기 엔진의 상위호환 (엔진 6개분 추진 + 부유체 40개분 부양 + 연료 40% 절약) */

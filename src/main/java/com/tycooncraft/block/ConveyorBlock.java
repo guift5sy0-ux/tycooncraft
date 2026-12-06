@@ -55,6 +55,9 @@ public class ConveyorBlock extends HorizontalDirectionalBlock {
         for (Direction d : Direction.values()) {
             BlockState n = context.getLevel().getBlockState(context.getClickedPos().relative(d));
             if (n.getBlock() instanceof ConveyorBlock) sp = Math.max(sp, n.getValue(SPEED_LEVEL));
+            if (d.getAxis().isHorizontal())
+                for (BlockState m : new BlockState[]{context.getLevel().getBlockState(context.getClickedPos().relative(d).above()), context.getLevel().getBlockState(context.getClickedPos().relative(d).below())})
+                    if (m.getBlock() instanceof ConveyorBlock) sp = Math.max(sp, m.getValue(SPEED_LEVEL));
         }
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection()).setValue(SPEED_LEVEL, sp);
     }
@@ -73,6 +76,9 @@ public class ConveyorBlock extends HorizontalDirectionalBlock {
             for (Direction d : Direction.values()) {
                 BlockPos n = c.relative(d);
                 if (!seen.contains(n) && level.getBlockState(n).getBlock() instanceof ConveyorBlock) { seen.add(n); q.add(n); }
+                if (d.getAxis().isHorizontal())   // 경사 컨베이어로 이어진 위·아래 층
+                    for (BlockPos m : new BlockPos[]{n.above(), n.below()})
+                        if (!seen.contains(m) && level.getBlockState(m).getBlock() instanceof ConveyorBlock) { seen.add(m); q.add(m); }
             }
         }
         level.playSound(null, pos, net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_CLOSE, net.minecraft.sounds.SoundSource.BLOCKS, 0.6f, 0.8f + next * 0.15f);
@@ -85,7 +91,7 @@ public class ConveyorBlock extends HorizontalDirectionalBlock {
 
     @Override
     public void appendHoverText(net.minecraft.world.item.ItemStack st, net.minecraft.world.item.Item.TooltipContext ctx, java.util.List<net.minecraft.network.chat.Component> tip, net.minecraft.world.item.TooltipFlag f) {
-        tip.add(net.minecraft.network.chat.Component.translatable("tooltip.tycooncraft.conveyor").withStyle(net.minecraft.ChatFormatting.GRAY));
+        tip.add(net.minecraft.network.chat.Component.translatable(this instanceof SlopeConveyorBlock ? "tooltip.tycooncraft.slope_conveyor" : "tooltip.tycooncraft.conveyor").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
     @Override
