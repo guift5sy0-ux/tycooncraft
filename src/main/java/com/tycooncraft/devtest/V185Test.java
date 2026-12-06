@@ -703,6 +703,21 @@ public final class V185Test {
         villOrigin = sl.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, villOrigin.offset(32, 0, 32)).offset(-32, 0, -32);
         com.tycooncraft.world.StructureBuilder.village(sl, villOrigin);
         System.out.println("[AUTOTEST] v250 guardsSpawned=" + com.tycooncraft.world.StructureBuilder.spawnGuards(sl, villOrigin, 64));
+        {   // v0.43.40 공방: 운송기 부품 전시 없음 + 예전 마을은 바뀜
+            int hx = villOrigin.getX() + com.tycooncraft.world.StructureBuilder.VILLAGE_HALL[0], hz = villOrigin.getZ() + com.tycooncraft.world.StructureBuilder.VILLAGE_HALL[1];
+            int exhibits = 0;
+            StringBuilder row = new StringBuilder();
+            for (int dx = 1; dx <= 14; dx++) {
+                var st = sl.getBlockState(new BlockPos(hx + dx, villOrigin.getY(), hz + 10));
+                if (st.getBlock().builtInRegistryHolder().key().location().getNamespace().equals("tycooncraft")) exhibits++;
+                if (!st.isAir()) row.append(st.getBlock().builtInRegistryHolder().key().location().getPath()).append(',');
+            }
+            sl.setBlock(new BlockPos(hx + 5, villOrigin.getY(), hz + 10), com.tycooncraft.registry.ModBlocks.SHIP_BOOSTER.get().defaultBlockState(), 3);   // 예전 마을 흉내
+            sl.setBlock(new BlockPos(hx + 6, villOrigin.getY(), hz + 10), com.tycooncraft.registry.ModBlocks.SHIP_HELM.get().defaultBlockState(), 3);
+            int n = com.tycooncraft.world.VillageRefit.refit(sl, villOrigin.getX(), villOrigin.getY(), villOrigin.getY(), villOrigin.getZ());
+            System.out.println("[AUTOTEST] v4340 villageHall exhibits=" + exhibits + " row=" + row + " refit=" + n + " now5=" + sl.getBlockState(new BlockPos(hx + 5, villOrigin.getY(), hz + 10)).getBlock()
+                    + " again=" + com.tycooncraft.world.VillageRefit.refit(sl, villOrigin.getX(), villOrigin.getY(), villOrigin.getY(), villOrigin.getZ()));
+        }
         System.out.println("[AUTOTEST] v240 villageBuilt ms=" + (System.nanoTime() - t0) / 1_000_000 + " y=" + villOrigin.getY());
     }
 

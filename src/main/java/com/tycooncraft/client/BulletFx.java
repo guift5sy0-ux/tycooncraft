@@ -27,6 +27,13 @@ import net.minecraft.world.phys.Vec3;
 /** 눈에 보이는 총알: 빛나는 탄 줄기가 총구에서 탄착점까지 날아가고, 총구 화염 · 스치는 소리 · 탄착 파편 */
 public final class BulletFx {
     public static int spawned, flashRenders, smokeRenders, mechShots, tpShots;
+    public static boolean lastDualLeft;
+    private static final java.util.Map<Integer, Boolean> LAST_LEFT = new java.util.HashMap<>();
+
+    /** 쌍권총: 이 사람이 마지막으로 쏜 게 왼손 총인가 (3인칭 슬라이드 움직임용) */
+    public static boolean lastLeftOf(int id) {
+        return LAST_LEFT.getOrDefault(id, false);
+    }
 
     public static void spawn(TracerPayload p) {
         Minecraft mc = Minecraft.getInstance();
@@ -47,8 +54,13 @@ public final class BulletFx {
             var cam = mc.gameRenderer.getMainCamera();
             Vec3 look = new Vec3(cam.getLookVector()), up = new Vec3(cam.getUpVector()), right = look.cross(up).normalize();
             boolean left = mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
-            if (mc.player.getMainHandItem().getItem() instanceof com.tycooncraft.gun.GunItem g && g.isDual()
-                    && mc.player.getPersistentData().getBoolean("tycooncraft_dual_left")) left = !left;
+            // v0.43.40 쌍권총: 서버가 왼쪽 총 쪽으로 옮겨 보낸 총구 위치로 판단 (예전엔 클라이언트에 없는 서버 값을 읽어 늘 오른쪽)
+            if (mc.player.getMainHandItem().getItem() instanceof com.tycooncraft.gun.GunItem g && g.isDual()) {
+                Vec3 rgt = mc.player.getViewVector(1f).cross(new Vec3(0, 1, 0));
+                boolean leftGun = rgt.lengthSqr() > 1e-6 && p.from().subtract(mc.player.getEyePosition()).dot(rgt.normalize()) < 0;
+                lastDualLeft = leftGun;
+                if (leftGun) left = !left;
+            }
             boolean scoped = com.tycooncraft.client.GunClient.isScoping();
             Vec3 fpm = scoped ? cam.getPosition().add(look.scale(1.6)).subtract(up.scale(0.12))
                     : cam.getPosition().add(look.scale(1.9)).add(right.scale(left ? -0.27 : 0.27)).subtract(up.scale(0.19));
@@ -58,7 +70,13 @@ public final class BulletFx {
             p = new TracerPayload(fpm, p.to(), p.kind(), p.impact(), p.shooter(), p.speed(), p.flash());
         }
         // v0.43.39 3인칭(다른 사람·몹, F5 의 나): 실제로 그려진 총의 총구 끝에서 섬광·연기·총알
-        com.tycooncraft.client.GunTpPose.Muzzle tpm = !fp && p.shooter() >= 0 && !(mechRider != null && mechRider.getVehicle() instanceof com.tycooncraft.mech.ProtoDestroyer) ? com.tycooncraft.client.GunTpPose.muzzle(p.shooter()) : null;
+        boolean dualLeftShot = false;
+        if (mechRider instanceof net.minecraft.world.entity.LivingEntity sh && sh.getMainHandItem().getItem() instanceof com.tycooncraft.gun.GunItem dg && dg.isDual()) {
+            Vec3 rgt = sh.getViewVector(1f).cross(new Vec3(0, 1, 0));   // 서버가 보낸 총구가 눈보다 왼쪽이면 왼손 총
+            dualLeftShot = rgt.lengthSqr() > 1e-6 && p.from().subtract(sh.getEyePosition()).dot(rgt.normalize()) < 0;
+            LAST_LEFT.put(p.shooter(), dualLeftShot);
+        }
+        com.tycooncraft.client.GunTpPose.Muzzle tpm = !fp && p.shooter() >= 0 && !(mechRider != null && mechRider.getVehicle() instanceof com.tycooncraft.mech.ProtoDestroyer) ? com.tycooncraft.client.GunTpPose.muzzle(p.shooter(), dualLeftShot) : null;
         if (tpm != null && tpm.muzzle().distanceToSqr(p.from()) < 9) {
             p = new TracerPayload(tpm.muzzle().add(tpm.fwd().scale(0.04)), p.to(), p.kind(), p.impact(), p.shooter(), p.speed(), p.flash());
             tpShots++;

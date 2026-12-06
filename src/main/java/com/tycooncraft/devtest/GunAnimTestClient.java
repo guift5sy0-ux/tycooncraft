@@ -1355,28 +1355,34 @@ public final class GunAnimTestClient {
             });
             case 950 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.43.33 본거지의 진짜 광물 블록 → 장식 블록 (부숴도 안 나옴)
                 var l = sp.serverLevel();
-                int real = 0, deco = 0;
+                int real = 0, deco = 0, plain = 0;
                 for (var p : net.minecraft.core.BlockPos.betweenClosed(hqX - 1, hqY - 2, hqZ - 1, hqX + 64, hqY + 16, hqZ + 64)) {
                     var st = l.getBlockState(p);
                     if (st.is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.IRON_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.EMERALD_BLOCK)
                             || st.is(net.minecraft.world.level.block.Blocks.RAW_IRON_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.COAL_BLOCK) || st.is(net.minecraft.tags.BlockTags.ANVIL)) real++;
-                    if (st.is(com.tycooncraft.registry.ModBlocks.HQ_GOLD.get()) || st.is(com.tycooncraft.registry.ModBlocks.HQ_IRON.get())) deco++;
+                    if (st.is(com.tycooncraft.registry.ModBlocks.HQ_GOLD.get()) || st.is(com.tycooncraft.registry.ModBlocks.HQ_IRON.get()) || st.is(com.tycooncraft.registry.ModBlocks.HQ_EMERALD.get())
+                            || st.is(com.tycooncraft.registry.ModBlocks.HQ_RAW_IRON.get()) || st.is(com.tycooncraft.registry.ModBlocks.HQ_COAL.get())) deco++;
+                    if (st.is(net.minecraft.world.level.block.Blocks.YELLOW_TERRACOTTA)) plain++;
                 }
                 net.minecraft.core.BlockPos dp = null;
                 for (var p : net.minecraft.core.BlockPos.betweenClosed(hqX, hqY, hqZ, hqX + 63, hqY + 10, hqZ + 63))
-                    if (l.getBlockState(p).is(com.tycooncraft.registry.ModBlocks.HQ_GOLD.get())) { dp = p.immutable(); break; }
+                    if (l.getBlockState(p).is(net.minecraft.world.level.block.Blocks.YELLOW_TERRACOTTA)) { dp = p.immutable(); break; }
                 int drops = -1;
+                String dropName = "";
+                double price = -1;
                 if (dp != null) {
                     l.destroyBlock(dp, true, sp);
-                    drops = l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(dp).inflate(2)).size();
+                    var items = l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(dp).inflate(2));
+                    drops = items.size();
+                    if (!items.isEmpty()) { dropName = items.get(0).getItem().getItem().toString(); price = com.tycooncraft.economy.PriceTable.basePrice(items.get(0).getItem().getItem()); }
                 }
                 boolean conv = false;
                 if (cmdHq != null) {
                     for (int cx = (cmdHq[0] - 2) >> 4; cx <= (cmdHq[0] + 66) >> 4; cx++) for (int cz = (cmdHq[2] - 2) >> 4; cz <= (cmdHq[2] + 66) >> 4; cz++) l.getChunk(cx, cz);
                     com.tycooncraft.world.GangHQ.tickHQ(l, cmdHq);
-                    conv = l.getBlockState(new net.minecraft.core.BlockPos(cmdHq[0] + 5, cmdHq[1], cmdHq[2] + 20)).is(com.tycooncraft.registry.ModBlocks.HQ_GOLD.get());
+                    conv = l.getBlockState(new net.minecraft.core.BlockPos(cmdHq[0] + 5, cmdHq[1], cmdHq[2] + 20)).is(net.minecraft.world.level.block.Blocks.YELLOW_TERRACOTTA);
                 }
-                System.out.println("[AUTOTEST] v4333 hq realValuables=" + real + " deco=" + deco + " brokenDecoDrops=" + drops + " oldHqConverted=" + conv + " convertedCount=" + com.tycooncraft.world.GangHQ.converted);
+                System.out.println("[AUTOTEST] v4333 hq realValuables=" + real + " deco=" + deco + " plain=" + plain + " brokenDrops=" + drops + " drop=" + dropName + " price=" + price + " oldHqConverted=" + conv + " convertedCount=" + com.tycooncraft.world.GangHQ.converted);
             });
             case 952 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.43.34 철창 하나 부수면 철골렘이 풀려나 갱단을 공격
                 if (cmdHq == null) return;

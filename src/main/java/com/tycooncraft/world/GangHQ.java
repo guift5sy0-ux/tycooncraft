@@ -117,6 +117,7 @@ public final class GangHQ {
         Set<Long> done = new HashSet<>();
         for (ServerPlayer p : ow.players()) {
             if (p.isSpectator()) continue;
+            VillageRefit.check(ow, p);
             int[] hq = find(ow, p.blockPosition());
             if (hq == null || !done.add(BlockPos.asLong(hq[0], hq[1], hq[2]))) continue;
             tickHQ(ow, hq);
@@ -248,7 +249,7 @@ public final class GangHQ {
     static void convertValuables(ServerLevel l, int[] hq) {
         if (hq[3] < SIZE) return;
         Data d = Data.get(l);
-        long flag = BlockPos.asLong(hq[0], hq[1], hq[2]) ^ 0x5DEECE66DL;
+        long flag = BlockPos.asLong(hq[0], hq[1], hq[2]) ^ 0x5DEECE66EL;   // v0.43.40 새 키: 장식 블록 바꾼 본거지도 한 번 더
         if (d.next(flag) != 0) return;
         if (!l.isLoaded(new BlockPos(hq[0], hq[1], hq[2])) || !l.isLoaded(new BlockPos(hq[0] + SIZE, hq[1], hq[2] + SIZE))
                 || !l.isLoaded(new BlockPos(hq[0] + SIZE, hq[1], hq[2])) || !l.isLoaded(new BlockPos(hq[0], hq[1], hq[2] + SIZE))) return;
@@ -258,11 +259,12 @@ public final class GangHQ {
                 for (int y = -2; y <= 16; y++) {
                     m.set(hq[0] + x, hq[1] + y, hq[2] + z);
                     var st = l.getBlockState(m);
-                    net.minecraft.world.level.block.Block to = st.is(Blocks.GOLD_BLOCK) ? com.tycooncraft.registry.ModBlocks.HQ_GOLD.get()
-                            : st.is(Blocks.IRON_BLOCK) ? com.tycooncraft.registry.ModBlocks.HQ_IRON.get()
-                            : st.is(Blocks.EMERALD_BLOCK) ? com.tycooncraft.registry.ModBlocks.HQ_EMERALD.get()
-                            : st.is(Blocks.RAW_IRON_BLOCK) ? com.tycooncraft.registry.ModBlocks.HQ_RAW_IRON.get()
-                            : st.is(Blocks.COAL_BLOCK) ? com.tycooncraft.registry.ModBlocks.HQ_COAL.get()
+                    // v0.43.40 금·철 모양 장식 블록도 평범한 블록으로 (판매 불가, 부수면 그대로 나옴)
+                    net.minecraft.world.level.block.Block to = st.is(Blocks.GOLD_BLOCK) || st.is(com.tycooncraft.registry.ModBlocks.HQ_GOLD.get()) ? Blocks.YELLOW_TERRACOTTA
+                            : st.is(Blocks.IRON_BLOCK) || st.is(com.tycooncraft.registry.ModBlocks.HQ_IRON.get()) ? Blocks.POLISHED_ANDESITE
+                            : st.is(Blocks.EMERALD_BLOCK) || st.is(com.tycooncraft.registry.ModBlocks.HQ_EMERALD.get()) ? Blocks.GREEN_TERRACOTTA
+                            : st.is(Blocks.RAW_IRON_BLOCK) || st.is(com.tycooncraft.registry.ModBlocks.HQ_RAW_IRON.get()) ? Blocks.BROWN_TERRACOTTA
+                            : st.is(Blocks.COAL_BLOCK) || st.is(com.tycooncraft.registry.ModBlocks.HQ_COAL.get()) ? Blocks.BLACK_TERRACOTTA
                             : st.is(net.minecraft.tags.BlockTags.ANVIL) ? Blocks.GRINDSTONE : null;
                     if (to == null) continue;
                     l.setBlock(m, to == Blocks.GRINDSTONE ? Blocks.GRINDSTONE.defaultBlockState()

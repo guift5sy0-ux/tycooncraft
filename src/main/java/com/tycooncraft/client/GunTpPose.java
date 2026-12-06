@@ -57,7 +57,7 @@ public final class GunTpPose {
             case MINIGUN -> new Cfg(0.55f, new Vector3f(-4.0f, 8.5f, -4.5f), new Vector3f(-4.0f, 9.5f, -4f), 0.25f, 0.25f, 0.75f, "grip", "front_grip");
             case FLAMETHROWER -> new Cfg(0.52f, new Vector3f(-3.0f, 1.0f, -6f), new Vector3f(-3.4f, 5.4f, -5f), 0.45f, 0.4f, 1f, "grip", "front_grip");
             case RPG -> new Cfg(0.5f, new Vector3f(-4.6f, -2.4f, -4.5f), new Vector3f(-4.6f, -0.4f, -4f), 0.2f, 0.15f, 1f, "grip", "front_grip");
-            case DUAL -> null;
+            case DUAL -> new Cfg(0.6f, new Vector3f(-4.4f, -1.4f, -9.5f), new Vector3f(-5.2f, 8.5f, -4f), 0.85f, 0.25f, 1f, "grip", null);   // v0.43.40 양손 각자
         };
     }
 
@@ -100,12 +100,17 @@ public final class GunTpPose {
 
     /** 지난 프레임에 그린 3인칭 총의 총구·배출구 (월드 좌표) — BulletFx 가 섬광·연기·탄피를 여기서 냄 */
     public record Muzzle(net.minecraft.world.phys.Vec3 muzzle, @Nullable net.minecraft.world.phys.Vec3 port, net.minecraft.world.phys.Vec3 fwd, net.minecraft.world.phys.Vec3 right, long frame) {}
-    private static final Map<Integer, Muzzle> MUZZLES = new java.util.HashMap<>();
+    private static final Map<Integer, Muzzle> MUZZLES = new java.util.HashMap<>(), MUZZLES_L = new java.util.HashMap<>();
     public static int muzzlesRecorded;
 
     @Nullable
     public static Muzzle muzzle(int entity) {
-        Muzzle m = MUZZLES.get(entity);
+        return muzzle(entity, false);
+    }
+
+    @Nullable
+    public static Muzzle muzzle(int entity, boolean leftGun) {
+        Muzzle m = (leftGun ? MUZZLES_L : MUZZLES).get(entity);
         long now = Minecraft.getInstance().level == null ? 0 : Minecraft.getInstance().level.getGameTime();
         return m != null && now - m.frame() <= 3 ? m : null;
     }
@@ -119,6 +124,9 @@ public final class GunTpPose {
         Vector3f gripItem, supItem;
         GunKind kind;
         @Nullable Vector3f muzzleItem, portItem;
+        boolean dual;
+        final Vector3f grip2 = new Vector3f();
+        final Quaternionf rot2 = new Quaternionf();
     }
 
     private static final Map<HumanoidModel<?>, Pose> LAST = new IdentityHashMap<>();
@@ -162,6 +170,10 @@ public final class GunTpPose {
         float u = GunAnim.reloadProgress(e);
         float[] rc0 = recoil(k);
 
+        if (k == GunKind.DUAL) {   // v0.43.40 쌍권총: 두 손이 각자 권총 한 자루씩 (예전엔 머리 위로 들린 채 그려짐)
+            applyDual(m, e, c, def, els, variant, right, pitch, yaw, a, kick);
+            return;
+        }
         // 총 방향: 조준 = 시선 / 평소 = 시선보다 아래·안쪽 (위아래는 절반만 따라감)
         float lp = c.lowPitch() + (sprint ? 0.45f : 0f), ly = c.lowYaw() + (sprint ? 0.35f : 0f);
         Quaternionf qAim = new Quaternionf().rotationYXZ(yaw, pitch * c.aimFollow() + (1 - c.aimFollow()) * 0.15f, 0);
@@ -197,6 +209,7 @@ public final class GunTpPose {
         float modelLen = mzl != null && rear != null ? rear - mzl.z : 0f;
         p.ts = modelLen > 0.1f ? Mth.clamp(targetLength(k) / (modelLen * 0.9375f), 0.2f, 1.2f) : c.ts();
         p.kind = k;
+        p.dual = false;
         p.muzzleItem = mzl;
         GunRig.Box port = k.port != null ? def.elements.get(k.port) : null;
         p.portItem = port != null ? port.at(k.portX, k.portY, k.portZ) : null;
@@ -225,6 +238,58 @@ public final class GunTpPose {
             pm.leftSleeve.copyFrom(pm.leftArm);
         }
         posed++;
+    }
+
+    static void applyDual(HumanoidModel<?> m, LivingEntity e, Cfg c, GunRig.Def def, Map<String, GunRig.Box> els, String variant, boolean rightHanded,
+                          float pitch, float yaw, float a, float kick) {
+        Vector3f neck = new Vector3f(m.head.x, m.head.y, m.head.z);
+        Pose p = LAST.computeIfAbsent(m, x -> new Pose());
+        p.entity = e.getId();
+        p.dual = true;
+        p.kind = GunKind.DUAL;
+        Vector3f mzl = def.muzzle.getOrDefault(variant, def.muzzle.get(""));
+        Float rear = def.rearZ.getOrDefault(variant, def.rearZ.get(""));
+        float len = mzl != null && rear != null ? rear - mzl.z : 0f;
+        p.ts = len > 0.1f ? Mth.clamp(targetLength(GunKind.DUAL) / (len * 0.9375f), 0.2f, 1.2f) : c.ts();
+        p.muzzleItem = mzl;
+        GunRig.Box port = def.elements.get(GunKind.DUAL.port);
+        p.portItem = port != null ? port.at(GunKind.DUAL.portX, GunKind.DUAL.portY, GunKind.DUAL.portZ) : null;
+        GunRig.Box gb = els.get(c.grip());
+        p.gripItem = new Vector3f((gb.min().x + gb.max().x) / 2, gb.min().y + (gb.max().y - gb.min().y) * 0.7f, (gb.min().z + gb.max().z) / 2);
+        p.supItem = p.gripItem;
+        float[] rc0 = recoil(GunKind.DUAL);
+        float kk = kick * kick * (3 - 2 * kick);
+        for (int i = 0; i < 2; i++) {
+            float side = i == 0 ? 1f : -1f;   // 0 = 오른손 총, 1 = 왼손 총
+            Quaternionf qAim = new Quaternionf().rotationYXZ(yaw + 0.05f * side, pitch, 0);   // 살짝 안쪽으로 모아 겨눔
+            Quaternionf qLow = new Quaternionf().rotationYXZ(yaw - 0.2f * side, pitch * 0.5f + c.lowPitch(), 0.12f * side);
+            Quaternionf q = new Quaternionf(qLow).slerp(qAim, a);
+            Vector3f pAim = new Quaternionf().rotationYXZ(yaw, pitch, 0).transform(new Vector3f(c.aim()).mul(side, 1, 1)).add(neck);
+            Vector3f pLow = new Quaternionf().rotationYXZ(yaw, pitch * 0.3f, 0).transform(new Vector3f(c.low()).mul(side, 1, 1)).add(neck);
+            Vector3f g = new Vector3f(pLow).lerp(pAim, a);
+            if (kk > 0) {
+                q.mul(new Quaternionf().rotationX(-rc0[0] * kk));
+                g.add(q.transform(new Vector3f(0, -0.2f * rc0[1] * kk, rc0[1] * kk)));
+            }
+            if (i == 0) { p.grip.set(g); p.rot.set(q); } else { p.grip2.set(g); p.rot2.set(q); }
+        }
+        // 오른팔 → 오른손 총, 왼팔 → 왼손 총
+        Vector3f rh = toModel(p.grip, p.rot, p.ts, p.gripItem, p.gripItem);
+        Vector3f lh = toModel(p.grip2, p.rot2, p.ts, p.gripItem, p.gripItem);
+        reach(m.rightArm, rh, -1f);
+        reach(m.leftArm, lh, 1f);
+        if (m instanceof PlayerModel<?> pm) {
+            pm.rightSleeve.copyFrom(pm.rightArm);
+            pm.leftSleeve.copyFrom(pm.leftArm);
+        }
+        posed++;
+    }
+
+    static Vector3f toModel(Vector3f grip, Quaternionf rot, float ts, Vector3f gripItem, Vector3f item) {
+        Vector3f v = new Vector3f(item).sub(gripItem).mul(ts);
+        v.set(-v.x, -v.y, v.z);
+        rot.transform(v);
+        return v.mul(16f).add(grip);
     }
 
     /** 총 모델 좌표(블록, 0~1) → 사람 모델 좌표(픽셀) */
@@ -261,19 +326,30 @@ public final class GunTpPose {
     }
 
     // ── ItemInHandLayer: 총을 계산한 자리에 그림 (true = 그렸으니 원래 그리기는 건너뜀) ──
+    private static ItemStack pistolStack;
+
     public static boolean render(Object parentModel, LivingEntity e, ItemStack stack, PoseStack ps, MultiBufferSource buf, int light) {
         if (!(parentModel instanceof HumanoidModel<?> m)) return false;
         Pose p = LAST.get(m);
         if (p == null || p.entity != e.getId() || kindFor(e, stack) == null) return false;
+        if (p.dual) {   // 쌍권총: 권총 모델을 양손에 하나씩
+            if (pistolStack == null) pistolStack = new ItemStack(com.tycooncraft.registry.ModItems.PISTOL.get());
+            drawOne(p, p.grip, p.rot, e, pistolStack, ps, buf, light, false);
+            drawOne(p, p.grip2, p.rot2, e, pistolStack, ps, buf, light, true);
+        } else drawOne(p, p.grip, p.rot, e, stack, ps, buf, light, false);
+        drawn++;
+        return true;
+    }
+
+    private static void drawOne(Pose p, Vector3f grip, Quaternionf rot, LivingEntity e, ItemStack stack, PoseStack ps, MultiBufferSource buf, int light, boolean leftGun) {
         Minecraft mc = Minecraft.getInstance();
         var ir = mc.getItemRenderer();
         var model = ir.getModel(stack, e.level(), e, e.getId());
         ps.pushPose();
-        ps.translate(p.grip.x / 16f, p.grip.y / 16f, p.grip.z / 16f);
-        ps.mulPose(p.rot);
+        ps.translate(grip.x / 16f, grip.y / 16f, grip.z / 16f);
+        ps.mulPose(rot);
         ps.mulPose(new Quaternionf().rotationZ(Mth.PI));
         ps.scale(p.ts, p.ts, p.ts);
-        // ItemRenderer.render 가 (-0.5,-0.5,-0.5) 를 옮기므로 그만큼 더함
         ps.translate(-p.gripItem.x + 0.5f, -p.gripItem.y + 0.5f, -p.gripItem.z + 0.5f);
         // 이 자리의 총구·배출구를 월드 좌표로 기억 (엔티티 그리기 행렬 = 카메라 기준 위치)
         if (p.muzzleItem != null && mc.level != null) {
@@ -285,19 +361,92 @@ public final class GunTpPose {
             net.minecraft.world.phys.Vec3 m0 = new net.minecraft.world.phys.Vec3(mz.x + cam.x, mz.y + cam.y, mz.z + cam.z);
             net.minecraft.world.phys.Vec3 fwd = new net.minecraft.world.phys.Vec3(mz.x - back.x, mz.y - back.y, mz.z - back.z).normalize();
             net.minecraft.world.phys.Vec3 rt = new net.minecraft.world.phys.Vec3(rx.x - mz.x, rx.y - mz.y, rx.z - mz.z).normalize();
+            if (leftGun) rt = rt.scale(-1);   // 왼손 총 탄피는 왼쪽으로
             net.minecraft.world.phys.Vec3 port = null;
             if (p.portItem != null) {
                 Vector3f pp = mat.transformPosition(new Vector3f(p.portItem).sub(0.5f, 0.5f, 0.5f));
                 port = new net.minecraft.world.phys.Vec3(pp.x + cam.x, pp.y + cam.y, pp.z + cam.z);
             }
-            MUZZLES.put(e.getId(), new Muzzle(m0, port, fwd, rt, mc.level.getGameTime()));
-            if (MUZZLES.size() > 256) MUZZLES.clear();
+            (leftGun ? MUZZLES_L : MUZZLES).put(e.getId(), new Muzzle(m0, port, fwd, rt, mc.level.getGameTime()));
+            if (MUZZLES.size() > 256) { MUZZLES.clear(); MUZZLES_L.clear(); }
             muzzlesRecorded++;
         }
-        ir.render(stack, ItemDisplayContext.NONE, false, ps, buf, light, OverlayTexture.NO_OVERLAY, model);
+        // v0.43.40 움직이는 부품 (슬라이드·펌프·노리쇠·총열 뭉치)도 3인칭에서
+        model = net.neoforged.neoforge.client.ClientHooks.handleCameraTransforms(ps, model, ItemDisplayContext.NONE, false);
+        ps.translate(-0.5f, -0.5f, -0.5f);
+        drawRig(ps, buf, light, stack, model, p.kind == GunKind.DUAL ? GunKind.PISTOL : p.kind, e, leftGun && p.kind == GunKind.DUAL);
         ps.popPose();
-        drawn++;
-        return true;
+    }
+
+    public static int rigParts;
+
+    /** 모델을 몸통 + 부품으로 나눠 그림. 쏜 직후 시간에 따라 부품을 움직임 */
+    static void drawRig(PoseStack ps, MultiBufferSource buf, int light, ItemStack stack, net.minecraft.client.resources.model.BakedModel model, GunKind k, LivingEntity e, boolean dualLeft) {
+        var ir = Minecraft.getInstance().getItemRenderer();
+        GunRig.Def def = GunRig.def(k.rig);
+        float t = GunAnim.sinceShot(e);
+        if (dualLeft || (k == GunKind.PISTOL && e.getMainHandItem().getItem() instanceof GunItem g && g.isDual())) {
+            // 쌍권총: 서버가 번갈아 쏘므로 시간으로 어느 총이 쐈는지 대략 맞춤 (마지막 발 = 그 쪽)
+            boolean lastLeft = com.tycooncraft.client.BulletFx.lastLeftOf(e.getId());
+            if (lastLeft != dualLeft) t = 999f;
+        }
+        for (var pass : model.getRenderPasses(stack, true)) {
+            GunRig.Split split = GunRig.split(k.rig, pass);
+            for (var rt : pass.getRenderTypes(stack, true)) {
+                var vc = net.minecraft.client.renderer.entity.ItemRenderer.getFoilBufferDirect(buf, rt, true, stack.hasFoil());
+                ir.renderModelLists(split.body, stack, light, OverlayTexture.NO_OVERLAY, ps, vc);
+                for (var en : split.parts.entrySet()) {
+                    ps.pushPose();
+                    partMotion(ps, def, en.getKey(), k, t, e);
+                    ir.renderModelLists(en.getValue(), stack, light, OverlayTexture.NO_OVERLAY, ps, vc);
+                    ps.popPose();
+                    rigParts++;
+                }
+            }
+        }
+    }
+
+    /** 부품 하나의 움직임 (모델 좌표: +z = 뒤쪽, 단위 블록) */
+    static void partMotion(PoseStack ps, GunRig.Def def, GunRig.Part part, GunKind k, float t, LivingEntity e) {
+        switch (part) {
+            case SLIDE -> {   // 권총 슬라이드: 0.02초 만에 뒤로, 0.08초에 돌아옴 (화면에 보이게 조금 길게)
+                float back = t < 0.03f ? t / 0.03f : t < 0.06f ? 1f : Math.max(0f, 1f - (t - 0.06f) / 0.07f);
+                ps.translate(0, 0, 0.17f * back);
+            }
+            case BOLT, HANDLE -> {   // 볼트액션: 손잡이 들고 → 뒤로 → 앞으로 → 내림
+                float up = seg(t, GunCuesPlan.UP - 0.06f, GunCuesPlan.UP + 0.04f) * (1 - seg(t, GunCuesPlan.DOWN - 0.06f, GunCuesPlan.DOWN + 0.04f));
+                float back = seg(t, GunCuesPlan.BACK - 0.08f, GunCuesPlan.BACK + 0.04f) * (1 - seg(t, GunCuesPlan.FWD - 0.1f, GunCuesPlan.FWD + 0.02f));
+                GunRig.Box bb = def.bounds.get(GunRig.Part.BOLT);
+                ps.translate(0, 0, (k == GunKind.RT20 ? 0.32f : 0.24f) * smooth(back));
+                if (part == GunRig.Part.HANDLE && bb != null) {
+                    float cx = (bb.min().x + bb.max().x) / 2, cy = (bb.min().y + bb.max().y) / 2;
+                    ps.rotateAround(new Quaternionf().rotationZ(-1.2f * smooth(up)), cx, cy, 0);
+                }
+            }
+            case PUMP -> {   // 펌프: 쏜 뒤 0.16초에 당기고 0.33초에 밈
+                float back = seg(t, GunCuesPlan.PUMP_BACK - 0.08f, GunCuesPlan.PUMP_BACK + 0.02f) * (1 - seg(t, GunCuesPlan.PUMP_FWD - 0.08f, GunCuesPlan.PUMP_FWD + 0.02f));
+                ps.translate(0, 0, 0.22f * smooth(back));
+            }
+            case DUSTCOVER -> {   // 소총 먼지 덮개: 한 번 쏘면 30초간 열려 있음
+                GunRig.Box db = def.bounds.get(GunRig.Part.DUSTCOVER);
+                if (t < 30f && db != null) ps.rotateAround(new Quaternionf().rotationZ(-1.6f * Math.min(1f, t / 0.03f)), db.max().x, db.min().y, 0);
+            }
+            case SPIN -> {   // 미니건 총열 뭉치: 쏘는 동안 돌고 서서히 멈춤
+                GunRig.Box sb = def.bounds.get(GunRig.Part.SPIN);
+                if (sb != null && t < 2.5f) {
+                    float spin = (float) (Minecraft.getInstance().level.getGameTime() + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) * 1.4f * Math.max(0, 1 - t / 2.5f);
+                    ps.rotateAround(new Quaternionf().rotationZ(spin), (sb.min().x + sb.max().x) / 2, (sb.min().y + sb.max().y) / 2, 0);
+                }
+            }
+            default -> {}
+        }
+    }
+
+    /** GunCues.Plan 의 손동작 시각 (쏜 뒤 초) */
+    static final class GunCuesPlan {
+        static final float PUMP_BACK = com.tycooncraft.client.gun.GunCues.Plan.PUMP_BACK_AT, PUMP_FWD = com.tycooncraft.client.gun.GunCues.Plan.PUMP_FWD_AT;
+        static final float UP = com.tycooncraft.client.gun.GunCues.Plan.BOLT_UP_AT, BACK = com.tycooncraft.client.gun.GunCues.Plan.BOLT_BACK_AT,
+                FWD = com.tycooncraft.client.gun.GunCues.Plan.BOLT_FWD_AT, DOWN = com.tycooncraft.client.gun.GunCues.Plan.BOLT_DOWN_AT;
     }
 
     private static float seg(float u, float a, float b) {

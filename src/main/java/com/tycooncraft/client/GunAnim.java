@@ -105,6 +105,14 @@ public final class GunAnim {
     }
 
     /** 방금 쏜 반동 (1 → 0, 약 4틱) */
+    /** v0.43.40 마지막 발 뒤 지난 초 (안 쐈으면 큰 값) */
+    public static float sinceShot(Entity e) {
+        Minecraft mc = Minecraft.getInstance();
+        S s = STATE.get(e.getId());
+        if (s == null || mc.level == null) return 999f;
+        return (mc.level.getGameTime() - s.lastShot + mc.getTimer().getGameTimeDeltaPartialTick(false)) / 20f;
+    }
+
     public static float kick(Entity e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return 0;

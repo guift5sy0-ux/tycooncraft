@@ -186,6 +186,18 @@ public final class AutoTestClient {
     /** 클라이언트에서 총 한 발의 시각 효과만 재현 (서버가 보내는 TracerPayload 와 같은 경로) */
     static int fxSide = -1;
 
+    /** v0.43.40 쌍권총: 서버처럼 왼쪽/오른쪽 총구 쪽에서 한 발 */
+    private static void dualFire(Minecraft mc, boolean left) {
+        var p = mc.player;
+        net.minecraft.world.phys.Vec3 look = p.getViewVector(1f);
+        net.minecraft.world.phys.Vec3 right = look.cross(new net.minecraft.world.phys.Vec3(0, 1, 0)).normalize();
+        net.minecraft.world.phys.Vec3 from = p.getEyePosition().add(look.scale(0.85)).add(right.scale(left ? -0.3 : 0.3)).add(0, -0.17, 0);
+        com.tycooncraft.client.BulletFx.spawn(new com.tycooncraft.network.TracerPayload(from, from.add(look.scale(20)), (byte) 0, (byte) 0, p.getId(), 16f, true));
+        System.out.println("[AUTOTEST] v4340 dualFire left=" + left + " lastSide=" + com.tycooncraft.client.BulletFx.lastDualLeft
+                + " tpLeft=" + com.tycooncraft.client.BulletFx.lastLeftOf(p.getId()) + " mzL=" + (com.tycooncraft.client.GunTpPose.muzzle(p.getId(), true) != null)
+                + " mzR=" + (com.tycooncraft.client.GunTpPose.muzzle(p.getId(), false) != null) + " rigParts=" + com.tycooncraft.client.GunTpPose.rigParts);
+    }
+
     private static void fxFire(Minecraft mc, float speed) {
         var p = mc.player;
         net.minecraft.world.phys.Vec3 look = p.getViewVector(1f);
@@ -948,6 +960,46 @@ public final class AutoTestClient {
             // ── v0.21.0 산업혁명 1단계: 증기 동력 ──
             // ── v0.22.0 산업혁명 2단계: 전기 ──
             // ── v0.23.0 산업혁명 3단계: 자동화 ──
+            case 4100 -> { o.setCameraType(CameraType.FIRST_PERSON); serverDo(mc, sp -> { sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.DUAL_PISTOLS.get()));
+                sp.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, net.minecraft.world.item.ItemStack.EMPTY); sp.setXRot(2f); }); }
+            case 4110 -> dualFire(mc, true);
+            case 4111 -> shot(mc, "dual1_fp_left");
+            case 4116 -> dualFire(mc, false);
+            case 4117 -> shot(mc, "dual2_fp_right");
+            case 4122 -> o.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            case 4130 -> { com.tycooncraft.client.GunAnim.shot(mc.player.getId()); }
+            case 4134 -> dualFire(mc, true);
+            case 4135 -> shot(mc, "dual3_tp_left");
+            case 4140 -> dualFire(mc, false);
+            case 4141 -> shot(mc, "dual4_tp_right");
+            case 4150 -> o.setCameraType(CameraType.THIRD_PERSON_BACK);
+            case 4160 -> shot(mc, "dual5_tp_back");
+            case 4162 -> { o.setCameraType(CameraType.THIRD_PERSON_FRONT); serverDo(mc, sp -> sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.PISTOL.get()))); }
+            case 4166 -> com.tycooncraft.client.GunAnim.shot(mc.player.getId());
+            case 4167 -> shot(mc, "dual6_tp_pistol_slide");
+            case 4168 -> serverDo(mc, sp -> sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.SHOTGUN.get())));
+            case 4172 -> com.tycooncraft.client.GunAnim.shot(mc.player.getId());
+            case 4176 -> shot(mc, "dual7_tp_shotgun_pump");
+            case 4180 -> { o.setCameraType(CameraType.FIRST_PERSON); serverDo(mc, sp -> {   // 옆에서 본 쌍권총 갱단원
+                var gg = com.tycooncraft.registry.ModEntities.MERCENARY.get().create(sp.serverLevel());
+                gg.moveTo(sp.getX() + 3.2, sp.getY(), sp.getZ() + 2.5, 0f, 0f);
+                gg.setYBodyRot(0f); gg.setYHeadRot(0f); gg.setNoAi(true);
+                gg.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.DUAL_PISTOLS.get()));
+                sp.serverLevel().addFreshEntity(gg);
+                fxSide = gg.getId();
+                sp.teleportTo(sp.serverLevel(), gg.getX() - 2.4, sp.getY(), gg.getZ() + 0.6, -90f, 6f);
+            }); }
+            case 4182 -> { mc.player.setYRot(-90f); mc.player.setXRot(6f); mc.player.getInventory().selected = 0; }
+            case 4184 -> { com.tycooncraft.client.GunAnim.shot(fxSide); }
+            case 4186 -> shot(mc, "dual8_side_dual");
+            case 4188 -> serverDo(mc, sp -> { var gg = sp.serverLevel().getEntity(fxSide); if (gg instanceof net.minecraft.world.entity.LivingEntity le) le.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.PISTOL.get())); });
+            case 4191 -> shot(mc, "dual9_side_pistol_rest");
+            case 4192 -> com.tycooncraft.client.GunAnim.shot(fxSide);
+            case 4193 -> shot(mc, "dual9b_side_pistol_slide");
+            case 4194 -> serverDo(mc, sp -> { var gg = sp.serverLevel().getEntity(fxSide); if (gg instanceof net.minecraft.world.entity.LivingEntity le) le.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.SHOTGUN.get())); });
+            case 4197 -> com.tycooncraft.client.GunAnim.shot(fxSide);
+            case 4201 -> shot(mc, "dual10_side_shotgun_pump");
+            case 4204 -> serverDo(mc, sp -> { var gg = sp.serverLevel().getEntity(fxSide); if (gg != null) gg.discard(); });
             case 4996 -> { var bs = new net.minecraft.client.gui.screens.inventory.BookViewScreen(net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.tycooncraft.event.StarterKit.guideBook())); mc.setScreen(bs); bs.setPage(0); }
             case 4999 -> shot(mc, "gb0");
             case 5002 -> { var bs = new net.minecraft.client.gui.screens.inventory.BookViewScreen(net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.tycooncraft.event.StarterKit.guideBook())); mc.setScreen(bs); bs.setPage(1); }
