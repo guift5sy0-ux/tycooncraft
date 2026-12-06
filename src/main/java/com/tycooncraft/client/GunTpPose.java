@@ -61,6 +61,55 @@ public final class GunTpPose {
         };
     }
 
+    /** v0.43.39 3인칭 총 길이 (블록=m, 사람 키 1.8 기준 실제 비율. 권총은 보이게 조금 크게) */
+    static float targetLength(GunKind k) {
+        return switch (k) {
+            case PISTOL, DUAL -> 0.27f;
+            case JUDGE -> 0.33f;
+            case SMG -> 0.66f;
+            case RIFLE -> 0.9f;
+            case SHOTGUN -> 1.0f;
+            case SNIPER -> 1.18f;
+            case VSS -> 0.9f;
+            case DMR -> 1.05f;
+            case RT20 -> 1.38f;
+            case LMG -> 1.06f;
+            case MINIGUN -> 0.85f;
+            case FLAMETHROWER -> 0.95f;
+            case RPG -> 1.0f;
+        };
+    }
+
+    /** 반동 세기 (총구 들림 rad, 뒤로 밀림 px) */
+    static float[] recoil(GunKind k) {
+        return switch (k) {
+            case PISTOL, DUAL -> new float[]{0.42f, 1.2f};
+            case JUDGE -> new float[]{0.55f, 1.6f};
+            case SMG -> new float[]{0.1f, 0.9f};
+            case RIFLE, VSS -> new float[]{0.14f, 1.4f};
+            case DMR -> new float[]{0.22f, 2.0f};
+            case SHOTGUN -> new float[]{0.32f, 2.6f};
+            case SNIPER -> new float[]{0.28f, 2.4f};
+            case RT20 -> new float[]{0.34f, 3.4f};
+            case LMG -> new float[]{0.09f, 1.0f};
+            case MINIGUN -> new float[]{0.03f, 0.5f};
+            case FLAMETHROWER -> new float[]{0.0f, 0.2f};
+            case RPG -> new float[]{0.2f, 2.5f};
+        };
+    }
+
+    /** 지난 프레임에 그린 3인칭 총의 총구·배출구 (월드 좌표) — BulletFx 가 섬광·연기·탄피를 여기서 냄 */
+    public record Muzzle(net.minecraft.world.phys.Vec3 muzzle, @Nullable net.minecraft.world.phys.Vec3 port, net.minecraft.world.phys.Vec3 fwd, net.minecraft.world.phys.Vec3 right, long frame) {}
+    private static final Map<Integer, Muzzle> MUZZLES = new java.util.HashMap<>();
+    public static int muzzlesRecorded;
+
+    @Nullable
+    public static Muzzle muzzle(int entity) {
+        Muzzle m = MUZZLES.get(entity);
+        long now = Minecraft.getInstance().level == null ? 0 : Minecraft.getInstance().level.getGameTime();
+        return m != null && now - m.frame() <= 3 ? m : null;
+    }
+
     /** 계산 결과 (모델마다 마지막 한 번: setupAnim 직후 같은 엔티티를 그림) */
     static final class Pose {
         int entity;
@@ -68,6 +117,8 @@ public final class GunTpPose {
         final Quaternionf rot = new Quaternionf();
         float ts;
         Vector3f gripItem, supItem;
+        GunKind kind;
+        @Nullable Vector3f muzzleItem, portItem;
     }
 
     private static final Map<HumanoidModel<?>, Pose> LAST = new IdentityHashMap<>();
@@ -109,6 +160,7 @@ public final class GunTpPose {
         boolean sprint = e.isSprinting() && a < 0.5f;
         float kick = GunAnim.kick(e);
         float u = GunAnim.reloadProgress(e);
+        float[] rc0 = recoil(k);
 
         // 총 방향: 조준 = 시선 / 평소 = 시선보다 아래·안쪽 (위아래는 절반만 따라감)
         float lp = c.lowPitch() + (sprint ? 0.45f : 0f), ly = c.lowYaw() + (sprint ? 0.35f : 0f);
@@ -129,17 +181,25 @@ public final class GunTpPose {
             Vector3f pr = new Quaternionf().rotationYXZ(yaw, pitch * 0.3f, 0).transform(new Vector3f(-1.8f * side, 4.5f, -6.5f)).add(neck);
             grip.lerp(pr, rc);
         }
-        // 반동: 총구가 위로 튀고 뒤로
+        // 반동: 순간 뒤로 밀리며 총구가 튀었다가 천천히 돌아옴 (총마다 세기 다름)
         if (kick > 0) {
-            q.mul(new Quaternionf().rotationX(-0.16f * kick));
-            grip.add(q.transform(new Vector3f(0, 0, 0.7f * kick)));
+            float kk = kick * kick * (3 - 2 * kick);
+            q.mul(new Quaternionf().rotationX(-rc0[0] * kk));
+            grip.add(q.transform(new Vector3f(0, -0.2f * rc0[1] * kk, rc0[1] * kk)));
         }
 
         Pose p = LAST.computeIfAbsent(m, x -> new Pose());
         p.entity = e.getId();
         p.grip.set(grip);
         p.rot.set(q);
-        p.ts = c.ts();
+        Vector3f mzl = def.muzzle.getOrDefault(variant, def.muzzle.get(""));
+        Float rear = def.rearZ.getOrDefault(variant, def.rearZ.get(""));
+        float modelLen = mzl != null && rear != null ? rear - mzl.z : 0f;
+        p.ts = modelLen > 0.1f ? Mth.clamp(targetLength(k) / (modelLen * 0.9375f), 0.2f, 1.2f) : c.ts();
+        p.kind = k;
+        p.muzzleItem = mzl;
+        GunRig.Box port = k.port != null ? def.elements.get(k.port) : null;
+        p.portItem = port != null ? port.at(k.portX, k.portY, k.portZ) : null;
         GunRig.Box gb = els.get(c.grip());
         p.gripItem = new Vector3f((gb.min().x + gb.max().x) / 2, gb.min().y + (gb.max().y - gb.min().y) * 0.7f, (gb.min().z + gb.max().z) / 2);
         GunRig.Box sb = c.support() != null ? els.get(c.support()) : null;
@@ -215,6 +275,25 @@ public final class GunTpPose {
         ps.scale(p.ts, p.ts, p.ts);
         // ItemRenderer.render 가 (-0.5,-0.5,-0.5) 를 옮기므로 그만큼 더함
         ps.translate(-p.gripItem.x + 0.5f, -p.gripItem.y + 0.5f, -p.gripItem.z + 0.5f);
+        // 이 자리의 총구·배출구를 월드 좌표로 기억 (엔티티 그리기 행렬 = 카메라 기준 위치)
+        if (p.muzzleItem != null && mc.level != null) {
+            var mat = ps.last().pose();
+            var cam = mc.gameRenderer.getMainCamera().getPosition();
+            Vector3f mz = mat.transformPosition(new Vector3f(p.muzzleItem).sub(0.5f, 0.5f, 0.5f));
+            Vector3f back = mat.transformPosition(new Vector3f(p.muzzleItem).add(0, 0, 0.5f).sub(0.5f, 0.5f, 0.5f));
+            Vector3f rx = mat.transformPosition(new Vector3f(p.muzzleItem).add(0.3f, 0, 0).sub(0.5f, 0.5f, 0.5f));
+            net.minecraft.world.phys.Vec3 m0 = new net.minecraft.world.phys.Vec3(mz.x + cam.x, mz.y + cam.y, mz.z + cam.z);
+            net.minecraft.world.phys.Vec3 fwd = new net.minecraft.world.phys.Vec3(mz.x - back.x, mz.y - back.y, mz.z - back.z).normalize();
+            net.minecraft.world.phys.Vec3 rt = new net.minecraft.world.phys.Vec3(rx.x - mz.x, rx.y - mz.y, rx.z - mz.z).normalize();
+            net.minecraft.world.phys.Vec3 port = null;
+            if (p.portItem != null) {
+                Vector3f pp = mat.transformPosition(new Vector3f(p.portItem).sub(0.5f, 0.5f, 0.5f));
+                port = new net.minecraft.world.phys.Vec3(pp.x + cam.x, pp.y + cam.y, pp.z + cam.z);
+            }
+            MUZZLES.put(e.getId(), new Muzzle(m0, port, fwd, rt, mc.level.getGameTime()));
+            if (MUZZLES.size() > 256) MUZZLES.clear();
+            muzzlesRecorded++;
+        }
         ir.render(stack, ItemDisplayContext.NONE, false, ps, buf, light, OverlayTexture.NO_OVERLAY, model);
         ps.popPose();
         drawn++;

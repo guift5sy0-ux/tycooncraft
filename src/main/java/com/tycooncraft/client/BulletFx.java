@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** 눈에 보이는 총알: 빛나는 탄 줄기가 총구에서 탄착점까지 날아가고, 총구 화염 · 스치는 소리 · 탄착 파편 */
 public final class BulletFx {
-    public static int spawned, flashRenders, smokeRenders, mechShots;
+    public static int spawned, flashRenders, smokeRenders, mechShots, tpShots;
 
     public static void spawn(TracerPayload p) {
         Minecraft mc = Minecraft.getInstance();
@@ -56,6 +56,12 @@ public final class BulletFx {
             Vec3 real = scoped ? null : com.tycooncraft.client.gun.GunViewModel.fpMuzzle(left);
             if (real != null) fpm = real;
             p = new TracerPayload(fpm, p.to(), p.kind(), p.impact(), p.shooter(), p.speed(), p.flash());
+        }
+        // v0.43.39 3인칭(다른 사람·몹, F5 의 나): 실제로 그려진 총의 총구 끝에서 섬광·연기·총알
+        com.tycooncraft.client.GunTpPose.Muzzle tpm = !fp && p.shooter() >= 0 && !(mechRider != null && mechRider.getVehicle() instanceof com.tycooncraft.mech.ProtoDestroyer) ? com.tycooncraft.client.GunTpPose.muzzle(p.shooter()) : null;
+        if (tpm != null && tpm.muzzle().distanceToSqr(p.from()) < 9) {
+            p = new TracerPayload(tpm.muzzle().add(tpm.fwd().scale(0.04)), p.to(), p.kind(), p.impact(), p.shooter(), p.speed(), p.flash());
+            tpShots++;
         }
         mc.particleEngine.add(new Bullet(mc.level, p));
         Vec3 d = p.to().subtract(p.from());
@@ -131,6 +137,10 @@ public final class BulletFx {
                     Vec3 right = dir.cross(new Vec3(0, 1, 0));
                     right = right.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : right.normalize();
                     Vec3 at = p.from().subtract(dir.scale(0.6)).add(right.scale(0.05));
+                    if (tpm != null && tpm.port() != null) {   // 3인칭 총의 배출구에서 오른쪽 위로
+                        at = tpm.port();
+                        right = tpm.right();
+                    }
                     Vec3 v = right.scale(0.1 + 0.04 * mc.level.random.nextFloat()).add(0, 0.1, 0).add(dir.scale(-0.02)).add(shooter.getDeltaMovement());
                     org.joml.Vector3f vel = new org.joml.Vector3f((float) v.x, (float) v.y, (float) v.z);
                     org.joml.Vector3f bore = new org.joml.Vector3f((float) dir.x, (float) dir.y, (float) dir.z);

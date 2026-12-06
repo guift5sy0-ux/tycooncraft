@@ -184,6 +184,8 @@ public final class AutoTestClient {
     }
 
     /** 클라이언트에서 총 한 발의 시각 효과만 재현 (서버가 보내는 TracerPayload 와 같은 경로) */
+    static int fxSide = -1;
+
     private static void fxFire(Minecraft mc, float speed) {
         var p = mc.player;
         net.minecraft.world.phys.Vec3 look = p.getViewVector(1f);
@@ -900,7 +902,30 @@ public final class AutoTestClient {
             case 3852 -> o.setCameraType(CameraType.THIRD_PERSON_FRONT);
             case 3858 -> fxFire(mc, 30f);
             case 3860 -> shot(mc, "fx3_tp_flash");
-            case 3866 -> shot(mc, "fx4_tp_smoke");
+            case 3859 -> shot(mc, "fx3a_tp_flash_now");
+            case 3861 -> serverDo(mc, sp -> {   // v0.43.39 옆에서 본 3인칭 사격: 갱단원이 총구 끝에서 섬광·탄피
+                var gg = com.tycooncraft.registry.ModEntities.MERCENARY.get().create(sp.serverLevel());
+                gg.moveTo(sp.getX() + 3.2, sp.getY(), sp.getZ() + 2.5, 0f, 0f);   // 벽 쪽(남쪽)을 봄 → 나는 옆(서쪽)에서 봄
+                gg.setYBodyRot(0f); gg.setYHeadRot(0f);
+                gg.setNoAi(true);
+                gg.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.RIFLE.get()));
+                sp.serverLevel().addFreshEntity(gg);
+                fxSide = gg.getId();
+                sp.teleportTo(sp.serverLevel(), gg.getX() - 3.2, sp.getY(), gg.getZ() + 0.6, -90f, 6f);   // 갱단원 오른쪽 옆에서
+            });
+            case 3862 -> { o.setCameraType(CameraType.FIRST_PERSON); mc.player.setYRot(-90f); mc.player.setXRot(6f); mc.player.getInventory().selected = 8; }
+            case 3864 -> {
+                var gg = mc.level.getEntity(fxSide);
+                if (gg != null) {
+                    com.tycooncraft.client.GunAnim.shot(fxSide);   // 조준 자세로
+                    var from = gg.getEyePosition().add(0, -0.2, 0.8);
+                    com.tycooncraft.client.BulletFx.spawn(new com.tycooncraft.network.TracerPayload(from, from.add(0, 0, 3), (byte) 0, (byte) 1, fxSide, 22f, true));
+                    shot(mc, "fx3d_tp_side_flash");
+                }
+            }
+            case 3865 -> { shot(mc, "fx3c_tp_side"); System.out.println("[AUTOTEST] v4339 side tpShots=" + com.tycooncraft.client.BulletFx.tpShots + " m=" + com.tycooncraft.client.GunTpPose.muzzle(fxSide)); }
+            case 3866 -> { shot(mc, "fx4_tp_smoke"); System.out.println("[AUTOTEST] v4339 tpShots=" + com.tycooncraft.client.BulletFx.tpShots + " muzzlesRecorded=" + com.tycooncraft.client.GunTpPose.muzzlesRecorded
+                    + " muzzle=" + com.tycooncraft.client.GunTpPose.muzzle(mc.player.getId()) + " eye=" + mc.player.getEyePosition()); }
             case 3867 -> { o.setCameraType(CameraType.FIRST_PERSON); serverKeep(mc, V185Test::night); }
             case 3869 -> fxFire(mc, 22f);
             case 3871 -> shot(mc, "fx3b_fp_flash_night");
