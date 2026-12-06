@@ -1346,10 +1346,36 @@ public final class GunAnimTestClient {
                 var tag = new net.minecraft.nbt.CompoundTag();
                 new com.tycooncraft.world.GangHQ.Data().save(tag, l.registryAccess());
                 cmdHq = hq;
+                if (hq != null) l.setBlock(new net.minecraft.core.BlockPos(hq[0] + 5, hq[1], hq[2] + 20), net.minecraft.world.level.block.Blocks.GOLD_BLOCK.defaultBlockState(), 3);   // 예전 본거지 흉내
                 System.out.println("[AUTOTEST] v4328 ganghq cmd=" + r + " manual=" + before + "->" + com.tycooncraft.world.GangHQ.MANUAL.size() + " found=" + java.util.Arrays.toString(hq)
                         + " saved=" + tag.getLongArray("m").length + " hall=" + (hq == null ? null : l.getBlockState(new net.minecraft.core.BlockPos(hq[0] + 31, hq[1] + 2, hq[2] + 7)).getBlock()));
                 sp.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
                 sp.teleportTo(l, x + 0.5, y + 34, z + 26.5, 180f, 38f);
+            });
+            case 950 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.43.33 본거지의 진짜 광물 블록 → 장식 블록 (부숴도 안 나옴)
+                var l = sp.serverLevel();
+                int real = 0, deco = 0;
+                for (var p : net.minecraft.core.BlockPos.betweenClosed(hqX - 1, hqY - 2, hqZ - 1, hqX + 64, hqY + 16, hqZ + 64)) {
+                    var st = l.getBlockState(p);
+                    if (st.is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.IRON_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.EMERALD_BLOCK)
+                            || st.is(net.minecraft.world.level.block.Blocks.RAW_IRON_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.COAL_BLOCK) || st.is(net.minecraft.tags.BlockTags.ANVIL)) real++;
+                    if (st.is(com.tycooncraft.registry.ModBlocks.HQ_GOLD.get()) || st.is(com.tycooncraft.registry.ModBlocks.HQ_IRON.get())) deco++;
+                }
+                net.minecraft.core.BlockPos dp = null;
+                for (var p : net.minecraft.core.BlockPos.betweenClosed(hqX, hqY, hqZ, hqX + 63, hqY + 10, hqZ + 63))
+                    if (l.getBlockState(p).is(com.tycooncraft.registry.ModBlocks.HQ_GOLD.get())) { dp = p.immutable(); break; }
+                int drops = -1;
+                if (dp != null) {
+                    l.destroyBlock(dp, true, sp);
+                    drops = l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(dp).inflate(2)).size();
+                }
+                boolean conv = false;
+                if (cmdHq != null) {
+                    for (int cx = (cmdHq[0] - 2) >> 4; cx <= (cmdHq[0] + 66) >> 4; cx++) for (int cz = (cmdHq[2] - 2) >> 4; cz <= (cmdHq[2] + 66) >> 4; cz++) l.getChunk(cx, cz);
+                    com.tycooncraft.world.GangHQ.tickHQ(l, cmdHq);
+                    conv = l.getBlockState(new net.minecraft.core.BlockPos(cmdHq[0] + 5, cmdHq[1], cmdHq[2] + 20)).is(com.tycooncraft.registry.ModBlocks.HQ_GOLD.get());
+                }
+                System.out.println("[AUTOTEST] v4333 hq realValuables=" + real + " deco=" + deco + " brokenDecoDrops=" + drops + " oldHqConverted=" + conv + " convertedCount=" + com.tycooncraft.world.GangHQ.converted);
             });
             case 960 -> AutoTestClient.shotPub(mc, "hq_19command");
             case 970 -> liveDone = true;

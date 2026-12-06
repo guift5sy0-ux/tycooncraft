@@ -166,6 +166,7 @@ public final class GangHQ {
             }
         }
         ensureVault(l, hq);
+        convertValuables(l, hq);
         // 카르텔 두목 확정 등장
         if (!unlocked(l.getServer())) return;
         // 본거지 전체 엔티티가 올라온 뒤에만 판단 (아직 안 불러온 두목을 못 보고 하나 더 세우지 않게)
@@ -189,6 +190,36 @@ public final class GangHQ {
             bossSpawns++;
             d.set(key, Long.MAX_VALUE);   // 살아 있는 동안은 다시 안 세움 (죽으면 3일 뒤)
         }
+    }
+
+    /** v0.43.33 예전에 지은 본거지의 진짜 금·철·에메랄드·원석·석탄 블록과 모루를 장식용(부수면 안 나옴)으로 한 번 바꿈 */
+    public static int converted;
+
+    static void convertValuables(ServerLevel l, int[] hq) {
+        if (hq[3] < SIZE) return;
+        Data d = Data.get(l);
+        long flag = BlockPos.asLong(hq[0], hq[1], hq[2]) ^ 0x5DEECE66DL;
+        if (d.next(flag) != 0) return;
+        if (!l.isLoaded(new BlockPos(hq[0], hq[1], hq[2])) || !l.isLoaded(new BlockPos(hq[0] + SIZE, hq[1], hq[2] + SIZE))
+                || !l.isLoaded(new BlockPos(hq[0] + SIZE, hq[1], hq[2])) || !l.isLoaded(new BlockPos(hq[0], hq[1], hq[2] + SIZE))) return;
+        var m = new BlockPos.MutableBlockPos();
+        for (int x = -1; x <= SIZE + 1; x++)
+            for (int z = -1; z <= SIZE + 1; z++)
+                for (int y = -2; y <= 16; y++) {
+                    m.set(hq[0] + x, hq[1] + y, hq[2] + z);
+                    var st = l.getBlockState(m);
+                    net.minecraft.world.level.block.Block to = st.is(Blocks.GOLD_BLOCK) ? com.tycooncraft.registry.ModBlocks.HQ_GOLD.get()
+                            : st.is(Blocks.IRON_BLOCK) ? com.tycooncraft.registry.ModBlocks.HQ_IRON.get()
+                            : st.is(Blocks.EMERALD_BLOCK) ? com.tycooncraft.registry.ModBlocks.HQ_EMERALD.get()
+                            : st.is(Blocks.RAW_IRON_BLOCK) ? com.tycooncraft.registry.ModBlocks.HQ_RAW_IRON.get()
+                            : st.is(Blocks.COAL_BLOCK) ? com.tycooncraft.registry.ModBlocks.HQ_COAL.get()
+                            : st.is(net.minecraft.tags.BlockTags.ANVIL) ? Blocks.GRINDSTONE : null;
+                    if (to == null) continue;
+                    l.setBlock(m, to == Blocks.GRINDSTONE ? Blocks.GRINDSTONE.defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.GrindstoneBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR) : to.defaultBlockState(), 2);
+                    converted++;
+                }
+        d.set(flag, 1);
     }
 
     /** v0.43.25 보스 홀 금고실 안쪽의 카르텔 금고 (카르텔 열쇠로 엶). 예전에 지은 본거지에도 생김 */

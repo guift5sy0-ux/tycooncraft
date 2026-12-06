@@ -5,6 +5,7 @@ import com.tycooncraft.block.ExchangeBlock;
 import com.tycooncraft.block.LiftBlock;
 import com.tycooncraft.block.SellStationBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -98,6 +99,12 @@ public final class ModBlocks {
             () -> new com.tycooncraft.turret.CiwsBlock(machineProps().strength(5.0f, 12.0f).requiresCorrectToolForDrops().noOcclusion()));
     public static final DeferredBlock<com.tycooncraft.turret.TurretBlock> TURRET = BLOCKS.register("turret",
             () -> new com.tycooncraft.turret.TurretBlock(machineProps().strength(4.0f, 12.0f).requiresCorrectToolForDrops().noOcclusion()));
+    // v0.43.33 갱단 본거지 장식용 가짜 광물 블록: 똑같아 보이지만 부수면 아무것도 안 나옴 (뜯어 팔기 방지)
+    public static final DeferredBlock<Block> HQ_GOLD = BLOCKS.registerBlock("hq_gold", Block::new, BlockBehaviour.Properties.ofFullCopy(Blocks.GOLD_BLOCK).noLootTable());
+    public static final DeferredBlock<Block> HQ_IRON = BLOCKS.registerBlock("hq_iron", Block::new, BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noLootTable());
+    public static final DeferredBlock<Block> HQ_EMERALD = BLOCKS.registerBlock("hq_emerald", Block::new, BlockBehaviour.Properties.ofFullCopy(Blocks.EMERALD_BLOCK).noLootTable());
+    public static final DeferredBlock<Block> HQ_RAW_IRON = BLOCKS.registerBlock("hq_raw_iron", Block::new, BlockBehaviour.Properties.ofFullCopy(Blocks.RAW_IRON_BLOCK).noLootTable());
+    public static final DeferredBlock<Block> HQ_COAL = BLOCKS.registerBlock("hq_coal", Block::new, BlockBehaviour.Properties.ofFullCopy(Blocks.COAL_BLOCK).noLootTable());
     public static final DeferredBlock<Block> BROKEN_MACHINE = BLOCKS.registerSimpleBlock("broken_machine",
             machineProps().strength(3.0f, 6.0f).requiresCorrectToolForDrops());
 

@@ -918,5 +918,10 @@
   "block.tycooncraft.slope_conveyor": "경사 컨베이어",
   "tooltip.tycooncraft.slope_conveyor": "한 칸 가는 동안 한 칸 오르거나 내리며 사선으로 운반 · 화살표 = 나아가는 방향 · 웅크리고 설치하면 내리막 · 웅크리고 빈손 우클릭: 오르막↔내리막 · 빈손 우클릭: 줄 속도",
   "message.tycooncraft.slope.up": "⬈ 오르막",
-  "message.tycooncraft.slope.down": "⬊ 내리막"
+  "message.tycooncraft.slope.down": "⬊ 내리막",
+  "block.tycooncraft.hq_gold": "금박 장식 블록",
+  "block.tycooncraft.hq_iron": "철판 장식 블록",
+  "block.tycooncraft.hq_emerald": "유리 에메랄드 장식 블록",
+  "block.tycooncraft.hq_raw_iron": "녹슨 고철 더미",
+  "block.tycooncraft.hq_coal": "그을린 잡석 더미"
 }

@@ -245,6 +245,11 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> LIFT_UP = ITEMS.registerSimpleBlockItem(ModBlocks.LIFT_UP);
     public static final DeferredItem<BlockItem> LIFT_DOWN = ITEMS.registerSimpleBlockItem(ModBlocks.LIFT_DOWN);
     public static final DeferredItem<BlockItem> BROKEN_MACHINE = ITEMS.registerSimpleBlockItem(ModBlocks.BROKEN_MACHINE);
+    public static final DeferredItem<BlockItem> HQ_GOLD = ITEMS.registerSimpleBlockItem(ModBlocks.HQ_GOLD);
+    public static final DeferredItem<BlockItem> HQ_IRON = ITEMS.registerSimpleBlockItem(ModBlocks.HQ_IRON);
+    public static final DeferredItem<BlockItem> HQ_EMERALD = ITEMS.registerSimpleBlockItem(ModBlocks.HQ_EMERALD);
+    public static final DeferredItem<BlockItem> HQ_RAW_IRON = ITEMS.registerSimpleBlockItem(ModBlocks.HQ_RAW_IRON);
+    public static final DeferredItem<BlockItem> HQ_COAL = ITEMS.registerSimpleBlockItem(ModBlocks.HQ_COAL);
     public static final DeferredItem<BlockItem> TURRET = ITEMS.registerSimpleBlockItem(ModBlocks.TURRET);
     public static final DeferredItem<BlockItem> CIWS = ITEMS.registerSimpleBlockItem(ModBlocks.CIWS);
     // v0.42 탄도 미사일

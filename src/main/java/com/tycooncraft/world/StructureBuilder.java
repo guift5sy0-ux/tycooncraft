@@ -725,8 +725,8 @@ public final class StructureBuilder {
         for (int x = x0 + 2; x < x1; x += 5) if (x < 28 || x > 34) for (int y = 4; y <= 7; y++) { b.set(x, y, z1, Blocks.IRON_BARS); b.set(x + 1, y, z1, Blocks.IRON_BARS); }
         // 정문 (남쪽, 금 테두리)
         b.fill(29, 0, z1, 33, 5, z1, air);
-        b.fill(28, 0, z1, 28, 6, z1, Blocks.GOLD_BLOCK); b.fill(34, 0, z1, 34, 6, z1, Blocks.GOLD_BLOCK);
-        b.fill(28, 6, z1, 34, 6, z1, Blocks.GOLD_BLOCK);
+        b.fill(28, 0, z1, 28, 6, z1, com.tycooncraft.registry.ModBlocks.HQ_GOLD.get()); b.fill(34, 0, z1, 34, 6, z1, com.tycooncraft.registry.ModBlocks.HQ_GOLD.get());
+        b.fill(28, 6, z1, 34, 6, z1, com.tycooncraft.registry.ModBlocks.HQ_GOLD.get());
         b.fill(29, 7, z1, 33, 7, z1, Blocks.POLISHED_BLACKSTONE_BRICK_WALL);
         b.set(31, 8, z1 + 1, Blocks.RED_WALL_BANNER.defaultBlockState().setValue(net.minecraft.world.level.block.WallBannerBlock.FACING, Direction.SOUTH));
         // 지붕 + 천창
@@ -744,7 +744,7 @@ public final class StructureBuilder {
         for (int cx : new int[]{25, 31, 37})
             for (int cz : new int[]{14, 22}) {
                 b.fill(cx, 8, cz, cx, H, cz, Blocks.CHAIN);
-                b.set(cx, 7, cz, Blocks.GOLD_BLOCK);
+                b.set(cx, 7, cz, com.tycooncraft.registry.ModBlocks.HQ_GOLD.get());
                 for (Direction d : Direction.Plane.HORIZONTAL) b.set(cx + d.getStepX(), 7, cz + d.getStepZ(), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, false));
             }
         // 2층 발코니 (동·서)
@@ -766,19 +766,19 @@ public final class StructureBuilder {
         for (int x = 24; x <= 38; x++) b.set(x, 0, 11, Blocks.POLISHED_BLACKSTONE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.NORTH));
         for (int x = 27; x <= 35; x++) b.set(x, 1, 9, Blocks.POLISHED_BLACKSTONE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.NORTH));
         b.set(31, 2, 7, Blocks.POLISHED_BLACKSTONE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.NORTH));   // 왕좌
-        b.fill(30, 2, 7, 30, 3, 7, Blocks.GOLD_BLOCK); b.fill(32, 2, 7, 32, 3, 7, Blocks.GOLD_BLOCK);
-        b.fill(30, 2, z0 + 1, 32, 6, z0 + 1, Blocks.GOLD_BLOCK);
-        b.set(31, 7, z0 + 1, Blocks.GOLD_BLOCK);
+        b.fill(30, 2, 7, 30, 3, 7, com.tycooncraft.registry.ModBlocks.HQ_GOLD.get()); b.fill(32, 2, 7, 32, 3, 7, com.tycooncraft.registry.ModBlocks.HQ_GOLD.get());
+        b.fill(30, 2, z0 + 1, 32, 6, z0 + 1, com.tycooncraft.registry.ModBlocks.HQ_GOLD.get());
+        b.set(31, 7, z0 + 1, com.tycooncraft.registry.ModBlocks.HQ_GOLD.get());
         b.set(31, 5, z0 + 2, Blocks.RED_WALL_BANNER.defaultBlockState().setValue(net.minecraft.world.level.block.WallBannerBlock.FACING, Direction.SOUTH));
         for (int x : new int[]{26, 36}) {
             b.set(x, 2, 8, Blocks.CAMPFIRE.defaultBlockState().setValue(net.minecraft.world.level.block.CampfireBlock.SIGNAL_FIRE, false));
             b.set(x, 1, 8, Blocks.POLISHED_BLACKSTONE_BRICKS);
         }
-        for (int x : new int[]{28, 34}) { b.set(x, 2, 8, Blocks.GOLD_BLOCK); b.set(x, 3, 8, Blocks.LANTERN); }
+        for (int x : new int[]{28, 34}) { b.set(x, 2, 8, com.tycooncraft.registry.ModBlocks.HQ_GOLD.get()); b.set(x, 3, 8, Blocks.LANTERN); }
         // 돈 탁자·술통
         for (int[] p : new int[][]{{18, 9}, {44, 27}, {18, 27}}) {
             b.set(p[0], 0, p[1], Blocks.DARK_OAK_PLANKS); b.set(p[0] + 1, 0, p[1], Blocks.DARK_OAK_PLANKS);
-            b.set(p[0], 1, p[1], Blocks.GOLD_BLOCK.defaultBlockState()); b.set(p[0] + 1, 1, p[1], Blocks.EMERALD_BLOCK);
+            b.set(p[0], 1, p[1], com.tycooncraft.registry.ModBlocks.HQ_GOLD.get().defaultBlockState()); b.set(p[0] + 1, 1, p[1], com.tycooncraft.registry.ModBlocks.HQ_EMERALD.get());
         }
         for (int z = z0 + 14; z <= z0 + 20; z++) { b.set(x0 + 1, 0, z, Blocks.BARREL); if (z % 2 == 0) b.set(x0 + 1, 1, z, Blocks.BARREL); }
         b.chest(x0 + 1, 0, z0 + 22, Direction.EAST, GANG_SUPPLY);
@@ -795,8 +795,8 @@ public final class StructureBuilder {
         b.chest(42, 0, vz0, Direction.SOUTH, GANG_VAULT);
         b.chest(44, 0, vz0, Direction.SOUTH, GANG_VAULT);
         b.chest(46, 0, vz0, Direction.SOUTH, GANG_VAULT);
-        b.set(43, 0, vz0, Blocks.GOLD_BLOCK); b.set(45, 0, vz0, Blocks.GOLD_BLOCK); b.set(47, 0, vz0, Blocks.GOLD_BLOCK);
-        b.set(43, 1, vz0, Blocks.GOLD_BLOCK); b.set(47, 0, vz0 + 2, Blocks.EMERALD_BLOCK);
+        b.set(43, 0, vz0, com.tycooncraft.registry.ModBlocks.HQ_GOLD.get()); b.set(45, 0, vz0, com.tycooncraft.registry.ModBlocks.HQ_GOLD.get()); b.set(47, 0, vz0, com.tycooncraft.registry.ModBlocks.HQ_GOLD.get());
+        b.set(43, 1, vz0, com.tycooncraft.registry.ModBlocks.HQ_GOLD.get()); b.set(47, 0, vz0 + 2, com.tycooncraft.registry.ModBlocks.HQ_EMERALD.get());
         // 홀 경비
         b.spawnMob(com.tycooncraft.registry.ModEntities.ENFORCER.get(), 27, 0, 27);
         b.spawnMob(com.tycooncraft.registry.ModEntities.ENFORCER.get(), 35, 0, 27);
@@ -850,7 +850,7 @@ public final class StructureBuilder {
         b.set(x0 + 9, 0, z0 + 3, Blocks.DARK_OAK_PLANKS); b.set(x0 + 9, 1, z0 + 3, Blocks.LANTERN);
         b.chest(x0 + 9, 0, z1 - 2, Direction.WEST, GANG_SUPPLY);
         for (int z = z0 + 8; z <= z1 - 6; z += 7) {
-            b.set(x0 + 9, 0, z, Blocks.BARREL); b.set(x0 + 9, 0, z + 1, r.nextBoolean() ? Blocks.RAW_IRON_BLOCK : Blocks.COAL_BLOCK);
+            b.set(x0 + 9, 0, z, Blocks.BARREL); b.set(x0 + 9, 0, z + 1, r.nextBoolean() ? com.tycooncraft.registry.ModBlocks.HQ_RAW_IRON.get() : com.tycooncraft.registry.ModBlocks.HQ_COAL.get());
             b.set(x0 + 7, H, z, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
         }
         b.spawnMob(com.tycooncraft.registry.ModEntities.GANGSTER.get(), x0 + 9, 0, z0 + 12);
@@ -866,8 +866,8 @@ public final class StructureBuilder {
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if (r.nextFloat() < 0.15f) b.set(x, -1, z, Blocks.BLACKSTONE);
         // 크레인 골조 (높이 8)
         for (int z = z0; z <= z1; z += 9) {
-            b.fill(x0, 0, z, x0, 8, z, Blocks.IRON_BLOCK);
-            b.fill(x1, 0, z, x1, 8, z, Blocks.IRON_BLOCK);
+            b.fill(x0, 0, z, x0, 8, z, com.tycooncraft.registry.ModBlocks.HQ_IRON.get());
+            b.fill(x1, 0, z, x1, 8, z, com.tycooncraft.registry.ModBlocks.HQ_IRON.get());
             b.fill(x0, 8, z, x1, 8, z, Blocks.POLISHED_BASALT.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X));
         }
         for (int x : new int[]{x0, x1}) b.fill(x, 8, z0, x, 8, z1, Blocks.POLISHED_BASALT.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Z));
@@ -884,7 +884,7 @@ public final class StructureBuilder {
             b.fill(cx + 2, 5, cz + 2, cx + 2, 7, cz + 2, Blocks.CHAIN);
             b.fill(cx + 1, 5, cz + 1, cx + 1, 7, cz + 1, Blocks.CHAIN);
             b.fill(cx + 3, 5, cz + 3, cx + 3, 7, cz + 3, Blocks.CHAIN);
-            b.set(cx + 2, -1, cz + 2, Blocks.IRON_BLOCK);
+            b.set(cx + 2, -1, cz + 2, com.tycooncraft.registry.ModBlocks.HQ_IRON.get());
             b.spawnMob(EntityType.IRON_GOLEM, cx + 2, 0, cz + 2, g -> {
                 g.getPersistentData().putBoolean(GangHQ.CAPTIVE, true);
                 g.setNoAi(true);   // 쇠사슬에 묶여 꼼짝 못함
@@ -895,9 +895,9 @@ public final class StructureBuilder {
                 b.set(x0 + 1, 0, wz, Blocks.BLAST_FURNACE.defaultBlockState().setValue(net.minecraft.world.level.block.FurnaceBlock.FACING, Direction.EAST));
                 b.set(x0 + 1, 1, wz, Blocks.BLAST_FURNACE.defaultBlockState().setValue(net.minecraft.world.level.block.FurnaceBlock.FACING, Direction.EAST));
                 b.set(x0 + 2, 0, wz, Blocks.LAVA_CAULDRON);
-                b.set(x0 + 3, 0, wz, Blocks.ANVIL);
-                b.set(x1 - 1, 0, wz, Blocks.IRON_BLOCK); b.set(x1 - 2, 0, wz, Blocks.IRON_BLOCK); b.set(x1 - 1, 1, wz, Blocks.IRON_BLOCK);
-                b.set(x1 - 1, 0, wz + 1, Blocks.RAW_IRON_BLOCK);
+                b.set(x0 + 3, 0, wz, Blocks.GRINDSTONE.defaultBlockState().setValue(net.minecraft.world.level.block.GrindstoneBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+                b.set(x1 - 1, 0, wz, com.tycooncraft.registry.ModBlocks.HQ_IRON.get()); b.set(x1 - 2, 0, wz, com.tycooncraft.registry.ModBlocks.HQ_IRON.get()); b.set(x1 - 1, 1, wz, com.tycooncraft.registry.ModBlocks.HQ_IRON.get());
+                b.set(x1 - 1, 0, wz + 1, com.tycooncraft.registry.ModBlocks.HQ_RAW_IRON.get());
                 b.set(x0 + 1, 0, wz + 1, Blocks.CAMPFIRE);
             }
         }
@@ -946,10 +946,10 @@ public final class StructureBuilder {
             for (int z = gz0; z <= gz1; z++) { b.set(gx0, y, z, Blocks.ANDESITE); b.set(gx1, y, z, Blocks.ANDESITE); }
         }
         b.fill(gx0, 7, gz0, gx1, 7, gz1, Blocks.SMOOTH_STONE_SLAB);
-        for (int x = gx0; x <= gx1; x += 4) b.fill(x, 0, gz0, x, 6, gz0, Blocks.IRON_BLOCK);
-        b.fill(gx0, 6, gz0, gx1, 6, gz0, Blocks.IRON_BLOCK);
+        for (int x = gx0; x <= gx1; x += 4) b.fill(x, 0, gz0, x, 6, gz0, com.tycooncraft.registry.ModBlocks.HQ_IRON.get());
+        b.fill(gx0, 6, gz0, gx1, 6, gz0, com.tycooncraft.registry.ModBlocks.HQ_IRON.get());
         for (int x = gx0 + 2; x <= gx1 - 2; x += 6) b.set(x, 6, 52, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-        b.set(gx0 + 1, 0, gz1 - 1, Blocks.ANVIL); b.set(gx0 + 2, 0, gz1 - 1, Blocks.SMITHING_TABLE); b.set(gx1 - 1, 0, gz1 - 1, Blocks.BARREL);
+        b.set(gx0 + 1, 0, gz1 - 1, Blocks.GRINDSTONE.defaultBlockState().setValue(net.minecraft.world.level.block.GrindstoneBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)); b.set(gx0 + 2, 0, gz1 - 1, Blocks.SMITHING_TABLE); b.set(gx1 - 1, 0, gz1 - 1, Blocks.BARREL);
         b.set(gx1 - 2, 0, gz1 - 1, Blocks.BARREL); b.set(gx1 - 1, 1, gz1 - 1, Blocks.BARREL);
         b.set(48, -1, 55, Blocks.BLACK_CONCRETE); b.set(49, -1, 55, Blocks.BLACK_CONCRETE);   // 기름 자국
         b.spawnMob(com.tycooncraft.registry.ModEntities.GANG_TRUCK.get(), 50, 0, 53);
