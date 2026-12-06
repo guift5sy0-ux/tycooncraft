@@ -104,6 +104,13 @@ public final class GangHQ {
                 if (!flagged(p) && hasT3(p)) persisted(p).putBoolean(ARMOR_FLAG, true);
             if (!before && unlocked(s)) unlockAnnounced++;   // v0.43.18: 알림 문구 없음
         }
+        if (s.getTickCount() % 10 == 5) {   // v0.43.34 철창이 뚫린 우리의 철골렘은 바로 풀려나 갱단에게 달려듦
+            ServerLevel l = s.overworld();
+            for (ServerPlayer p : l.players()) {
+                if (p.isSpectator()) continue;
+                checkCages(l, p.getBoundingBox().inflate(48, 16, 48));
+            }
+        }
         if (s.getTickCount() % 100 != 0) return;
         ServerLevel ow = s.overworld();
         Data.get(ow);   // 명령어로 지은 본거지 목록 불러오기
@@ -114,6 +121,49 @@ public final class GangHQ {
             if (hq == null || !done.add(BlockPos.asLong(hq[0], hq[1], hq[2]))) continue;
             tickHQ(ow, hq);
         }
+    }
+
+    public static int golemsFreed;
+
+    public static void checkCages(ServerLevel l, AABB area) {
+        for (IronGolem g : l.getEntitiesOfClass(IronGolem.class, area, g -> g.getPersistentData().getBoolean(CAPTIVE)))
+            if (cageBroken(l, g)) releaseGolem(l, g);
+    }
+
+    /** 철골렘 우리(가로세로 5칸, 높이 4칸 철창)의 옆면 철창이 하나라도 없어졌나 */
+    static boolean cageBroken(ServerLevel l, IronGolem g) {
+        BlockPos c = g.blockPosition();
+        for (int dx = -2; dx <= 2; dx++)
+            for (int dz = -2; dz <= 2; dz++) {
+                if (Math.abs(dx) != 2 && Math.abs(dz) != 2) continue;
+                for (int y = 0; y <= 3; y++) {
+                    BlockPos b = c.offset(dx, y, dz);
+                    if (!l.isLoaded(b)) return false;
+                    if (!l.getBlockState(b).is(Blocks.IRON_BARS)) return true;
+                }
+            }
+        return false;
+    }
+
+    /** 풀려난 철골렘: 사슬을 끊고 가장 가까운 갱단원을 공격 (갱단원도 철골렘을 노림) */
+    static void releaseGolem(ServerLevel l, IronGolem g) {
+        g.getPersistentData().remove(CAPTIVE);
+        g.setNoAi(false);
+        g.setPlayerCreated(true);   // 플레이어 편 (플레이어는 안 때림)
+        g.setPersistenceRequired();
+        BlockPos c = g.blockPosition();
+        for (BlockPos b : BlockPos.betweenClosed(c.offset(-1, 0, -1), c.offset(1, 4, 1)))
+            if (l.getBlockState(b).is(Blocks.CHAIN)) l.destroyBlock(b, false);
+        GunnerEntity near = null;
+        double best = 40 * 40;
+        for (GunnerEntity e : l.getEntitiesOfClass(GunnerEntity.class, g.getBoundingBox().inflate(40), GunnerEntity::isAlive)) {
+            double d = e.distanceToSqr(g);
+            if (d < best) { best = d; near = e; }
+        }
+        if (near != null) g.setTarget(near);
+        l.playSound(null, g.getX(), g.getY(), g.getZ(), net.minecraft.sounds.SoundEvents.IRON_GOLEM_REPAIR, net.minecraft.sounds.SoundSource.NEUTRAL, 1.2f, 0.7f);
+        l.sendParticles(net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER, g.getX(), g.getY() + 2.4, g.getZ(), 6, 0.5, 0.3, 0.5, 0);
+        golemsFreed++;
     }
 
     /** v0.43.28: 명령어로 지은 본거지 — 월드에 저장해서 다시 접속해도 갱단 보충·보스 등장이 됨 */

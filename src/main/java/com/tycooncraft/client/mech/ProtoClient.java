@@ -198,15 +198,7 @@ public final class ProtoClient {
             send(m, ProtoDestroyer.ACT_JUMP);
         }
         jumpWas = j;
-        // v0.43.22 B(사격 모드 키): 정면 사격 ↔ 집중 사격 (총을 안 들어도 메크 안에서는 됨)
-        var key = com.tycooncraft.client.gun.GunInput.FIRE_MODE.getKey();
-        boolean b = key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM
-                && com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow().getWindow(), key.getValue());
-        if (b && !focusWas) send(m, ProtoDestroyer.ACT_FOCUS);
-        focusWas = b;
     }
-
-    static boolean focusWas;
 
     @SubscribeEvent
     public static void onClick(InputEvent.InteractionKeyMappingTriggered e) {
@@ -247,8 +239,6 @@ public final class ProtoClient {
                 m.rocketCd() > 0 || (!cr && rockets == 0) ? 0xFF909090 : 0xFF80FF80);
         g.drawString(font, Component.translatable(m.slamCd() > 0 ? "hud.tycooncraft.proto.stomp_wait" : "hud.tycooncraft.proto.stomp"), x, y + 29,
                 m.slamCd() > 0 ? 0xFF909090 : 0xFF80FF80);
-        g.drawString(font, Component.translatable(m.auto() ? "hud.tycooncraft.proto.auto" : m.focus() ? "hud.tycooncraft.proto.focus" : "hud.tycooncraft.proto.parallel"), x + 96, y + 29,
-                m.auto() ? (m.autoTarget() != null ? 0xFFFF5040 : 0xFFFF9A30) : m.focus() ? 0xFFFFC040 : 0xFFB0B0B0);
     }
 
     public static int marksDrawn;

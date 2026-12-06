@@ -1098,6 +1098,7 @@ public final class GunAnimTestClient {
     static com.tycooncraft.mob.CartelBoss hqBoss;
     static net.minecraft.world.entity.Mob tgtGang, tgtScout, tgtGang2, tgtAerial, tgtGang3, tgtScout3, tgtAerial3;
     static int[] cmdHq;
+    static net.minecraft.world.entity.animal.IronGolem tgtGolem;
 
     static void hqCam(Minecraft mc, double dx, double dy, double dz, float yaw, float pitch) {
         AutoTestClient.serverKeepPub(mc, sp -> sp.teleportTo(sp.serverLevel(), hqX + dx, hqY + dy, hqZ + dz, yaw, pitch));
@@ -1377,6 +1378,25 @@ public final class GunAnimTestClient {
                 }
                 System.out.println("[AUTOTEST] v4333 hq realValuables=" + real + " deco=" + deco + " brokenDecoDrops=" + drops + " oldHqConverted=" + conv + " convertedCount=" + com.tycooncraft.world.GangHQ.converted);
             });
+            case 952 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.43.34 철창 하나 부수면 철골렘이 풀려나 갱단을 공격
+                if (cmdHq == null) return;
+                var l = sp.serverLevel();
+                var box = new net.minecraft.world.phys.AABB(cmdHq[0] - 2, cmdHq[1] - 3, cmdHq[2] - 2, cmdHq[0] + 66, cmdHq[1] + 18, cmdHq[2] + 66);
+                var gs = l.getEntitiesOfClass(net.minecraft.world.entity.animal.IronGolem.class, box, g -> g.getPersistentData().getBoolean(com.tycooncraft.world.GangHQ.CAPTIVE));
+                if (gs.isEmpty()) { System.out.println("[AUTOTEST] v4334 golem none"); return; }
+                tgtGolem = gs.get(0);
+                l.destroyBlock(tgtGolem.blockPosition().offset(2, 1, 0), false);
+                var g2 = com.tycooncraft.registry.ModEntities.GANGSTER.get().create(l);   // 근처 갱단원 하나
+                g2.moveTo(tgtGolem.getX() + 6, tgtGolem.getY(), tgtGolem.getZ(), 0, 0);
+                l.addFreshEntity(g2);
+                System.out.println("[AUTOTEST] v4334 golem captives=" + gs.size() + " barBroken");
+            });
+            case 958 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                if (tgtGolem == null) return;
+                com.tycooncraft.world.GangHQ.checkCages(sp.serverLevel(), tgtGolem.getBoundingBox().inflate(4));   // 원래는 근처 플레이어 기준 0.5초마다
+                System.out.println("[AUTOTEST] v4334 golem freed=" + !tgtGolem.getPersistentData().getBoolean(com.tycooncraft.world.GangHQ.CAPTIVE) + " ai=" + !tgtGolem.isNoAi()
+                        + " target=" + (tgtGolem.getTarget() == null ? "none" : tgtGolem.getTarget().getType().toShortString()) + " freedCount=" + com.tycooncraft.world.GangHQ.golemsFreed);
+            });
             case 960 -> AutoTestClient.shotPub(mc, "hq_19command");
             case 970 -> liveDone = true;
             default -> {
@@ -1495,7 +1515,6 @@ public final class GunAnimTestClient {
             case 141 -> AutoTestClient.shotPub(mc, "mech_5turning2");
             case 149 -> AutoTestClient.shotPub(mc, "mech_6turning3");
             case 160 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.43.22 집중 사격으로 바꾸고 과녁 가운데 겨눔
-                mvMech.action(sp, com.tycooncraft.mech.ProtoDestroyer.ACT_FOCUS);
                 sp.getInventory().add(new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.HEAVY_AMMO.get(), 64));
                 sp.getInventory().add(new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.HEAVY_AMMO.get(), 64));
                 mvTarget.setHealth(400);
@@ -1517,9 +1536,13 @@ public final class GunAnimTestClient {
                 System.out.println("[AUTOTEST] v4322dbg torso=" + mvMech.torsoYaw() + " riderYaw=" + sp.getYRot() + " riderPitch=" + sp.getXRot() + " aimAt=" + fa.subtract(mvMech.position())
                         + " target=" + mvTarget.position().subtract(mvMech.position()) + " dirR=" + mvMech.shotDir(true, 1f) + " muzzleR=" + mvMech.muzzle(true, 1f).subtract(mvMech.position()));
             });
-            case 236 -> AutoTestClient.serverKeepPub(mc, sp -> System.out.println(String.format("[AUTOTEST] v4322 overheated=%s heat=%d focus=%s toggles=%d centerTargetDmg=%.1f toe=%.3f torsoTurn=%.2f legTurn=%.2f",
-                    mvMech.overheated(), mvMech.heat(), mvMech.focus(), com.tycooncraft.mech.ProtoDestroyer.focusToggles, focusHp0 - mvTarget.getHealth(), mvMech.armAngles(true, 1f)[0],
-                    com.tycooncraft.mech.ProtoDestroyer.TORSO_TURN, com.tycooncraft.mech.ProtoDestroyer.LEG_TURN)));
+            case 236 -> AutoTestClient.serverKeepPub(mc, sp -> {   // v0.43.34 양팔 탄도가 십자선이 닿는 점으로 모이는지
+                var at = mvMech.aimPoint(sp);
+                double eR = Math.toDegrees(Math.acos(Math.min(1, at.subtract(mvMech.muzzle(true, 1f)).normalize().dot(mvMech.shotDir(true, 1f)))));
+                double eL = Math.toDegrees(Math.acos(Math.min(1, at.subtract(mvMech.muzzle(false, 1f)).normalize().dot(mvMech.shotDir(false, 1f)))));
+                System.out.println(String.format("[AUTOTEST] v4334 converge errR=%.2f errL=%.2f deg overheated=%s heat=%d centerTargetDmg=%.1f armYawR=%.2f armYawL=%.2f",
+                        eR, eL, mvMech.overheated(), mvMech.heat(), focusHp0 - mvTarget.getHealth(), mvMech.armAngles(true, 1f)[0], mvMech.armAngles(false, 1f)[0]));
+            });
             case 238 -> AutoTestClient.shotPub(mc, "mech_10focus");
             case 152 -> {   // 3인칭에서 HUD 켜고: 양팔 총알 닿는 곳 표시
                 o.hideGui = false;
@@ -1537,30 +1560,22 @@ public final class GunAnimTestClient {
                 AutoTestClient.shotPub(mc, "mech_9cockpit");
                 System.out.println("[AUTOTEST] v4321 marksDrawn=" + com.tycooncraft.client.mech.ProtoClient.marksDrawn);
             }
-            case 252 -> {   // v0.43.24 자동 조준: 십자선을 옆으로 돌려 놔도 시야 안의 (가깝거나 강한) 적을 겨눔
-                o.setCameraType(CameraType.THIRD_PERSON_FRONT);
-                mc.player.setYRot(-18f);
-                mc.player.yRotO = -18f;
-                mc.player.setXRot(6f);
-                mc.player.xRotO = 6f;
-                AutoTestClient.serverKeepPub(mc, sp -> {
-                    mvMech.action(sp, com.tycooncraft.mech.ProtoDestroyer.ACT_FOCUS);   // 집중 → 자동
-                    mvTarget.setHealth(400);
-                    var weak = net.minecraft.world.entity.EntityType.ZOMBIE.create(sp.serverLevel());   // 더 가깝지만 약한 적
-                    weak.moveTo(mvMech.getX() + 4, mvMech.getY(), mvMech.getZ() + 9, 180, 0);
-                    weak.setNoAi(true);
-                    weak.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
-                    sp.serverLevel().addFreshEntity(weak);
-                    mvWeak = weak;
-                });
+            case 252 -> {   // v0.43.34 가까운 과녁(5칸)도 원 가운데로 모임
+                o.setCameraType(CameraType.THIRD_PERSON_BACK);
+                AutoTestClient.serverKeepPub(mc, sp -> mvTarget.teleportTo(mvMech.getX() + 1.0, mvTarget.getY(), mvMech.getZ() + 6));
             }
-            case 272 -> AutoTestClient.serverKeepPub(mc, sp -> System.out.println("[AUTOTEST] v4324 auto mode=" + mvMech.mode() + " target=" + (mvMech.autoTarget() == null ? "none" : mvMech.autoTarget().getType().toShortString())
-                    + " armR=" + java.util.Arrays.toString(mvMech.armAngles(true, 1f)) + " armL=" + java.util.Arrays.toString(mvMech.armAngles(false, 1f)) + " torso=" + mvMech.torsoYaw()));
-            case 300 -> AutoTestClient.shotPub(mc, "mech_11auto_front");
-            case 302 -> o.setCameraType(CameraType.THIRD_PERSON_BACK);
-            case 312 -> AutoTestClient.shotPub(mc, "mech_12auto_back");
-            case 322 -> AutoTestClient.serverKeepPub(mc, sp -> System.out.println(String.format("[AUTOTEST] v4324 autoDmg strong=%.1f weak=%.1f picks=%d torsoStill=%.1f",
-                    400 - mvTarget.getHealth(), mvWeak.getMaxHealth() - mvWeak.getHealth(), com.tycooncraft.mech.ProtoDestroyer.autoPicks, mvMech.torsoYaw())));
+            case 256 -> {
+                var c = mvTarget.getBoundingBox().getCenter().subtract(mc.player.getEyePosition());
+                float yaw = (float) (Math.atan2(-c.x, c.z) * 180 / Math.PI), p = (float) (-Math.atan2(c.y, c.horizontalDistance()) * 180 / Math.PI);
+                mc.player.setYRot(yaw); mc.player.yRotO = yaw; mc.player.setXRot(p); mc.player.xRotO = p;
+            }
+            case 300 -> AutoTestClient.serverKeepPub(mc, sp -> {
+                var at = mvMech.aimPoint(sp);
+                double eR = Math.toDegrees(Math.acos(Math.min(1, at.subtract(mvMech.muzzle(true, 1f)).normalize().dot(mvMech.shotDir(true, 1f)))));
+                double eL = Math.toDegrees(Math.acos(Math.min(1, at.subtract(mvMech.muzzle(false, 1f)).normalize().dot(mvMech.shotDir(false, 1f)))));
+                System.out.println(String.format("[AUTOTEST] v4334 near errR=%.2f errL=%.2f armYawR=%.1f armYawL=%.1f dist=%.1f", eR, eL, mvMech.armAngles(true, 1f)[0], mvMech.armAngles(false, 1f)[0], at.distanceTo(mvMech.position())));
+            });
+            case 312 -> AutoTestClient.shotPub(mc, "mech_11converge");
             case 330 -> {
                 o.setCameraType(CameraType.FIRST_PERSON);
                 AutoTestClient.serverKeepPub(mc, sp -> {
