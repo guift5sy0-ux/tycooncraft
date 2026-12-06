@@ -46,8 +46,7 @@ public class FlamethrowerItem extends GunItem {
     /** 사격음은 불길이 막 나올 때 점화음 + 6틱마다 분사음 (매 틱 내면 너무 많음) */
     @Override
     protected boolean shotSound(Player player) {
-        long t = player.level().getGameTime();
-        return t % 6 == 0;
+        return false;   // v0.43.41 점화·분사·잠김 소리는 클라이언트(FlameFx)가 총구를 따라가며 이어서 냄
     }
 
     @Override
@@ -58,9 +57,7 @@ public class FlamethrowerItem extends GunItem {
         right = right.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : right.normalize();
         Vec3 muzzle = eye.add(look.scale(1.15)).add(right.scale(0.2)).add(0, -0.2, 0);
         long now = level.getGameTime();
-        Long last = LAST_FLAME.put(player.getUUID(), now);
-        if (last == null || now - last > 4)
-            level.playSound(null, muzzle.x, muzzle.y, muzzle.z, ModSounds.FLAME_IGNITE.get(), SoundSource.PLAYERS, 1.2f, 0.95f + level.random.nextFloat() * 0.1f);
+        LAST_FLAME.put(player.getUUID(), now);
         if (player.isUnderWater() || level.getFluidState(BlockPos.containing(muzzle)).isSource()) {
             level.sendParticles(ParticleTypes.BUBBLE, muzzle.x, muzzle.y, muzzle.z, 6, 0.1, 0.1, 0.1, 0.05);
             if (now % 6 == 0) level.playSound(null, muzzle.x, muzzle.y, muzzle.z, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 1.6f);
@@ -69,13 +66,9 @@ public class FlamethrowerItem extends GunItem {
         double range = stats().range();
         BlockHitResult bh = level.clip(new ClipContext(eye, eye.add(look.scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
         double reach = bh.getType() == HitResult.Type.MISS ? range : bh.getLocation().distanceTo(eye);
-        // 불길: 앞으로 빠르게 뿜어져 퍼지다 연기로 (클라이언트 FlameJet 파티클)
-        for (int i = 0; i < 7; i++) {
-            double sp = 1.0 + level.random.nextDouble() * 0.2;
-            Vec3 d = look.add(level.random.nextGaussian() * 0.05, level.random.nextGaussian() * 0.05, level.random.nextGaussian() * 0.05).normalize().scale(sp);
-            Vec3 at = muzzle.add(look.scale(level.random.nextDouble() * 0.3));
-            level.sendParticles(ModParticles.FLAME_JET.get(), at.x, at.y, at.z, 0, d.x, d.y, d.z, 1.0);
-        }
+        // 불길·소리: 클라이언트가 실제로 그려진 총구에서 (FlameFx). 서버 위치는 못 찾을 때만 씀
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                new com.tycooncraft.network.FlamePayload(player.getId(), muzzle, look, reach));
         if (bh.getType() == HitResult.Type.BLOCK && now % 2 == 0) {
             Vec3 h = bh.getLocation();
             level.sendParticles(ParticleTypes.FLAME, h.x, h.y, h.z, 3, 0.25, 0.25, 0.25, 0.02);

@@ -178,10 +178,7 @@ public final class GunInput {
             if (spin < 1f) down = false;
         }
         // v0.43 화염방사기: 손을 떼면 밸브 잠기는 소리
-        if (g instanceof com.tycooncraft.gun.FlamethrowerItem && flaming && tick - lastFlameTick > 2) {
-            flaming = false;
-            GunCues.play(p.getId(), com.tycooncraft.registry.ModSounds.FLAME_END, 0.7f, 1f);
-        }
+        if (g instanceof com.tycooncraft.gun.FlamethrowerItem && flaming && tick - lastFlameTick > 2) flaming = false;   // 잠김 소리는 FlameFx
         boolean edge = down && !wasDown;
         wasDown = down;
         int mode = g.mode(stack);
@@ -209,6 +206,7 @@ public final class GunInput {
         if (g instanceof com.tycooncraft.gun.FlamethrowerItem) {
             flaming = true;
             lastFlameTick = tick;
+            com.tycooncraft.client.FlameFx.local(p);   // v0.43.41 쏜 사람은 서버 왕복 없이 바로 불길·소리
         }
         if (!p.getAbilities().instabuild) pending.addLast(tick);
         PacketDistributor.sendToServer(new GunActionPayload(GunActionPayload.FIRE, aiming ? 1 : 0));

@@ -123,7 +123,7 @@ public final class ModItems {
             new GunStats(15f, 1, 0.006f, 140, 10, 7, 50, false, true, 3.5f, HEAVY_AMMO, ModSounds.DMR_FIRE, ModSounds.RIFLE_RELOAD)));
     /** 화염방사기: 연료통 1개 = 가득(10초), 사거리 9칸, 불을 붙임 */
     public static final DeferredItem<com.tycooncraft.gun.FlamethrowerItem> FLAMETHROWER = ITEMS.register("flamethrower", () -> new com.tycooncraft.gun.FlamethrowerItem(new Item.Properties(),
-            new GunStats(2f, 1, 0.0f, 9, 200, 1, 60, true, false, 0f, ModItems.FUEL_CANISTER, ModSounds.FLAME_BURST, ModSounds.RIFLE_RELOAD)));
+            new GunStats(2f, 1, 0.0f, 9, 200, 1, 60, true, false, 0f, ModItems.FUEL_CANISTER, ModSounds.FLAME_LOOP, ModSounds.RIFLE_RELOAD)));
     public static final DeferredItem<Item> TANK_SHELL = ITEMS.register("tank_shell", () -> new Item(new Item.Properties().stacksTo(16)));
 
     // ── 방탄 장비 & 낙하산 ──

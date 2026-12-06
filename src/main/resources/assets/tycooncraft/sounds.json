@@ -619,15 +619,6 @@
       "tycooncraft:gun/minigun_loop_2"
     ]
   },
-  "gun.flame.burst": {
-    "sounds": [
-      "tycooncraft:gun/flame_burst_1",
-      "tycooncraft:gun/flame_burst_2",
-      "tycooncraft:gun/flame_burst_3",
-      "tycooncraft:gun/flame_burst_4"
-    ],
-    "subtitle": "subtitles.tycooncraft.gun.flame"
-  },
   "gun.flame.ignite": {
     "sounds": [
       "tycooncraft:gun/flame_ignite_1",
@@ -654,5 +645,18 @@
     "sounds": [
       "tycooncraft:block/checkpoint_clear"
     ]
+  },
+  "gun.flame.loop": {
+    "sounds": [
+      {
+        "name": "tycooncraft:gun/flame_loop_1",
+        "stream": false
+      },
+      {
+        "name": "tycooncraft:gun/flame_loop_2",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.tycooncraft.gun.flame"
   }
 }

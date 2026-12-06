@@ -2006,6 +2006,9 @@ public final class GunAnimTestClient {
                 b.append(e instanceof net.minecraft.world.entity.LivingEntity le ? String.format("%.0f%s ", le.getHealth(), le.isOnFire() ? "F" : "") : "dead ");
             }
             System.out.println("[AUTOTEST] v430 " + tag + " ammo=" + GunItem.ammo(sp.getMainHandItem()) + " mobs=" + b + " serverShots=" + GunItem.serverShots
+                    + " flameFx=" + com.tycooncraft.client.FlameFx.emitted + " fp=" + com.tycooncraft.client.FlameFx.fromFp + " tp=" + com.tycooncraft.client.FlameFx.fromTp
+                    + " srv=" + com.tycooncraft.client.FlameFx.fromServer + " loops=" + com.tycooncraft.client.FlameFx.loopsStarted + "/" + com.tycooncraft.client.FlameFx.loopsEnded
+                    + " looping=" + com.tycooncraft.client.FlameFx.looping(mc.player.getId())
                     + " flameTicks=" + com.tycooncraft.gun.FlamethrowerItem.FLAME_TICKS + " flameHits=" + com.tycooncraft.gun.FlamethrowerItem.FLAME_HITS
                     + " fires=" + com.tycooncraft.gun.FlamethrowerItem.FIRES_LIT + " spin=" + com.tycooncraft.client.gun.GunInput.spin
                     + " heat=" + GunViewModel.barrelSmokes + " fuel=" + sp.getInventory().countItem(ModItems.FUEL_CANISTER.get())
@@ -2102,8 +2105,12 @@ public final class GunAnimTestClient {
                 ngMobs(mc, 5, 2);
             }
             case 356 -> key(o.keyAttack, true);
-            case 368 -> AutoTestClient.shotPub(mc, "ng_flame_tp");
-            case 372 -> key(o.keyAttack, false);
+            case 366 -> AutoTestClient.shotPub(mc, "ng_flame_tp");
+            case 367 -> AutoTestClient.serverKeepPub(mc, sp -> sp.setYRot(sp.getYRot() + 90f));   // 옆에서 본 불길 (카메라는 뒤, 몸만 돌림)
+            case 368 -> mc.player.setYRot(mc.player.getYRot() + 90f);
+            case 371 -> AutoTestClient.shotPub(mc, "ng_flame_tp_side");
+            case 372 -> { key(o.keyAttack, false); ngReport(mc, "flame_tp"); }
+            case 374 -> { mc.player.setYRot(mc.player.getYRot() - 90f); AutoTestClient.serverKeepPub(mc, sp -> sp.setYRot(sp.getYRot() - 90f)); }
             case 378 -> {
                 ngGive(mc, ModItems.MINIGUN.get(), 200, null);
                 AutoTestClient.serverKeepPub(mc, sp -> sp.setYRot(sp.getYRot() + 60f));

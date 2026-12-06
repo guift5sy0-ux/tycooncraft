@@ -342,6 +342,7 @@ public final class BulletFx {
         final TextureAtlasSprite fire, core = fx("tc_glow");
         final float rot0, spin, s1;
         int burn;
+        float ageOff;   // v0.43.41 틱 사이에 나온 것처럼 미리 나아간 만큼 (줄기가 끊기지 않게)
         public static int made;
 
         FlameJet(ClientLevel level, Vec3 at, Vec3 vel) {
@@ -356,7 +357,7 @@ public final class BulletFx {
             gravity = 0;
             rot0 = random.nextFloat() * Mth.TWO_PI;
             spin = (random.nextFloat() - 0.5f) * 0.25f;
-            s1 = 0.75f + random.nextFloat() * 0.35f;
+            s1 = 0.85f + random.nextFloat() * 0.45f;
             setSize(0.12f, 0.12f);
             made++;
         }
@@ -379,7 +380,7 @@ public final class BulletFx {
                 zd = (random.nextDouble() - 0.5) * sp + (Math.abs(zd - vz) > 1e-4 ? 0 : vz * 0.5);
                 yd = Math.abs(yd - vy) > 1e-4 ? 0.04 : vy * 0.5;
             }
-            boolean hot = age < burn;
+            boolean hot = age + ageOff < burn;
             double drag = hot ? 0.885 : 0.8;
             xd *= drag;
             zd *= drag;
@@ -389,15 +390,21 @@ public final class BulletFx {
 
         @Override
         public void render(VertexConsumer vc, Camera cam, float pt) {
-            float a = age + pt;
+            float a = age + pt + ageOff;
             Vec3 c = new Vec3(Mth.lerp(pt, xo, x), Mth.lerp(pt, yo, y), Mth.lerp(pt, zo, z));
             float rot = rot0 + spin * a;
             if (a < burn) {
                 float t = a / burn;
-                float size = 0.07f + (s1 - 0.07f) * (float) Math.pow(t, 1.1);   // 노즐 근처는 가늘게, 멀어질수록 퍼짐
+                float size = 0.1f + (s1 - 0.1f) * (float) Math.pow(t, 0.85);   // 노즐 근처는 가늘게, 멀어질수록 퍼짐
                 // 색: 하얀 노랑(0) → 주황(0.5) → 붉은(1)
                 float r = 1f, g = t < 0.5f ? 0.95f - 0.5f * t / 0.5f : 0.45f - 0.3f * (t - 0.5f) / 0.5f, b = t < 0.25f ? 0.7f - 2.4f * t : 0.08f;
-                float alpha = t < 0.08f ? t / 0.08f : 1f - 0.35f * t;
+                float alpha = t < 0.03f ? 0.6f + 0.4f * t / 0.03f : 1f - 0.35f * t;
+                // v0.43.41 날아온 길에도 한 장 더 (구슬처럼 끊겨 보이지 않고 줄기로 이어지게)
+                Vec3 v = new Vec3(x - xo, y - yo, z - zo);
+                if (v.lengthSqr() > 1e-4) {
+                    Vec3 back = c.subtract(v.scale(0.5));
+                    billboard(vc, cam, back, size * 0.8f, -rot, fire, r, g, Math.max(0f, b), 0.85f * alpha, 0xF000F0);
+                }
                 billboard(vc, cam, c, size * 1.3f, rot, core, r, g * 0.85f, b * 0.6f, 0.22f * alpha, 0xF000F0);   // 번짐
                 billboard(vc, cam, c, size, rot, fire, r, g, Math.max(0f, b), 0.95f * alpha, 0xF000F0);
                 if (t < 0.45f) billboard(vc, cam, c, size * 0.45f, -rot, core, 1f, 1f, 0.85f, (1 - t / 0.45f) * 0.9f, 0xF000F0);   // 하얀 심
