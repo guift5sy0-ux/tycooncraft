@@ -157,9 +157,9 @@ public final class ShipClient {
         if (bestShip == null) return;
         HitResult hr = mc.hitResult;
         if (hr != null && hr.getType() != HitResult.Type.MISS && hr.getLocation().distanceToSqr(eye) + 1e-4 < best) return;
-        if (event.isUseItem() && !helm && !pl.isShiftKeyDown()) {   // 실린 상자·통·호퍼 열기
+        if (event.isUseItem() && !helm && (!pl.isShiftKeyDown() || pl.getMainHandItem().isEmpty())) {   // 실린 블록 쓰기 (상자·문·레버·화로·작업대 …) v0.43.32
             ShipEntity.Cell c = bestShip.cellAtWorld(eye.add(pl.getViewVector(1f).scale(Math.sqrt(best) + 0.02)));
-            if (c != null && ShipEntity.isContainerCell(c)) {
+            if (c != null) {
                 PacketDistributor.sendToServer(new ShipPayloads.Open(bestShip.getId(), ShipEntity.key(c.x(), c.y(), c.z())));
                 event.setSwingHand(true);
                 event.setCanceled(true);

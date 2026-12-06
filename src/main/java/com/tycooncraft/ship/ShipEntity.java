@@ -219,6 +219,7 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
 
     /** keepPivot: 블록이 부서져 빠질 때 — 피벗(엔티티 위치 기준점)이 바뀌면 운송기가 순간이동하므로 유지 */
     void rebuild(boolean keepPivot) {
+        proxyTickersStale = true;
         int mx = 0, mz = 0, my = 0;
         index.clear();
         hasConveyor = hasTurret = false;
@@ -316,6 +317,207 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
         Cell h = cells.get(helm);
         Direction f = h.state.hasProperty(HorizontalDirectionalBlock.FACING) ? h.state.getValue(HorizontalDirectionalBlock.FACING) : Direction.SOUTH;
         return rot(h.x + 0.5 - f.getStepX() * 0.28, h.z + 0.5 - f.getStepZ() * 0.28, yaw).add(position()).add(0, h.y, 0);
+    }
+
+    // ── v0.43.32 배 위 블록 상호작용 (ShipProxy 가상 칸) ─────────────────
+    private int proxySlot = -1;
+    private final Map<Long, BlockEntity> proxyBes = new HashMap<>();
+    private final java.util.Set<Long> dirtyStates = new java.util.HashSet<>(), removedByProxy = new java.util.HashSet<>();
+    private final List<Long> proxyTickers = new ArrayList<>();
+    private boolean proxyTickersStale = true;
+    public static int CELLS_USED, PROXY_SETS;
+
+    public float yawNow() {
+        return yaw;
+    }
+
+    int proxySlot() {
+        if (proxySlot < 0) proxySlot = ShipProxy.claim(this);
+        return proxySlot;
+    }
+
+    public BlockPos proxyPos(Cell c) {
+        return ShipProxy.pos(proxySlot(), c.x, c.y, c.z);
+    }
+
+    /** 배가 이미 따로 다루는 블록 (조종기·엔진·포탑·드론 격납고·상자류) → 가상 블록엔티티를 만들지 않음 */
+    static boolean selfManaged(Cell c) {
+        var b = c.state.getBlock();
+        return isContainerCell(c) || b instanceof ShipHelmBlock || b instanceof ShipMotorBlock || b instanceof ShipBoosterBlock || b instanceof ShipFloatBlock
+                || b instanceof DroneBayBlock || b instanceof com.tycooncraft.turret.TurretBlock || b instanceof com.tycooncraft.turret.CiwsBlock
+                || c.state.is(com.tycooncraft.registry.ModBlocks.SHIP_CORE_ENGINE.get());
+    }
+
+    public BlockState proxyState(BlockPos p) {
+        Cell c = cellAt(ShipProxy.lx(p), ShipProxy.ly(p), ShipProxy.lz(p));
+        return c == null ? Blocks.AIR.defaultBlockState() : c.state;
+    }
+
+    @Nullable
+    public BlockEntity proxyBlockEntity(BlockPos p) {
+        long k = key(ShipProxy.lx(p), ShipProxy.ly(p), ShipProxy.lz(p));
+        Integer i = index.get(k);
+        if (i == null) return null;
+        Cell c = cells.get(i);
+        if (selfManaged(c) || !(c.state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock eb)) return null;
+        BlockEntity be = proxyBes.get(k);
+        if (be != null && be.getBlockState().getBlock() == c.state.getBlock()) return be;
+        be = eb.newBlockEntity(proxyPos(c), c.state);
+        if (be == null) return null;
+        if (c.be != null) be.loadWithComponents(c.be, registryAccess());
+        be.setLevel(level());
+        proxyBes.put(k, be);
+        return be;
+    }
+
+    /** 가상 칸에 setBlock: 셀 상태를 바꾸고 이웃 셀 모양·레드스톤 갱신 (새 블록을 놓는 건 안 됨, 공기 = 셀 없앰) */
+    public boolean proxySetBlock(BlockPos p, BlockState ns, int flags, int depth) {
+        int lx = ShipProxy.lx(p), ly = ShipProxy.ly(p), lz = ShipProxy.lz(p);
+        long k = key(lx, ly, lz);
+        Integer i = index.get(k);
+        if (i == null) return false;
+        Cell c = cells.get(i);
+        BlockState old = c.state;
+        if (old == ns) return true;
+        PROXY_SETS++;
+        if (ns.isAir()) {   // 케이크 마지막 조각 등: 셀이 사라짐
+            removedByProxy.add(k);
+            return true;
+        }
+        cells.set(i, new Cell(c.x, c.y, c.z, ns, c.be));
+        BlockEntity be = proxyBes.get(k);
+        if (be != null) {
+            if (be.getBlockState().getBlock() == ns.getBlock()) be.setBlockState(ns);
+            else proxyBes.remove(k);
+        }
+        dirtyStates.add(k);
+        if (old.getBlock() != ns.getBlock()) proxyTickersStale = true;
+        if (depth <= 0) return true;   // 바닐라처럼 남은 연쇄 횟수(512부터 줄어듦)
+        Level l = level();
+        if ((flags & Block.UPDATE_KNOWN_SHAPE) == 0)
+            for (Direction d : Direction.values()) {
+                Cell n = cellAt(lx + d.getStepX(), ly + d.getStepY(), lz + d.getStepZ());
+                if (n == null) continue;
+                BlockPos np = p.relative(d);
+                BlockState upd = n.state.updateShape(d.getOpposite(), ns, l, np, p);
+                if (upd != n.state) proxySetBlock(np, upd, flags & ~(Block.UPDATE_NEIGHBORS | Block.UPDATE_SUPPRESS_DROPS), depth - 1);
+            }
+        if ((flags & Block.UPDATE_NEIGHBORS) != 0)
+            for (Direction d : Direction.values()) {
+                Cell n = cellAt(lx + d.getStepX(), ly + d.getStepY(), lz + d.getStepZ());
+                if (n != null) n.state.handleNeighborChanged(l, p.relative(d), ns.getBlock(), p, false);
+            }
+        return true;
+    }
+
+    /** 서버: 배 위 블록 우클릭 (문·레버·버튼·작업대·화로·양조기·주크박스·모드 블록 등) */
+    public boolean useCell(ServerPlayer sp, long k) {
+        Integer i = index.get(k);
+        if (i == null || !(level() instanceof ServerLevel sl)) return false;
+        Cell c = cells.get(i);
+        if (sp.distanceToSqr(cellCenter(c)) > 64) return false;
+        var b = c.state.getBlock();
+        // 실제 위치로 순간이동시키거나 부활 지점을 바꾸는 블록은 막음
+        if (b instanceof net.minecraft.world.level.block.BedBlock || b instanceof net.minecraft.world.level.block.RespawnAnchorBlock || b instanceof ShipHelmBlock) return false;
+        BlockPos p = proxyPos(c);
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false);
+        ItemStack st = sp.getMainHandItem();
+        boolean ok;
+        var r = c.state.useItemOn(st, sl, sp, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        if (r == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) ok = c.state.useWithoutItem(sl, sp, hit).consumesAction();
+        else ok = r.consumesAction();
+        if (ok) CELLS_USED++;
+        flushProxyChanges();
+        return ok;
+    }
+
+    /** 이번 틱에 바뀐 셀 상태를 클라이언트로 보내고 충돌 상자 다시 계산 */
+    private void flushProxyChanges() {
+        if (!removedByProxy.isEmpty()) {
+            List<Integer> idx = new ArrayList<>();
+            for (long k : removedByProxy) { Integer i = index.get(k); if (i != null) idx.add(i); proxyBes.remove(k); dirtyStates.remove(k); }
+            removedByProxy.clear();
+            if (!idx.isEmpty()) removeCellsQuiet(idx);
+        }
+        if (dirtyStates.isEmpty()) return;
+        List<Long> ks = new ArrayList<>();
+        List<Integer> ids = new ArrayList<>();
+        for (long k : dirtyStates) {
+            Integer i = index.get(k);
+            if (i == null) continue;
+            ks.add(k);
+            ids.add(Block.getId(cells.get(i).state));
+        }
+        dirtyStates.clear();
+        rebuild(true);
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(this, new ShipPayloads.States(getId(), ks, ids));
+    }
+
+    /** 클라이언트: 서버가 알려 준 셀 상태 */
+    public void setStatesClient(List<Long> keys, List<Integer> ids) {
+        for (int n = 0; n < keys.size(); n++) {
+            Integer i = index.get(keys.get(n));
+            if (i == null) continue;
+            Cell c = cells.get(i);
+            cells.set(i, new Cell(c.x, c.y, c.z, Block.stateById(ids.get(n)), c.be));
+        }
+        rebuild(true);
+    }
+
+    /** 부서진 조각 없이 셀만 없앰 (케이크 다 먹음 등) */
+    private void removeCellsQuiet(List<Integer> idx) {
+        idx.sort(java.util.Collections.reverseOrder());
+        List<Long> keys = new ArrayList<>();
+        for (int i : idx) {
+            Cell c = cells.get(i);
+            keys.add(key(c.x, c.y, c.z));
+            cells.remove(i);
+        }
+        rebuild(true);
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(this, new ShipPayloads.Damage(getId(), keys));
+        if (cells.isEmpty()) discard();
+    }
+
+    /** 가상 블록엔티티 내용 → 셀 태그 (저장·정박·파괴 직전, 그리고 1초마다) */
+    void flushProxyBes() {
+        for (var e : proxyBes.entrySet()) {
+            Integer i = index.get(e.getKey());
+            if (i == null) continue;
+            Cell c = cells.get(i);
+            CompoundTag t = e.getValue().saveWithFullMetadata(registryAccess());
+            if (c.be == null) cells.set(i, new Cell(c.x, c.y, c.z, c.state, t));
+            else {
+                for (String key : new ArrayList<>(c.be.getAllKeys())) c.be.remove(key);
+                c.be.merge(t);
+            }
+        }
+    }
+
+    /** 서버 틱: 가상 블록엔티티(화로·양조기·주크박스…)와 예약 틱 돌리기 */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void tickProxies(ServerLevel sl) {
+        if (proxyTickersStale) {
+            proxyTickersStale = false;
+            proxyTickers.clear();
+            for (Cell c : cells)
+                if (!selfManaged(c) && c.state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock) proxyTickers.add(key(c.x, c.y, c.z));
+        }
+        for (long k : proxyTickers) {
+            Integer i = index.get(k);
+            if (i == null) continue;
+            Cell c = cells.get(i);
+            BlockEntity be = proxyBlockEntity(proxyPos(c));
+            if (be == null) continue;
+            var ticker = c.state.getTicker(sl, (net.minecraft.world.level.block.entity.BlockEntityType) be.getType());
+            if (ticker != null) ((net.minecraft.world.level.block.entity.BlockEntityTicker) ticker).tick(sl, be.getBlockPos(), cells.get(index.get(k)).state, be);
+        }
+        if (proxySlot >= 0)
+            for (BlockPos p : ShipProxy.due(proxySlot, sl.getGameTime())) {
+                BlockState s = proxyState(p);
+                if (!s.isAir()) s.tick(sl, p, sl.random);
+            }
+        if (tickCount % 20 == 0 && !proxyBes.isEmpty()) flushProxyBes();
+        flushProxyChanges();
     }
 
     // ── 실린 상자 열기 ──────────────────────────────────────────────
@@ -494,6 +696,7 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
     @Override
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
+        if (proxySlot >= 0) ShipProxy.release(proxySlot, this);
         ShipCollisions.remove(this);
         // 정박 직후 블록 갱신이 도착하기 전 몇 틱 동안 선체 상자를 남겨 둔다 (바닥 뚫고 떨어짐 방지)
         if (level().isClientSide && getRemovalReason() == RemovalReason.DISCARDED) ShipCollisions.ghost(level(), boxes, 30);
@@ -551,6 +754,7 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
     }
 
     private void serverTick() {
+        if (level() instanceof ServerLevel psl) tickProxies(psl);
         int emp = empTicks();
         if (emp > 0) entityData.set(EMP, emp - 1);
         if (++inAge > 10) {
@@ -1059,6 +1263,7 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
 
     /** 셀 제거 (서버): 드롭·연료 손실·동기화 */
     void removeCells(List<Integer> idx, float power) {
+        flushProxyBes();
         idx.sort(java.util.Collections.reverseOrder());
         List<Long> keys = new ArrayList<>();
         int motorsBefore = motors;
@@ -1308,6 +1513,7 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
 
     /** 정박: 가장 가까운 직각 방향으로 맞춰 블록으로 되돌린다 */
     public int disassemble(@Nullable ServerPlayer player) {
+        flushProxyBes();
         if (isRemoved()) return 0;
         ejectPassengers();
         float d = Mth.wrapDegrees(yaw - yaw0);
@@ -1464,6 +1670,7 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
     // ── 저장 / 동기화 ─────────────────────────────────────────────
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
+        if (!level().isClientSide) flushProxyBes();
         ListTag list = new ListTag();
         for (Cell c : cells) {
             CompoundTag t = new CompoundTag();

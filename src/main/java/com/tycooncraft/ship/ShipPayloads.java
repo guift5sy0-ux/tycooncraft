@@ -69,7 +69,23 @@ public final class ShipPayloads {
         }
     }
 
+    /** 서버 → 클라이언트: 바뀐 셀 상태 (문 열림, 화로 불 켜짐 등) v0.43.32 */
+    public record States(int ship, java.util.List<Long> cells, java.util.List<Integer> ids) implements CustomPacketPayload {
+        public static final Type<States> TYPE = new Type<>(TycoonCraft.id("ship_states"));
+        public static final StreamCodec<ByteBuf, States> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, States::ship, ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list()), States::cells,
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), States::ids, States::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public static void register(PayloadRegistrar r) {
+        r.playToClient(States.TYPE, States.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player().level().getEntity(p.ship()) instanceof ShipEntity s) s.setStatesClient(p.cells(), p.ids());
+        }));
         r.playToClient(Damage.TYPE, Damage.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player().level().getEntity(p.ship()) instanceof ShipEntity s) s.removeCellsClient(p.cells());
         }));
@@ -78,7 +94,7 @@ public final class ShipPayloads {
         }));
         r.playToServer(Use.TYPE, Use.CODEC, (p, ctx) -> ctx.enqueueWork(() -> use(p, ctx)));
         r.playToServer(Open.TYPE, Open.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer sp && sp.level().getEntity(p.ship()) instanceof ShipEntity s) s.openContainer(sp, p.cell());
+            if (ctx.player() instanceof ServerPlayer sp && sp.level().getEntity(p.ship()) instanceof ShipEntity s && !s.openContainer(sp, p.cell())) s.useCell(sp, p.cell());
         }));
         r.playToServer(Mine.TYPE, Mine.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp && sp.level().getEntity(p.ship()) instanceof ShipEntity s) s.mineCell(sp, p.cell());

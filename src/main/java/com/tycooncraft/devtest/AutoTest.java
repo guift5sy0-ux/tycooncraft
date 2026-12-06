@@ -292,6 +292,7 @@ public final class AutoTest {
         AirshipTest.tick2(level, t, gy);
         AirshipTest.tick3(level, t, gy);
         AirshipTest.tick4(level, t, gy);
+        AirshipTest.tick5(level, t, gy);
         CiwsTest.tick(level, t, gy);
         DroneDiveTest.tick(level, t, gy);
         SetterTest.tick(level, t, gy);

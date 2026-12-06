@@ -5,7 +5,11 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "EntityCollideMixin",
-    "RangedAttributeMixin"
+    "RangedAttributeMixin",
+    "LevelProxyMixin",
+    "ServerLevelProxyMixin",
+    "LevelTicksProxyMixin",
+    "PlayerReachProxyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -291,6 +291,110 @@ public final class AirshipTest {
         }
     }
 
+    // ── v0.43.32: 배 위 블록 상호작용 (문·레버+램프·버튼·화로·작업대·소리 블록·케이크·다락문) ──
+    static ShipEntity useShip;
+    static net.minecraft.server.level.ServerPlayer useFp;
+
+    static long k(ShipEntity s, net.minecraft.world.level.block.Block b) {
+        var c = s.cells().stream().filter(x -> x.state().is(b) && (!x.state().hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF)
+                || x.state().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER)).findFirst().orElseThrow();
+        return ShipEntity.key(c.x(), c.y(), c.z());
+    }
+
+    static net.minecraft.world.level.block.state.BlockState st(ShipEntity s, long key) {
+        return s.cells().stream().filter(x -> ShipEntity.key(x.x(), x.y(), x.z()) == key).findFirst().map(ShipEntity.Cell::state).orElse(Blocks.AIR.defaultBlockState());
+    }
+
+    static void tick5(ServerLevel level, int t, int gy) {
+        int x0 = 150, z0 = 121;
+        if (t == 2160) {
+            BlockPos h = build(level, x0, gy, z0, 1);
+            int y = gy + 1;
+            level.setBlockAndUpdate(new BlockPos(x0 + 4, y, z0 + 1), Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, Direction.EAST));
+            level.setBlockAndUpdate(new BlockPos(x0 + 4, y + 1, z0 + 1), Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, Direction.EAST)
+                    .setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+            level.setBlockAndUpdate(new BlockPos(x0 + 1, y, z0 + 1), Blocks.LEVER.defaultBlockState().setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+            level.setBlockAndUpdate(new BlockPos(x0 + 2, y, z0 + 1), Blocks.REDSTONE_LAMP.defaultBlockState());
+            level.setBlockAndUpdate(new BlockPos(x0 + 3, y, z0 + 3), Blocks.STONE_BUTTON.defaultBlockState().setValue(net.minecraft.world.level.block.ButtonBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+            BlockPos fur = new BlockPos(x0 + 1, y, z0 + 2);
+            level.setBlockAndUpdate(fur, Blocks.FURNACE.defaultBlockState());
+            if (level.getBlockEntity(fur) instanceof net.minecraft.world.level.block.entity.FurnaceBlockEntity fb) {
+                fb.setItem(0, new ItemStack(Items.RAW_IRON, 2));
+                fb.setItem(1, new ItemStack(Items.COAL, 1));
+            }
+            level.setBlockAndUpdate(new BlockPos(x0 + 2, y, z0 + 2), Blocks.CRAFTING_TABLE.defaultBlockState());
+            level.setBlockAndUpdate(new BlockPos(x0 + 3, y, z0 + 2), Blocks.NOTE_BLOCK.defaultBlockState());
+            level.setBlockAndUpdate(new BlockPos(x0 + 4, y, z0 + 2), Blocks.CAKE.defaultBlockState());
+            level.setBlockAndUpdate(new BlockPos(x0 + 1, y, z0 + 3), Blocks.OAK_TRAPDOOR.defaultBlockState());
+            level.setBlockAndUpdate(new BlockPos(x0 + 3, y, z0 + 4), ModBlocks.GUN_WORKBENCH.get().defaultBlockState());
+            useShip = ShipAssembler.assemble(level, h, null);
+            System.out.println("[AUTOTEST] v4332 useShip assembled=" + (useShip != null) + (useShip == null ? "" : " cells=" + useShip.cells().size()));
+        }
+        if (useShip == null) return;
+        if (t == 2165) {
+            var fp = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+            useFp = fp;
+            fp.getInventory().clearContent();
+            fp.getFoodData().setFoodLevel(6);
+            Vec3 c = useShip.position().add(0, 1, 0);
+            fp.setPos(c.x, c.y, c.z);
+            long door = k(useShip, Blocks.OAK_DOOR), lever = k(useShip, Blocks.LEVER), lamp = k(useShip, Blocks.REDSTONE_LAMP), button = k(useShip, Blocks.STONE_BUTTON),
+                    cake = k(useShip, Blocks.CAKE), trap = k(useShip, Blocks.OAK_TRAPDOOR), table = k(useShip, Blocks.CRAFTING_TABLE), note = k(useShip, Blocks.NOTE_BLOCK),
+                    fur = k(useShip, Blocks.FURNACE), gw = k(useShip, ModBlocks.GUN_WORKBENCH.get());
+            boolean uDoor = useShip.useCell(fp, door);
+            boolean upperOpen = useShip.cells().stream().anyMatch(x -> x.state().is(Blocks.OAK_DOOR) && x.state().getValue(net.minecraft.world.level.block.DoorBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER
+                    && x.state().getValue(net.minecraft.world.level.block.DoorBlock.OPEN));
+            useShip.useCell(fp, lever);
+            useShip.useCell(fp, button);
+            useShip.useCell(fp, cake);
+            useShip.useCell(fp, trap);
+            int notePitch0 = st(useShip, note).getValue(net.minecraft.world.level.block.NoteBlock.NOTE);
+            useShip.useCell(fp, note);
+            // 가짜 플레이어는 창을 못 열어서, 블록이 줄 창을 직접 만들어 '열린 채 유지되는지(stillValid)'를 봄
+            java.util.function.LongFunction<net.minecraft.world.inventory.AbstractContainerMenu> menu = key -> {
+                var cell = useShip.cells().stream().filter(x -> ShipEntity.key(x.x(), x.y(), x.z()) == key).findFirst().orElseThrow();
+                BlockPos pp = useShip.proxyPos(cell);
+                net.minecraft.world.MenuProvider mp = cell.state().getMenuProvider(level, pp);
+                if (mp == null && level.getBlockEntity(pp) instanceof net.minecraft.world.MenuProvider bm) mp = bm;
+                return mp == null ? null : mp.createMenu(1, fp.getInventory(), fp);
+            };
+            var cmenu = menu.apply(table);
+            boolean tableOpen = useShip.useCell(fp, table) && cmenu instanceof net.minecraft.world.inventory.CraftingMenu && cmenu.stillValid(fp);
+            var gmenu = menu.apply(gw);
+            boolean gwOpen = useShip.useCell(fp, gw) && gmenu != null && gmenu.stillValid(fp);
+            var fmenu = menu.apply(fur);
+            boolean furOpen = useShip.useCell(fp, fur) && fmenu instanceof net.minecraft.world.inventory.FurnaceMenu && fmenu.stillValid(fp);
+            fp.setPos(c.x + 30, c.y, c.z);
+            boolean farClosed = cmenu != null && !cmenu.stillValid(fp);
+            fp.setPos(c.x, c.y, c.z);
+            System.out.println("[AUTOTEST] v4332 use door=" + uDoor + "/" + st(useShip, door).getValue(net.minecraft.world.level.block.DoorBlock.OPEN) + " upperOpen=" + upperOpen
+                    + " lever=" + st(useShip, lever).getValue(net.minecraft.world.level.block.LeverBlock.POWERED) + " lamp=" + st(useShip, lamp).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT)
+                    + " button=" + st(useShip, button).getValue(net.minecraft.world.level.block.ButtonBlock.POWERED) + " cakeBites=" + st(useShip, cake).getValue(net.minecraft.world.level.block.CakeBlock.BITES)
+                    + " trap=" + st(useShip, trap).getValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN) + " note=" + notePitch0 + "->" + st(useShip, note).getValue(net.minecraft.world.level.block.NoteBlock.NOTE)
+                    + " craftingMenu=" + tableOpen + " gunBench=" + gwOpen + " furnaceMenu=" + furOpen + " farClosed=" + farClosed + " used=" + ShipEntity.CELLS_USED);
+        }
+        if (t == 2215) {
+            long button = k(useShip, Blocks.STONE_BUTTON), lever = k(useShip, Blocks.LEVER), lamp = k(useShip, Blocks.REDSTONE_LAMP);
+            boolean pressed = st(useShip, button).getValue(net.minecraft.world.level.block.ButtonBlock.POWERED);
+            useShip.useCell(useFp, lever);   // 레버 내림 → 램프 4틱 뒤 꺼짐
+            System.out.println("[AUTOTEST] v4332 button released=" + !pressed + " scheduled=" + com.tycooncraft.ship.ShipProxy.scheduled + " leverOff=" + !st(useShip, lever).getValue(net.minecraft.world.level.block.LeverBlock.POWERED));
+        }
+        if (t == 2225) System.out.println("[AUTOTEST] v4332 lampOffLater=" + !st(useShip, k(useShip, Blocks.REDSTONE_LAMP)).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT));
+        if (t == 2440) {
+            var furSt = st(useShip, k(useShip, Blocks.FURNACE));
+            BlockPos sc = useShip.blockPosition();
+            useShip.disassemble(null);
+            int ingots = 0, raw = 0;
+            for (BlockPos p : BlockPos.betweenClosed(sc.getX() - 6, sc.getY() - 3, sc.getZ() - 6, sc.getX() + 6, sc.getY() + 4, sc.getZ() + 6))
+                if (level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.FurnaceBlockEntity fb) {
+                    ingots += fb.getItem(2).is(Items.IRON_INGOT) ? fb.getItem(2).getCount() : 0;
+                    raw += fb.getItem(0).getCount();
+                }
+            System.out.println("[AUTOTEST] v4332 furnace smelted ingots=" + ingots + " rawLeft=" + raw + " wasLit=" + furSt.getValue(net.minecraft.world.level.block.AbstractFurnaceBlock.LIT));
+            useShip = null;
+        }
+    }
+
     // ── 클라이언트: 조종석 1인칭(타륜 잡은 손) ──
     public static ShipEntity seatShip;
 
