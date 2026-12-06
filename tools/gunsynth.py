@@ -248,7 +248,7 @@ LEVELS = np.array([                                              # [구간][대�
     [-80, -80, -80, -80, -90, -110, -120]], dtype=float)
 
 
-def heavy(stretch, bass_db, mid_db, hi_db, dur, seed_shift=0.0):
+def heavy(stretch, bass_db, mid_db, hi_db, dur, band_db=None):
     """시간을 stretch 배로 늘리고 저·중·고음을 더하고 뺀 묵직한 총성 몸통"""
     n = int(dur * SR)
     nper, hop = 1024, 256
@@ -260,6 +260,8 @@ def heavy(stretch, bass_db, mid_db, hi_db, dur, seed_shift=0.0):
     lvl[:, 0:2] += bass_db
     lvl[:, 2:4] += mid_db
     lvl[:, 4:7] += hi_db
+    if band_db is not None:
+        lvl += np.array(band_db, dtype=float)[None, :]
     seg_t = np.array(SEGS) * stretch
     gain = np.zeros((len(f), len(tt)))
     for j, tm in enumerate(tt):
@@ -353,14 +355,110 @@ def far2(g, var, supersonic):
     return x.astype(np.float32)
 
 
+# ── v0.43.37 자료 조사 반영 ──
+# · 총구 폭풍은 '출렁이는 사인'이 아니라 한 번 밀고(과압) 한 번 빨아들이는(부압) 프리드랜더 파형 (Hamernik & Hsueh, Maher)
+# · 초음속 탄의 N파는 과압→부압 사이가 200µs 안쪽 (일반 소총탄), 대구경일수록 길어짐 (DuMond, Maher)
+# · 땅 반사가 몇 ms 뒤에 겹쳐 소리 색을 바꿈, 야외 잔향은 지형·나무에서 돌아오는 반사가 듬성듬성 이어지며 점점 둔해짐
+# · 권총 슬라이드: 약 11ms 뒤 뒤끝에 부딪히고 약 20ms 뒤 다시 닫힘 (블로백 실측). AR 계열 노리쇠는 분당 700~900발 주기
+# · 먼 곳은 공기 흡수로 4kHz 위가 크게 줄지만 1~2kHz는 남아 '탕' 하는 시작은 또렷함
+def friedlander(T_ms, amp=1.0, b=1.3):
+    T = T_ms / 1000
+    n = int(T * 6 * SR)
+    tt = t(n)
+    return amp * (1 - tt / T) * np.exp(-b * tt / T)
+
+
+def nwave_us(us, amp=1.0):
+    n = max(3, int(us / 1e6 * SR))
+    w = np.linspace(1, -1, n) * amp
+    return np.concatenate([[0], w, [0]])
+
+
+def rolling_tail(src, st, dur, density=40, tau=0.45, first=0.05):
+    """지형·나무에서 돌아오는 반사들: 갈수록 듬성듬성·작게·둔하게"""
+    out = np.zeros(int(dur * SR))
+    tm = first * st
+    while tm < dur - 0.05:
+        age = tm / (dur)
+        cut = 1800 * np.exp(-tm / (0.3 * st)) + 300
+        g = np.exp(-tm / (tau * st)) * rng.uniform(0.25, 1.0) * 0.3
+        smear = rng.standard_normal(int(0.012 * SR)) * np.exp(-t(int(0.012 * SR)) / 0.004)   # 나뭇잎·지면에 흩어져 퍼진 반사
+        refl = signal.fftconvolve(lp(src, cut, 2), smear / np.sqrt((smear ** 2).sum()))
+        place(out, refl * g, tm)
+        tm += rng.exponential(1.0 / density) * (1 + 3 * age)
+    return out
+
+
+GUN3 = {   # stretch, 저·중·고음, 대역별 보정(7대역), 길이, 폭풍 T(ms)·세기, N파(µs, 세기), 기계음 [(시각s, 주파수들, 세기, 감쇠)], 큰 메아리 시각, 목표 세기
+    'pistol':  (0.75, -6, 3, 0, None, 1.0, (4, 1.0), None, [(0.011, [3200, 4700], 0.35, 0.004), (0.031, [2700, 4100, 6200], 0.5, 0.006)], 0.42, 0.30),
+    'smg':     (0.65, -6, 3, 1, None, 0.85, (4, 0.9), None, [(0.024, [2900, 4400], 0.3, 0.004), (0.048, [3300, 5200], 0.4, 0.005)], 0.38, 0.28),
+    'rifle':   (1.0, -1, 1, 2, None, 1.4, (6, 1.1), (160, 1.0), [(0.036, [900, 1700], 0.35, 0.02), (0.075, [2600, 3900, 5800], 0.45, 0.006)], 0.5, 0.33),
+    'lmg':     (0.95, 0, 1, 1, None, 1.3, (6, 1.1), (170, 0.9), [(0.04, [800, 1500], 0.3, 0.015), (0.085, [2300, 3500], 0.4, 0.006)], 0.48, 0.32),
+    'dmr':     (1.2, 1, 1, 2, None, 1.7, (7, 1.2), (190, 1.1), [(0.04, [850, 1600], 0.35, 0.02), (0.085, [2400, 3700, 5400], 0.45, 0.006)], 0.55, 0.36),
+    'sniper':  (1.5, 3, 1, 2, None, 2.3, (9, 1.3), (230, 1.3), [], 0.62, 0.40),
+    'rt20':    (1.9, 5, 2, 1, None, 2.9, (14, 1.5), (420, 1.4), [(0.09, [600, 1100], 0.35, 0.03)], 0.72, 0.42),
+    'shotgun': (1.3, 4, 2, -1, None, 1.8, (10, 1.4), None, [], 0.55, 0.40),
+    'judge':   (1.05, 2, 2, 0, None, 1.4, (7, 1.2), None, [], 0.48, 0.36),
+    'minigun': (0.35, -1, 1, 1, None, 0.32, (5, 0.8), (160, 0.8), [], 0, 0.30),
+}
+
+
+def fire3(g, var):
+    st, bass, mid, hi, band, dur, (T, fa), nw, mechs, echo, rms = GUN3[g]
+    jit = 1 + rng.uniform(-0.07, 0.07)
+    body = heavy(st * jit, bass + rng.uniform(-1, 1), mid + rng.uniform(-1, 1), hi + rng.uniform(-1, 1), dur, band)
+    body = body / (np.abs(body).max() + 1e-9)
+    out = body.copy()
+    # 프리드랜더 폭풍 (+ 땅 반사 3~5ms 뒤)
+    fb = friedlander(T * jit, fa)
+    place(out, fb, 0.0)
+    place(out, fb * 0.55, rng.uniform(0.003, 0.005))
+    # 초반 0.15초 안 가까운 반사 몇 개 (주변 물체) — 폭풍 첫 30ms를 둔하게 복사
+    head = out[:int(0.03 * SR)].copy()
+    for k in range(int(rng.integers(2, 5))):
+        place(out, lp(head, rng.uniform(1500, 4000), 2) * rng.uniform(0.15, 0.35), rng.uniform(0.012, 0.12) * st)
+    if nw:
+        us, na = nw
+        place(out, nwave_us(us * rng.uniform(0.9, 1.1), na * 1.2), 0.0)
+    for at, freqs, amp, tau in mechs:
+        place(out, clank([f * rng.uniform(0.95, 1.05) for f in freqs], tau=tau, amp=amp * 0.9, noise=0.5), at * rng.uniform(0.95, 1.05))   # 폭풍 밑에 깔리는 정도
+    # 지형에서 굴러오는 잔향 + 큰 메아리 한 번 (언덕·숲 끝)
+    src = lp(body[:int(0.05 * SR)] + np.pad(fb, (0, max(0, int(0.05 * SR) - len(fb))))[:int(0.05 * SR)], 2500, 2)   # 딱·철컥은 빼고 몸통만 반사
+    out += rolling_tail(src, st, dur)
+    if echo:
+        place(out, lp(src, 900, 2) * 0.22 * rng.uniform(0.8, 1.2), echo * rng.uniform(0.85, 1.2))
+    x = loud(out, rms, drive=2.2)
+    fn = int(0.06 * SR)
+    x[-fn:] *= np.linspace(1, 0, fn)
+    return x.astype(np.float32)
+
+
+def far3(g, var, supersonic):
+    dur = 3.0 if g in ('sniper', 'rt20', 'shotgun') else 2.5
+    st = {'pistol': 1.4, 'smg': 1.3, 'rifle': 1.8, 'shotgun': 2.0, 'sniper': 2.2, 'rt20': 2.6}[g]
+    # 공기 흡수: 1~4kHz는 조금, 4kHz 위는 많이 깎임 (시작의 '탕'은 남김)
+    out = heavy(st, 4, 0, 0, dur, [0, 0, 0, 0, -10, -26, -42])
+    out = out / (np.abs(out).max() + 1e-9)
+    d0 = 0.05 if supersonic else 0.0
+    out = np.concatenate([np.zeros(int(d0 * SR)), out])[:int(dur * SR)]
+    if supersonic:
+        place(out, nwave_us(180, 0.8), 0.0)   # 탄이 먼저 머리 위를 지나가며 '딱'
+    src = out[int(d0 * SR):int(d0 * SR) + int(0.3 * SR)].copy()
+    out += rolling_tail(src, st, dur, density=18, tau=0.8, first=0.15) * 1.6
+    x = loud(out, 0.24, drive=1.8)
+    fn = int(0.3 * SR)
+    x[-fn:] *= np.linspace(1, 0, fn)
+    return x.astype(np.float32)
+
+
 if __name__ == '__main__':
     out = sys.argv[1]
-    for g in HEAVY:
+    for g in GUN3:
         for v in range(1, 5):
-            write(f'{out}/{g}_fire_{v}.ogg', fire2(g, v))
+            write(f'{out}/{g}_fire_{v}.ogg', fire3(g, v))
     for g in ['pistol', 'smg', 'rifle', 'shotgun', 'sniper', 'rt20']:
         for v in range(1, 3):
-            write(f'{out}/{g}_far_{v}.ogg', far2(g, v, g in ('rifle', 'sniper', 'rt20')))
+            write(f'{out}/{g}_far_{v}.ogg', far3(g, v, g in ('rifle', 'sniper', 'rt20')))
     for v in range(1, 4):
         write(f'{out}/silenced_fire_{v}.ogg', silenced(v))
         write(f'{out}/bullet_whiz_{v}.ogg', whiz(v))
