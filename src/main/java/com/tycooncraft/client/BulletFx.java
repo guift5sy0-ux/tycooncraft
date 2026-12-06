@@ -11,6 +11,7 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -63,11 +64,52 @@ public final class BulletFx {
         float size = p.kind() == 3 ? 1.6f : 0.75f + (p.speed() - 16f) * 0.04f;
         if (p.flash()) {
             mc.particleEngine.add(new Flash(mc.level, p.from(), dir, p.kind(), size * (fp ? 0.85f : 1f)));
-            // 총구 연기: 앞으로 뿜어졌다가 느려지며 퍼짐
-            int puffs = 2 + (int) (size * 2);
-            for (int i = 0; i < puffs; i++)
-                mc.particleEngine.add(new Smoke(mc.level, p.from().add(dir.scale(0.1 + i * 0.12)), dir.scale(0.05 + 0.09 * mc.level.random.nextFloat())
-                        .add(gauss(mc.level, 0.012)), 0.06f * size, 0.35f + 0.25f * size, 0.32f, 16 + mc.level.random.nextInt(18), 0.72f));
+            // v0.43.35 총구에서 앞으로 튀는 불티 몇 개
+            int sparks = mc.level.random.nextInt(2 + (int) (size * 2));
+            for (int i = 0; i < sparks; i++)
+                mc.particleEngine.add(new Spark(mc.level, p.from().add(dir.scale(0.1)), dir.scale(0.45 + 0.35 * mc.level.random.nextFloat()).add(gauss(mc.level, 0.07))));
+            // 총구 연기: 앞으로 세게 뿜어진 뒤 공기에 막혀 멈추며 둥글게 퍼짐 (가까울수록 진하고 작게)
+            int puffs = 3 + (int) (size * 2.5f);
+            for (int i = 0; i < puffs; i++) {
+                float k = i / (float) puffs;
+                mc.particleEngine.add(new Smoke(mc.level, p.from().add(dir.scale(0.05 + k * 0.25 * size)), dir.scale((0.08 + 0.2 * (1 - k)) * size * (0.7 + 0.6 * mc.level.random.nextFloat()))
+                        .add(gauss(mc.level, 0.015)), 0.05f * size, (0.3f + 0.35f * k) * (0.6f + 0.5f * size), 0.38f - 0.12f * k, 14 + mc.level.random.nextInt(16), 0.78f));
+            }
+            // 옆으로 새는 얇은 연기 (총구 제퇴기 쪽)
+            Vec3 side = dir.cross(new Vec3(0, 1, 0));
+            if (side.lengthSqr() > 1e-6) {
+                side = side.normalize();
+                for (int sgn = -1; sgn <= 1; sgn += 2)
+                    mc.particleEngine.add(new Smoke(mc.level, p.from(), side.scale(0.06 * sgn * size).add(dir.scale(0.03)).add(0, 0.01, 0), 0.04f * size, 0.22f * size + 0.1f, 0.22f, 10 + mc.level.random.nextInt(8), 0.8f));
+            }
+            // 연사로 총열이 달아오르면 총구에서 가는 연기가 피어오름
+            int heat = HEAT.merge(p.shooter(), 6, Integer::sum);
+            if (heat > 24) {
+                Vec3 at0 = p.from();
+                for (int i = 0; i < 2; i++) {
+                    double when = com.tycooncraft.client.gun.GunCues.now() + 0.12 + i * 0.22 + mc.level.random.nextFloat() * 0.1;
+                    DELAYED.add(new Object[]{when, (Runnable) () -> {
+                        if (mc.level == null) return;
+                        mc.particleEngine.add(new Smoke(mc.level, at0.add(gauss(mc.level, 0.02)), new Vec3(0, 0.025, 0).add(gauss(mc.level, 0.004)), 0.03f, 0.22f, 0.16f, 30 + mc.level.random.nextInt(20), 0.85f));
+                    }});
+                }
+            }
+            // 큰 총(저격·대물·기관포)은 땅 가까이서 쏘면 바닥 흙먼지가 둥글게 일어남
+            if (p.speed() >= 28 || p.kind() == 3) {
+                var gh = mc.level.clip(new net.minecraft.world.level.ClipContext(p.from(), p.from().add(0, -1.9, 0), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+                if (gh.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                    BlockState gs = mc.level.getBlockState(gh.getBlockPos());
+                    int col = gs.getMapColor(mc.level, gh.getBlockPos()).col;
+                    float cr = ((col >> 16) & 255) / 255f, cg = ((col >> 8) & 255) / 255f, cb = (col & 255) / 255f;
+                    Vec3 g0 = gh.getLocation().add(0, 0.1, 0);
+                    for (int i = 0; i < 10; i++) {
+                        double a = i * Math.PI * 2 / 10 + mc.level.random.nextFloat() * 0.4;
+                        Vec3 v = new Vec3(Math.cos(a), 0, Math.sin(a)).scale(0.12 + 0.08 * mc.level.random.nextFloat()).add(dir.x * 0.08, 0.01, dir.z * 0.08);
+                        mc.particleEngine.add(new Smoke(mc.level, g0, v, 0.12f, 0.7f, 0.35f, 24 + mc.level.random.nextInt(16), 1f).color(0.55f + cr * 0.45f, 0.55f + cg * 0.45f, 0.55f + cb * 0.45f));
+                    }
+                }
+            }
         } else {   // 소음기: 옅은 김만
             mc.particleEngine.add(new Smoke(mc.level, p.from(), dir.scale(0.03), 0.04f, 0.2f, 0.12f, 12, 0.8f));
         }
@@ -107,6 +149,9 @@ public final class BulletFx {
     }
 
     private static final java.util.Map<Integer, Long> lastShellTick = new java.util.HashMap<>();
+    /** 쏜 사람별 총열 열 (쏠 때마다 +6, 틱마다 -1) */
+    private static final java.util.Map<Integer, Integer> HEAT = new java.util.HashMap<>();
+    public static int holes, bloodDrops;
     private static final java.util.List<Object[]> DELAYED = new java.util.ArrayList<>();
 
     /** 늦게 나오는 탄피 (펌프·노리쇠) */
@@ -121,6 +166,13 @@ public final class BulletFx {
             }
         }
         if (lastShellTick.size() > 256) lastShellTick.clear();
+    }
+
+    /** 틱마다: 총열 식히기 */
+    public static void coolBarrels() {
+        if (HEAT.isEmpty()) return;
+        HEAT.replaceAll((k, v) -> v - 1);
+        HEAT.values().removeIf(v -> v <= 0);
     }
 
     static Vec3 gauss(ClientLevel l, double s) {
@@ -447,9 +499,15 @@ public final class BulletFx {
                     for (int i = 0; i < 6; i++) Minecraft.getInstance().particleEngine.add(new Spark(level, to, back.scale(0.2).add(gauss(level, 0.12)).add(0, 0.08, 0)));
                     level.playLocalSound(to.x, to.y, to.z, ModSounds.BULLET_IMPACT_METAL.get(), SoundSource.PLAYERS, 0.6f, 1.0f + random.nextFloat() * 0.2f, false);
                 } else {
+                    // v0.43.35 피: 맞은 쪽으로 옅은 안개 + 총알 방향으로 뿜어져 떨어지는 핏방울
                     for (int i = 0; i < 3; i++)
-                        Minecraft.getInstance().particleEngine.add(new Smoke(level, to, back.scale(0.04).add(gauss(level, 0.02)), 0.05f, 0.28f, 0.32f, 10 + random.nextInt(6), 1f)
-                                .color(0.55f, 0.08f, 0.07f));
+                        Minecraft.getInstance().particleEngine.add(new Smoke(level, to, back.scale(0.04).add(gauss(level, 0.02)), 0.05f, 0.3f, 0.36f, 10 + random.nextInt(6), 1f)
+                                .color(0.5f, 0.05f, 0.05f));
+                    for (int i = 0; i < 3; i++)
+                        Minecraft.getInstance().particleEngine.add(new Smoke(level, to, dir.scale(0.08 + 0.06 * i).add(gauss(level, 0.02)), 0.04f, 0.22f, 0.3f, 8 + random.nextInt(5), 1f)
+                                .color(0.45f, 0.04f, 0.04f));
+                    for (int i = 0; i < 6 + random.nextInt(5); i++)
+                        Minecraft.getInstance().particleEngine.add(new Blood(level, to, dir.scale(0.12 + 0.12 * random.nextFloat()).add(gauss(level, 0.07)).add(0, 0.05, 0)));
                 }
                 return;
             }
@@ -458,10 +516,15 @@ public final class BulletFx {
             BlockState st = level.getBlockState(bp);
             if (st.isAir()) return;
             Vec3 back = dir.scale(-1);
-            // 작은 파편 몇 개 + 블록 색 흙먼지가 튀어나와 퍼짐
-            for (int i = 0; i < 4; i++)
+            // v0.43.35 탄흔: 맞은 면에 구멍 자국 (20초 뒤 사라짐)
+            var face = level.clip(new net.minecraft.world.level.ClipContext(to.subtract(dir.scale(0.3)), to.add(dir.scale(0.3)), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+            if (face.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && !st.is(BlockTags.LEAVES) && !st.canBeReplaced())
+                Minecraft.getInstance().particleEngine.add(new Hole(level, face.getLocation(), face.getDirection(), face.getBlockPos()));
+            // 파편이 튀어나오고 블록 색 흙먼지가 맞은 면에서 원뿔처럼 퍼짐
+            for (int i = 0; i < 7; i++)
                 level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, st), to.x, to.y, to.z,
-                        back.x * 0.12 + random.nextGaussian() * 0.06, back.y * 0.12 + 0.08 + random.nextGaussian() * 0.05, back.z * 0.12 + random.nextGaussian() * 0.06);
+                        back.x * 0.18 + random.nextGaussian() * 0.08, back.y * 0.18 + 0.12 + random.nextGaussian() * 0.06, back.z * 0.18 + random.nextGaussian() * 0.08);
             int col = st.getMapColor(level, bp).col;
             float cr = ((col >> 16) & 255) / 255f, cg = ((col >> 8) & 255) / 255f, cb = (col & 255) / 255f;
             for (int i = 0; i < 4; i++)
@@ -501,9 +564,105 @@ public final class BulletFx {
         }
     }
 
-    /** 총구 화염: 아주 짧게(1~2틱) 번쩍 — 정면에선 꽃잎 모양 섬광, 옆에선 앞으로 뻗는 화염 혀 */
+    /** v0.43.35 탄흔: 맞은 면에 붙는 구멍 자국. 20초 뒤 서서히 사라지고, 너무 많으면 오래된 것부터 지움 */
+    static final java.util.ArrayDeque<Hole> HOLES = new java.util.ArrayDeque<>();
+
+    static final class Hole extends Particle {
+        final TextureAtlasSprite sp = fx("tc_hole_" + random.nextInt(2));
+        final Direction n;
+        final BlockPos lightAt;
+        final float size = 0.07f + random.nextFloat() * 0.04f, rot = random.nextFloat() * Mth.TWO_PI;
+        final double off = 0.0015 + random.nextInt(4) * 0.0004;
+
+        Hole(ClientLevel level, Vec3 at, Direction n, BlockPos bp) {
+            super(level, at.x, at.y, at.z);
+            this.n = n;
+            this.lightAt = bp.relative(n);
+            lifetime = 400;
+            hasPhysics = false;
+            gravity = 0;
+            setBoundingBox(new AABB(at, at).inflate(0.2));
+            HOLES.addLast(this);
+            while (HOLES.size() > 160) HOLES.pollFirst().remove();
+            holes++;
+        }
+
+        @Override
+        public void tick() {
+            if (age++ >= lifetime || level.getBlockState(lightAt.relative(n.getOpposite())).isAir()) {   // 블록이 부서지면 같이 사라짐
+                remove();
+                HOLES.remove(this);
+            }
+        }
+
+        @Override
+        public void render(VertexConsumer vc, Camera cam, float pt) {
+            float t = (age + pt) / lifetime;
+            float a = t > 0.85f ? (1 - t) / 0.15f : 1f;
+            Vec3 nv = new Vec3(n.getStepX(), n.getStepY(), n.getStepZ());
+            Vec3 u = Math.abs(nv.y) > 0.5 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+            Vec3 v = nv.cross(u).normalize();
+            u = v.cross(nv).normalize();
+            double cs = Math.cos(rot) * size, sn = Math.sin(rot) * size;
+            Vec3 du = u.scale(cs).add(v.scale(sn)), dv = v.scale(cs).subtract(u.scale(sn));
+            Vec3 c = new Vec3(x, y, z).add(nv.scale(off)).subtract(cam.getPosition());
+            int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, lightAt);
+            Vec3[] q = {c.subtract(du).subtract(dv), c.subtract(du).add(dv), c.add(du).add(dv), c.add(du).subtract(dv)};
+            float[][] uv = {{sp.getU0(), sp.getV1()}, {sp.getU0(), sp.getV0()}, {sp.getU1(), sp.getV0()}, {sp.getU1(), sp.getV1()}};
+            // 앞뒤 모두 보이게 두 번 (감기 순서 반대)
+            for (int i = 0; i < 4; i++) vc.addVertex((float) q[i].x, (float) q[i].y, (float) q[i].z).setUv(uv[i][0], uv[i][1]).setColor(1f, 1f, 1f, 0.9f * a).setLight(light);
+            for (int i = 3; i >= 0; i--) vc.addVertex((float) q[i].x, (float) q[i].y, (float) q[i].z).setUv(uv[i][0], uv[i][1]).setColor(1f, 1f, 1f, 0.9f * a).setLight(light);
+        }
+
+        @Override
+        public ParticleRenderType getRenderType() {
+            return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        }
+    }
+
+    /** v0.43.35 핏방울: 뿜어져 나가 중력으로 떨어지고 바닥에 닿으면 멈췄다 사라짐 */
+    static final class Blood extends Particle {
+        final TextureAtlasSprite sp = fx("tc_blood");
+        final float size = 0.025f + random.nextFloat() * 0.03f;
+
+        Blood(ClientLevel level, Vec3 at, Vec3 vel) {
+            super(level, at.x, at.y, at.z);
+            xd = vel.x;
+            yd = vel.y;
+            zd = vel.z;
+            lifetime = 18 + random.nextInt(14);
+            gravity = 0;
+            hasPhysics = true;
+            bloodDrops++;
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            yd -= 0.035;
+            xd *= 0.94;
+            zd *= 0.94;
+            if (onGround) {
+                xd = zd = yd = 0;
+            }
+        }
+
+        @Override
+        public void render(VertexConsumer vc, Camera cam, float pt) {
+            Vec3 p = new Vec3(Mth.lerp(pt, xo, x), Mth.lerp(pt, yo, y), Mth.lerp(pt, zo, z));
+            float t = Mth.clamp((age + pt) / lifetime, 0, 1);
+            billboard(vc, cam, p, size, 0, sp, 0.75f, 0.06f, 0.05f, 1f - t * t, getLightColor(pt));
+        }
+
+        @Override
+        public ParticleRenderType getRenderType() {
+            return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        }
+    }
+
+    /** 총구 화염: 아주 짧게(1~2틱) 번쩍 — 정면에선 갈래진 별 모양 섬광, 옆에선 충격파 마디가 있는 화염 혀 */
     static final class Flash extends Particle {
-        final TextureAtlasSprite front = fx("tc_flash_" + random.nextInt(2)), side = fx("tc_flash_side"), glow = fx("tc_glow");
+        final TextureAtlasSprite front = fx("tc_flash_" + random.nextInt(3)), side = fx("tc_flash_side_" + random.nextInt(2)), glow = fx("tc_glow"), soft = fx("tc_glow_soft");
         final Vec3 dir;
         final float size;
         final int kind;
@@ -532,10 +691,14 @@ public final class BulletFx {
             float s = size * (0.6f + 0.4f * k);
             boolean fire = kind == 1;
             float g = fire ? 0.6f : 0.85f, b = fire ? 0.35f : 0.6f;
-            billboard(vc, camera, c.add(dir.scale(0.08 * s)), 0.55f * s, roll, glow, 1f, g, b, 0.45f * k, 0xF000F0);      // 주변 빛 번짐
-            billboard(vc, camera, c.add(dir.scale(0.1 * s)), 0.3f * s, roll, front, 1f, 1f, 1f, k, 0xF000F0);           // 정면 섬광
-            billboard(vc, camera, c.add(dir.scale(0.1 * s)), 0.12f * s, -roll, glow, 1f, 1f, 0.9f, k, 0xF000F0);       // 하얀 심
-            quad(vc, c, c.add(dir.scale(0.55 * s)), camera.getPosition(), 0.09f * s, 1f, g, b, 0.9f * k, side, 0f, 1f);  // 앞으로 뻗는 화염 혀
+            // 보는 각도: 정면에서 보면 별 모양이 크게, 옆에서 보면 앞으로 뻗는 화염 혀가 길게
+            Vec3 toCam = camera.getPosition().subtract(c);
+            float facing = toCam.lengthSqr() > 1e-6 ? (float) Math.abs(toCam.normalize().dot(dir)) : 1f;
+            billboard(vc, camera, c.add(dir.scale(0.12 * s)), 0.6f * s, roll, soft, 1f, g * 0.9f, b * 0.7f, 0.28f * k, 0xF000F0);   // 주변 공기까지 번지는 빛 (가장자리 없이 부드럽게)
+            billboard(vc, camera, c.add(dir.scale(0.1 * s)), (0.24f + 0.16f * facing) * s, roll, front, 1f, 1f, 1f, k, 0xF000F0);   // 갈래진 섬광
+            billboard(vc, camera, c.add(dir.scale(0.06 * s)), 0.1f * s, -roll, glow, 1f, 1f, 0.95f, k, 0xF000F0);                 // 하얗게 타는 심
+            float len = (0.45f + 0.35f * (1 - facing)) * s * (kind == 3 ? 1.3f : 1f);
+            quad(vc, c, c.add(dir.scale(len)), camera.getPosition(), 0.13f * s, 1f, g, b, 0.95f * k, side, 0.25f, 0.75f);   // 충격파 마디가 있는 화염 혀
         }
 
         @Override

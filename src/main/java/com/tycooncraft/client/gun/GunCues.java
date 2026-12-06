@@ -172,6 +172,7 @@ public final class GunCues {
     public static void onTick(ClientTickEvent.Post e) {
         process();
         com.tycooncraft.client.BulletFx.tickDelayed();
+        com.tycooncraft.client.BulletFx.coolBarrels();
     }
 
     /** 동작 시각표 (재장전 비율 / 쏜 뒤 초) */
