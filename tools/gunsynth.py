@@ -228,18 +228,139 @@ def write(path, x):
     tmp = path + '.wav'
     from scipy.io import wavfile
     wavfile.write(tmp, SR, (x * 32767).astype(np.int16))
-    subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', tmp, '-c:a', 'libvorbis', '-q:a', '5', path], check=True)
+    subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', tmp, '-c:a', 'libvorbis', '-q:a', '6', path], check=True)
     os.remove(tmp)
+
+
+# ── v0.43.36 묵직한 총성: 시간-주파수 틀(대역 세기표)대로 잡음을 빚어 만듦 ──
+# 실제 근거리 총성을 분석한 대역별 세기(dB): 저음(20~200Hz)이 가장 세고, 중음(500~1500)이 0.1초 넘게 우르릉 버티며,
+# 고음은 생각보다 약하고 빨리 사라짐. 0.5초쯤 중음 메아리.
+BANDS = [20, 80, 200, 500, 1500, 4000, 9000, 16000]          # 대역 경계 (세기는 각 대역 가운데 값)
+SEGS = [0.0, 0.03, 0.08, 0.15, 0.30, 0.50, 0.60, 0.9]          # 시간 구간 시작점
+LEVELS = np.array([                                              # [구간][대역] dB
+    [-21, -22, -28, -36, -44, -46, -50],
+    [-23, -24, -26, -31, -40, -42, -48],
+    [-27, -28, -29, -30, -40, -44, -53],
+    [-35, -36, -38, -40, -48, -57, -69],
+    [-44, -45, -50, -51, -62, -80, -98],
+    [-49, -51, -52, -45, -59, -79, -97],
+    [-60, -62, -64, -62, -75, -95, -110],
+    [-80, -80, -80, -80, -90, -110, -120]], dtype=float)
+
+
+def heavy(stretch, bass_db, mid_db, hi_db, dur, seed_shift=0.0):
+    """시간을 stretch 배로 늘리고 저·중·고음을 더하고 뺀 묵직한 총성 몸통"""
+    n = int(dur * SR)
+    nper, hop = 1024, 256
+    nz = rng.standard_normal(n + nper)
+    f, tt, Z = signal.stft(nz, SR, nperseg=nper, noverlap=nper - hop)
+    centers = np.sqrt(np.array(BANDS[:-1]) * np.array(BANDS[1:]))
+    lf = np.log10(np.maximum(f, 15))
+    lvl = LEVELS.copy()
+    lvl[:, 0:2] += bass_db
+    lvl[:, 2:4] += mid_db
+    lvl[:, 4:7] += hi_db
+    seg_t = np.array(SEGS) * stretch
+    gain = np.zeros((len(f), len(tt)))
+    for j, tm in enumerate(tt):
+        k = np.interp(tm, seg_t, np.arange(len(SEGS)))
+        k0 = int(min(np.floor(k), len(SEGS) - 2)); w = k - k0
+        row = lvl[k0] * (1 - w) + lvl[k0 + 1] * w
+        gain[:, j] = np.interp(lf, np.log10(centers), row, left=row[0] - 6, right=row[-1] - 20)
+    g = 10 ** (gain / 20)
+    # 시작 순간(첫 몇 ms)이 뭉개지지 않게: 첫 프레임 직전은 0
+    _, y = signal.istft(Z * g, SR, nperseg=nper, noverlap=nper - hop)
+    y = y[:n]
+    att = np.clip(t(n) / 0.0008, 0, 1)
+    return y * att
+
+
+def pressure(f0=38, amp=1.0, at=0.0):
+    """폭풍이 몸을 치는 큰 저음 압력파: 한두 번 크게 출렁"""
+    n = int(0.12 * SR)
+    tt = t(n)
+    w = np.sin(2 * np.pi * f0 * tt) * np.exp(-tt / (1.4 / f0))
+    return w * amp
+
+
+HEAVY = {   # stretch, bass, mid, hi, 길이, 압력파(Hz, 세기), 초음속 딱, 기계음(주파수들, 시각, 세기), 메아리 시각, 목표 크기
+    'pistol':  (0.75, -3, 0, -1, 1.0, (48, 0.6), 0.0, ([3000, 4500], 0.04, 0.10), 0.42, 0.30),
+    'smg':     (0.65, -4, 0, 0, 0.8, (52, 0.5), 0.0, ([3400], 0.03, 0.08), 0.38, 0.28),
+    'rifle':   (1.0, 0, 0, 1, 1.3, (40, 0.8), 0.7, ([2600, 3800], 0.05, 0.08), 0.50, 0.33),
+    'lmg':     (0.95, 1, 0, 0, 1.2, (40, 0.8), 0.6, ([2300], 0.045, 0.07), 0.48, 0.32),
+    'dmr':     (1.2, 2, 0, 1, 1.6, (36, 0.9), 0.9, ([2400, 3600], 0.06, 0.08), 0.55, 0.36),
+    'sniper':  (1.5, 4, 1, 1, 2.2, (32, 1.1), 1.2, None, 0.62, 0.40),
+    'rt20':    (1.9, 6, 2, 0, 2.8, (26, 1.4), 1.4, ([1400], 0.08, 0.1), 0.72, 0.42),
+    'shotgun': (1.3, 5, 1, -2, 1.7, (34, 1.2), 0.0, None, 0.55, 0.40),
+    'judge':   (1.05, 3, 0, -1, 1.3, (40, 0.9), 0.0, None, 0.48, 0.36),
+    'minigun': (0.35, -1, 0, 0, 0.32, (50, 0.5), 0.4, None, 0, 0.30),
+}
+
+
+def loud(x, rms_target, drive=2.6):
+    """묵직하고 크게: 세게 몰아붙여(포화) 빽빽하게 만든 뒤 꼭대기를 맞춤"""
+    x = hp(x, 22, 2)
+    x = x / (np.abs(x).max() + 1e-9)
+    x = np.tanh(x * drive) / np.tanh(drive)
+    head = x[:int(0.15 * SR)]
+    x *= rms_target / (np.sqrt((head ** 2).mean()) + 1e-9)
+    # 간단한 리미터: 0.98 넘는 곳만 부드럽게 눌러 줌
+    x = np.where(np.abs(x) > 0.85, np.sign(x) * (0.85 + 0.13 * np.tanh((np.abs(x) - 0.85) / 0.13)), x)
+    return x
+
+
+def fire2(g, var):
+    st, bass, mid, hi, dur, (pf, pa), crack, mech, echo, rms = HEAVY[g]
+    jit = 1 + rng.uniform(-0.07, 0.07)
+    out = heavy(st * jit, bass + rng.uniform(-1, 1), mid, hi + rng.uniform(-1, 1), dur)
+    out = out / (np.abs(out).max() + 1e-9)
+    place(out, pressure(pf * rng.uniform(0.92, 1.08), pa), 0.004)
+    place(out, pressure(pf * 1.3, pa * 0.45), 0.03 * st)          # 두 번째 출렁 (가까운 반사)
+    for k in range(int(rng.integers(2, 5))):                       # 초반 0.15초 안에 겹쳐 오는 반사 '쾅쾅'
+        m = int(0.02 * SR)
+        burst = bp(rng.standard_normal(m), 150, 3000) * env(m, 0.0005, 0.006)
+        place(out, burst * rng.uniform(0.25, 0.5), rng.uniform(0.025, 0.14) * st)
+    if crack:
+        place(out, nwave(0.4 + 0.4 * crack, 1.1 * crack), 0.0)
+    if mech:
+        freqs, at, amp = mech
+        place(out, clank([f * rng.uniform(0.95, 1.05) for f in freqs], amp=amp * 3), at * jit)
+    if echo:
+        src = out[:int(0.12 * SR)].copy()
+        place(out, lp(src, 1200, 2) * 0.22, echo * rng.uniform(0.9, 1.15))
+        place(out, lp(src, 700, 2) * 0.1, echo * 1.8 * rng.uniform(0.9, 1.1))
+    x = loud(out, rms)
+    fn = int(0.05 * SR)
+    x[-fn:] *= np.linspace(1, 0, fn)
+    return x.astype(np.float32)
+
+
+def far2(g, var, supersonic):
+    dur = 3.0 if g in ('sniper', 'rt20', 'shotgun') else 2.5
+    st = {'pistol': 1.4, 'smg': 1.3, 'rifle': 1.8, 'shotgun': 2.0, 'sniper': 2.2, 'rt20': 2.6}[g]
+    out = heavy(st, 6, -2, -30, dur)   # 먼 곳: 고음은 공기가 다 먹음
+    out = out / (np.abs(out).max() + 1e-9)
+    d0 = 0.05 if supersonic else 0.0
+    out = np.concatenate([np.zeros(int(d0 * SR)), out])[:int(dur * SR)]
+    if supersonic:
+        place(out, hp(nwave(0.5, 0.7), 1500, 1), 0.0)
+    src = out[:int(0.4 * SR)].copy()
+    for dl, gn in [(0.45, 0.45), (0.95, 0.28), (1.5, 0.16)]:
+        place(out, lp(src, 400, 2) * gn * rng.uniform(0.8, 1.2), dl * rng.uniform(0.85, 1.15))
+    x = loud(out, 0.24, drive=1.8)
+    fn = int(0.3 * SR)
+    x[-fn:] *= np.linspace(1, 0, fn)
+    return x.astype(np.float32)
 
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    for g in GUNS:
+    for g in HEAVY:
         for v in range(1, 5):
-            write(f'{out}/{g}_fire_{v}.ogg', fire(g, v))
+            write(f'{out}/{g}_fire_{v}.ogg', fire2(g, v))
     for g in ['pistol', 'smg', 'rifle', 'shotgun', 'sniper', 'rt20']:
         for v in range(1, 3):
-            write(f'{out}/{g}_far_{v}.ogg', far(g, v, g in ('rifle', 'sniper', 'rt20')))
+            write(f'{out}/{g}_far_{v}.ogg', far2(g, v, g in ('rifle', 'sniper', 'rt20')))
     for v in range(1, 4):
         write(f'{out}/silenced_fire_{v}.ogg', silenced(v))
         write(f'{out}/bullet_whiz_{v}.ogg', whiz(v))
