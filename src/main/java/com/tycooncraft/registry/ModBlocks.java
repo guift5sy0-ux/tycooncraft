@@ -66,6 +66,9 @@ public final class ModBlocks {
     // ── 운반 (v0.43.30 되살림) ──
     public static final DeferredBlock<com.tycooncraft.block.ConveyorBlock> CONVEYOR = BLOCKS.register("conveyor",
             () -> new com.tycooncraft.block.ConveyorBlock(machineProps().strength(1.0f).noOcclusion()));
+    public static final DeferredBlock<com.tycooncraft.block.CheckpointBlock> CHECKPOINT = BLOCKS.register("checkpoint",
+            () -> new com.tycooncraft.block.CheckpointBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(3.5f, 6f).noOcclusion()
+                    .lightLevel(s -> s.getValue(com.tycooncraft.block.CheckpointBlock.ALARM) ? 12 : 3)));
     public static final DeferredBlock<com.tycooncraft.block.SlopeConveyorBlock> SLOPE_CONVEYOR = BLOCKS.register("slope_conveyor",
             () -> new com.tycooncraft.block.SlopeConveyorBlock(machineProps().strength(1.0f).noOcclusion()));
     public static final DeferredBlock<com.tycooncraft.ship.ShipMotorBlock> SHIP_MOTOR = BLOCKS.register("ship_motor",

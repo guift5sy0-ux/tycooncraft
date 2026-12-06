@@ -233,6 +233,12 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> EXCHANGE = ITEMS.registerSimpleBlockItem(ModBlocks.EXCHANGE);
     public static final DeferredItem<BlockItem> GUN_WORKBENCH = ITEMS.registerSimpleBlockItem(ModBlocks.GUN_WORKBENCH);
     public static final DeferredItem<BlockItem> CONVEYOR = ITEMS.registerSimpleBlockItem(ModBlocks.CONVEYOR);
+    public static final DeferredItem<BlockItem> CHECKPOINT = ITEMS.register("checkpoint", () -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.CHECKPOINT.get(), new Item.Properties()) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack st, TooltipContext ctx, java.util.List<net.minecraft.network.chat.Component> tip, net.minecraft.world.item.TooltipFlag f) {
+            tip.add(net.minecraft.network.chat.Component.translatable("tooltip.tycooncraft.checkpoint").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    });
     public static final DeferredItem<BlockItem> SLOPE_CONVEYOR = ITEMS.registerSimpleBlockItem(ModBlocks.SLOPE_CONVEYOR);
     public static final DeferredItem<BlockItem> SHIP_MOTOR = ITEMS.registerSimpleBlockItem(ModBlocks.SHIP_MOTOR);
     public static final DeferredItem<BlockItem> SHIP_CORE_ENGINE = ITEMS.registerSimpleBlockItem(ModBlocks.SHIP_CORE_ENGINE);

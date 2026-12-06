@@ -39,6 +39,55 @@ public final class AutoTest {
     static com.tycooncraft.miner.AutoMinerEntity miner;
     static net.minecraft.world.entity.item.ItemEntity beltItem;
     static double beltMaxY;
+
+    // v0.43.38 검문대: 총 든 좀비 → 경보·레드스톤 / 셜커 상자 속 총 → 통과 / 꾸러미 속 탄약 → 경보 / 3초 뒤 꺼짐
+    static void checkpointTest(ServerLevel level, int t) {
+        BlockPos p = new BlockPos(-22, gy, 34);
+        var cb = (com.tycooncraft.block.CheckpointBlock) com.tycooncraft.registry.ModBlocks.CHECKPOINT.get();
+        if (t == 120) {
+            level.setBlockAndUpdate(p, cb.defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.SOUTH));
+            level.setBlockAndUpdate(p.above(), cb.defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.SOUTH)
+                    .setValue(com.tycooncraft.block.CheckpointBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+            z.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+            z.setNoAi(true);
+            z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.PISTOL.get()));
+            level.addFreshEntity(z);
+            level.getBlockState(p).entityInside(level, p, z);
+            var st = level.getBlockState(p);
+            System.out.println("[AUTOTEST] v4338 checkpoint gunZombie alarm=" + st.getValue(com.tycooncraft.block.CheckpointBlock.ALARM) + " upperAlarm=" + level.getBlockState(p.above()).getValue(com.tycooncraft.block.CheckpointBlock.ALARM)
+                    + " redstone=" + level.getBestNeighborSignal(p.east()) + " report=" + com.tycooncraft.block.CheckpointBlock.lastReport);
+            z.discard();
+        }
+        if (t == 125) {   // 셜커 상자 안에 총·탄약 → 못 봄
+            var fp = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+            fp.getInventory().clearContent();
+            var box = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHULKER_BOX);
+            box.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(java.util.List.of(
+                    new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.RIFLE.get()), new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.HEAVY_AMMO.get(), 64))));
+            fp.getInventory().add(box);
+            fp.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 5));
+            fp.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+            int a0 = com.tycooncraft.block.CheckpointBlock.alarms, c0 = com.tycooncraft.block.CheckpointBlock.clears;
+            cb.defaultBlockState().entityInside(level, p, fp);   // 경보 중이 아닌 상태로 판정
+            System.out.println("[AUTOTEST] v4338 checkpoint shulkerHidden alarmed=" + (com.tycooncraft.block.CheckpointBlock.alarms > a0) + " cleared=" + (com.tycooncraft.block.CheckpointBlock.clears > c0));
+        }
+        if (t == 130) {   // 꾸러미 안 탄약은 걸림 (40틱 지나야 같은 사람 다시 검사 → 다른 가짜 플레이어 이름으로)
+            var fp = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "tc_courier"));
+            fp.getInventory().clearContent();
+            var bundle = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BUNDLE);
+            bundle.set(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS, new net.minecraft.world.item.component.BundleContents(java.util.List.of(
+                    new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.LIGHT_AMMO.get(), 16))));
+            fp.getInventory().add(bundle);
+            fp.getInventory().add(new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.FRAG_GRENADE.get(), 2));
+            fp.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+            int a0 = com.tycooncraft.block.CheckpointBlock.alarms;
+            level.getBlockState(p).entityInside(level, p, fp);
+            System.out.println("[AUTOTEST] v4338 checkpoint bundleAmmo alarmed=" + (com.tycooncraft.block.CheckpointBlock.alarms > a0) + " report=" + com.tycooncraft.block.CheckpointBlock.lastReport);
+        }
+        if (t == 200) System.out.println("[AUTOTEST] v4338 checkpoint alarmOffLater=" + !level.getBlockState(p).getValue(com.tycooncraft.block.CheckpointBlock.ALARM)
+                + " redstoneOff=" + (level.getBestNeighborSignal(p.east()) == 0));
+    }
     static boolean beltTopSeen;
     private static CarEntity car;
     private static HelicopterEntity heli;
@@ -209,6 +258,7 @@ public final class AutoTest {
             beltMaxY = Math.max(beltMaxY, beltItem.getY() - gy);
             if (beltItem.getX() > -20 && beltItem.getX() < -18) beltTopSeen = true;
         }
+        if (t == 120 || t == 125 || t == 130 || t == 200) checkpointTest(level, t);
         if (miner != null && (t == 100 || t == 700)) {
             if (beltItem != null) System.out.println("[AUTOTEST] v4331 slope maxY=" + String.format("%.2f", beltMaxY) + " topSeen=" + beltTopSeen + " moved=" + com.tycooncraft.block.SlopeConveyors.MOVED);
             int items = 0;

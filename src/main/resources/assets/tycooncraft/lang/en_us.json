@@ -923,5 +923,11 @@
   "block.tycooncraft.hq_iron": "Iron Plating",
   "block.tycooncraft.hq_emerald": "Glass Emerald Panel",
   "block.tycooncraft.hq_raw_iron": "Rusty Scrap Heap",
-  "block.tycooncraft.hq_coal": "Sooty Rubble"
+  "block.tycooncraft.hq_coal": "Sooty Rubble",
+  "block.tycooncraft.checkpoint": "Security Checkpoint",
+  "tooltip.tycooncraft.checkpoint": "Alarms, glows red and emits redstone when someone walks through carrying guns, ammo or explosives (can't see inside shulker boxes)",
+  "message.tycooncraft.checkpoint.alarm": "🚨 Checkpoint alarm! %s — %s",
+  "message.tycooncraft.checkpoint.clear": "✔ Checkpoint clear",
+  "subtitles.tycooncraft.checkpoint_alarm": "Checkpoint alarm",
+  "subtitles.tycooncraft.checkpoint_clear": "Checkpoint clear"
 }

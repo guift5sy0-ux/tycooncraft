@@ -11,6 +11,8 @@ public final class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, TycoonCraft.MODID);
 
     public static final DeferredHolder<SoundEvent, SoundEvent> PISTOL_FIRE = sound("gun.pistol.fire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHECKPOINT_ALARM = sound("block.checkpoint.alarm");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHECKPOINT_CLEAR = sound("block.checkpoint.clear");
     public static final DeferredHolder<SoundEvent, SoundEvent> BULLET_WHIZ = sound("gun.bullet.whiz");
     public static final DeferredHolder<SoundEvent, SoundEvent> BULLET_IMPACT_STONE = sound("gun.bullet.impact_stone");
     public static final DeferredHolder<SoundEvent, SoundEvent> BULLET_IMPACT_DIRT = sound("gun.bullet.impact_dirt");

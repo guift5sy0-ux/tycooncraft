@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "tycooncraft:light_ammo",
+    "tycooncraft:heavy_ammo",
+    "tycooncraft:shotgun_shell",
+    "tycooncraft:hispano_ammo",
+    "tycooncraft:rocket",
+    "tycooncraft:tank_shell",
+    "tycooncraft:frag_grenade",
+    "tycooncraft:flash_grenade",
+    "tycooncraft:smoke_grenade",
+    "tycooncraft:missile_explosive",
+    "minecraft:tnt",
+    "minecraft:tnt_minecart",
+    "minecraft:end_crystal",
+    "minecraft:fire_charge"
+  ]
+}

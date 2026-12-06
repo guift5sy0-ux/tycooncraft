@@ -380,6 +380,8 @@ public final class AutoTestClient {
                 sp.teleportTo(sp.serverLevel(), -21.5, g + 5.5, 37.5, 160f, 38f);
             });
             case 775 -> shot(mc, "30_miner");
+            case 776 -> serverDo(mc, sp -> sp.teleportTo(sp.serverLevel(), -22.5, g + 1.8, 38.5, 180f, 8f));   // v0.43.38 검문대 정면
+            case 779 -> shot(mc, "30b_checkpoint");
             case 780 -> serverDo(mc, sp -> {
                 sp.getInventory().setItem(4, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.SMOKE_GRENADE.get(), 4));
                 sp.getInventory().setItem(5, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.FLASH_GRENADE.get(), 4));

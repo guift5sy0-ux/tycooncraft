@@ -639,5 +639,20 @@
       "tycooncraft:gun/flame_end_1",
       "tycooncraft:gun/flame_end_2"
     ]
+  },
+  "block.checkpoint.alarm": {
+    "subtitle": "subtitles.tycooncraft.checkpoint_alarm",
+    "sounds": [
+      {
+        "name": "tycooncraft:block/checkpoint_alarm",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "block.checkpoint.clear": {
+    "subtitle": "subtitles.tycooncraft.checkpoint_clear",
+    "sounds": [
+      "tycooncraft:block/checkpoint_clear"
+    ]
   }
 }

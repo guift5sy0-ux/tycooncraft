@@ -1,0 +1,64 @@
+{
+ "variants": {
+  "alarm=false,facing=north,half=lower": {
+   "model": "tycooncraft:block/checkpoint_lower"
+  },
+  "alarm=true,facing=north,half=lower": {
+   "model": "tycooncraft:block/checkpoint_lower_alarm"
+  },
+  "alarm=false,facing=north,half=upper": {
+   "model": "tycooncraft:block/checkpoint_upper"
+  },
+  "alarm=true,facing=north,half=upper": {
+   "model": "tycooncraft:block/checkpoint_upper_alarm"
+  },
+  "alarm=false,facing=east,half=lower": {
+   "model": "tycooncraft:block/checkpoint_lower",
+   "y": 90
+  },
+  "alarm=true,facing=east,half=lower": {
+   "model": "tycooncraft:block/checkpoint_lower_alarm",
+   "y": 90
+  },
+  "alarm=false,facing=east,half=upper": {
+   "model": "tycooncraft:block/checkpoint_upper",
+   "y": 90
+  },
+  "alarm=true,facing=east,half=upper": {
+   "model": "tycooncraft:block/checkpoint_upper_alarm",
+   "y": 90
+  },
+  "alarm=false,facing=south,half=lower": {
+   "model": "tycooncraft:block/checkpoint_lower",
+   "y": 180
+  },
+  "alarm=true,facing=south,half=lower": {
+   "model": "tycooncraft:block/checkpoint_lower_alarm",
+   "y": 180
+  },
+  "alarm=false,facing=south,half=upper": {
+   "model": "tycooncraft:block/checkpoint_upper",
+   "y": 180
+  },
+  "alarm=true,facing=south,half=upper": {
+   "model": "tycooncraft:block/checkpoint_upper_alarm",
+   "y": 180
+  },
+  "alarm=false,facing=west,half=lower": {
+   "model": "tycooncraft:block/checkpoint_lower",
+   "y": 270
+  },
+  "alarm=true,facing=west,half=lower": {
+   "model": "tycooncraft:block/checkpoint_lower_alarm",
+   "y": 270
+  },
+  "alarm=false,facing=west,half=upper": {
+   "model": "tycooncraft:block/checkpoint_upper",
+   "y": 270
+  },
+  "alarm=true,facing=west,half=upper": {
+   "model": "tycooncraft:block/checkpoint_upper_alarm",
+   "y": 270
+  }
+ }
+}

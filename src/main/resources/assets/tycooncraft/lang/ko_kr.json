@@ -923,5 +923,11 @@
   "block.tycooncraft.hq_iron": "철판 장식 블록",
   "block.tycooncraft.hq_emerald": "유리 에메랄드 장식 블록",
   "block.tycooncraft.hq_raw_iron": "녹슨 고철 더미",
-  "block.tycooncraft.hq_coal": "그을린 잡석 더미"
+  "block.tycooncraft.hq_coal": "그을린 잡석 더미",
+  "block.tycooncraft.checkpoint": "검문대",
+  "tooltip.tycooncraft.checkpoint": "가운데를 지나가는 사람·몹의 총·탄약·폭발물을 찾으면 경보 + 빨간 불 + 레드스톤 신호 (셜커 상자 안은 못 봄)",
+  "message.tycooncraft.checkpoint.alarm": "🚨 검문대 경보! %s — %s",
+  "message.tycooncraft.checkpoint.clear": "✔ 검문 통과",
+  "subtitles.tycooncraft.checkpoint_alarm": "검문대 경보",
+  "subtitles.tycooncraft.checkpoint_clear": "검문 통과"
 }
