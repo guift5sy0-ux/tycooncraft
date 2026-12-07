@@ -22,6 +22,17 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 public final class ModBossNerf {
     static final ResourceLocation HP_NERF = TycoonCraft.id("boss_hp_nerf");
     static final ResourceLocation GANG_HP = TycoonCraft.id("gang_hp_nerf");
+    static final ResourceLocation MOB_HP = TycoonCraft.id("mob_rebal_hp");
+    /** v0.43.45 플레이어 총 피해 0.72 → 0.65 에 맞춰 모드 적 몹(보스 포함) 체력·피해 ×0.9 */
+    public static final float MOB_REBAL = 0.9f;
+    public static int mobRebalHits;
+
+    /** 모드 적 몹 (아군 드론 제외). 플라잉 디스트로이어는 코어 체력이라 따로 */
+    public static boolean hostileMod(Entity e) {
+        if (!(e instanceof net.minecraft.world.entity.monster.Monster)) return false;
+        if (e instanceof com.tycooncraft.mob.carrier.MiniDrone md && md.allyClient()) return false;
+        return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace().equals(TycoonCraft.MODID);
+    }
     /** v0.43.42: 카르텔 두목 체력 0.85 → 0.85 × 0.88 (플레이어 총알 피해 12% 하향에 맞춤) */
     public static final float HP_MULT = 0.85f * 0.88f, DMG_MULT = 0.9f, AERIAL_DMG_MULT = 0.75f * VanillaBossBuffs.BOSS_EXTRA;
     /** v0.43.18: 카르텔 보스는 피해 20% 더 하향 (0.9 × 0.8), v0.43.20: 또 20% (× 0.8) */
@@ -43,8 +54,15 @@ public final class ModBossNerf {
         if (event.getLevel().isClientSide || !(event.getEntity() instanceof LivingEntity e)) return;
         AttributeInstance mh = e.getAttribute(Attributes.MAX_HEALTH);
         rebase(e, mh);
-        if (e instanceof GunnerEntity g && g.kind().gang() && mh != null && !mh.hasModifier(GANG_HP)) {   // v0.43.44 갱단원 체력 하향 (이미 있던 것도 비율 유지)
+        if (hostileMod(e) && !(e instanceof com.tycooncraft.mob.carrier.AerialDestroyer) && mh != null && !mh.hasModifier(MOB_HP)) {
             float r = e.getHealth() / e.getMaxHealth();
+            mh.addPermanentModifier(new AttributeModifier(MOB_HP, MOB_REBAL - 1f, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            e.setHealth(Math.max(1f, e.getMaxHealth() * Math.min(1f, r)));
+        }
+        if (e instanceof GunnerEntity g && g.kind().gang() && mh != null
+                && (mh.getModifier(GANG_HP) == null || Math.abs(mh.getModifier(GANG_HP).amount() - (GunnerEntity.GANG_HP - 1f)) > 1e-4)) {   // v0.43.44 갱단원 체력 하향 (이미 있던 것도 비율 유지, 배율 바뀌면 다시)
+            float r = e.getHealth() / e.getMaxHealth();
+            mh.removeModifier(GANG_HP);
             mh.addPermanentModifier(new AttributeModifier(GANG_HP, GunnerEntity.GANG_HP - 1f, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             e.setHealth(Math.max(1f, e.getMaxHealth() * Math.min(1f, r)));
         }
@@ -86,17 +104,21 @@ public final class ModBossNerf {
     public static void onHurt(LivingIncomingDamageEvent event) {
         // v0.43.12: 정찰 디스트로이어의 베기는 난이도와 상관없이 고정 (v0.43.25: 8 → 10)
         if (event.getSource().getDirectEntity() instanceof com.tycooncraft.mob.carrier.ScoutDestroyer && event.getSource().is(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK)) {
-            event.setAmount(10f);
+            event.setAmount(10f * MOB_REBAL);
             return;
         }
         Entity src = event.getSource().getEntity();
         if (src instanceof com.tycooncraft.mob.carrier.AerialDestroyer && src != event.getEntity()) {   // v0.43.21: 플라잉 디스트로이어 자체 피해(추락 폭발 등) 25% 하향
-            event.setAmount(event.getAmount() * AERIAL_DMG_MULT);
+            event.setAmount(event.getAmount() * AERIAL_DMG_MULT * MOB_REBAL);
             return;
         }
         if (src instanceof com.tycooncraft.mob.carrier.MiniDrone md && !md.allyClient() && src != event.getEntity()) {   // v0.43.43 플라잉 디스트로이어의 적 드론도 보스 피해 하향
-            event.setAmount(event.getAmount() * VanillaBossBuffs.BOSS_EXTRA);
+            event.setAmount(event.getAmount() * VanillaBossBuffs.BOSS_EXTRA * MOB_REBAL);
             return;
+        }
+        if (src != null && src != event.getEntity() && hostileMod(src)) {   // v0.43.45 모드 적 몹 전부(보스 포함) 피해 10% 하향
+            event.setAmount(event.getAmount() * MOB_REBAL);
+            mobRebalHits++;
         }
         if (src == null || src == event.getEntity() || !nerfed(src)) return;
         event.setAmount(event.getAmount() * (src instanceof CartelBoss ? CARTEL_DMG_MULT * VanillaBossBuffs.BOSS_EXTRA : DMG_MULT));

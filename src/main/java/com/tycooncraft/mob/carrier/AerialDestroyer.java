@@ -46,7 +46,7 @@ import java.util.List;
  */
 public class AerialDestroyer extends Monster {
     /** v0.28 하향: 동력원 체력 -20% (150→120), 정찰기 최대 2, 드론 최대 6, 드론 피해 -10% */
-    public static final float CORE_HP = 132f,   // v0.43.11: 120 → 150, v0.43.42: 총알 피해 12% 하향에 맞춰 150 × 0.88
+    public static final float CORE_HP = 119f,   // v0.43.11: 120 → 150, v0.43.42: 150 × 0.88 = 132, v0.43.45: × 0.9 = 119
             BLAST = 6f * 1.2f;
     public static final int MAX_SCOUTS = 2, MAX_DRONES = 4,   // v0.43.21: 드론 최대 6 → 4
             HANGAR_EVERY = 260, DRONE_EVERY = 80;
@@ -373,7 +373,7 @@ public class AerialDestroyer extends Monster {
         t.putFloat("Core0", core(0));
         t.putFloat("Core1", core(1));
         t.putFloat("Core2", core(2));
-        t.putInt("HpVer", 1);
+        t.putInt("HpVer", 2);
         if (home != null) t.putLong("Home", home.asLong());
     }
 
@@ -384,8 +384,9 @@ public class AerialDestroyer extends Monster {
             entityData.set(C0, t.getFloat("Core0"));
             entityData.set(C1, t.getFloat("Core1"));
             entityData.set(C2, t.getFloat("Core2"));
-            if (t.getInt("HpVer") < 1)   // v0.43.42 이전에 저장된 것: 코어 체력도 같은 비율로
-                for (int i = 0; i < 3; i++) entityData.set(acc(i), Math.min(CORE_HP, core(i) * 0.88f));
+            int ver = t.getInt("HpVer");   // 예전에 저장된 것: 코어 체력도 같은 비율로
+            float f = (ver < 1 ? 0.88f : 1f) * (ver < 2 ? 0.9f : 1f);
+            if (f < 1f) for (int i = 0; i < 3; i++) entityData.set(acc(i), Math.min(CORE_HP, core(i) * f));
         }
         if (t.contains("Home")) home = BlockPos.of(t.getLong("Home"));
         if (coresAlive() <= 1) startCrash();

@@ -34,10 +34,10 @@ public final class Ballistics {
     public static boolean BULLET_HIT;
     public static final float BULLET_ARMOR_IGNORE = 0.6f;
     /** 방탄조끼 등급별 몸통 총알 피해 감소 */
-    private static final float[] VEST_CUT = {0f, 0.25f, 0.30f, 0.35f, 0.40f};   // v0.43.44: 단계마다 +5%p
+    private static final float[] VEST_CUT = {0f, 0.30f, 0.35f, 0.40f, 0.45f};   // v0.43.44·45: 단계마다 +5%p씩 두 번
     /** 방탄모 등급별 헤드샷 '추가' 피해 감소 + 머리 피해 자체 감소 */
-    private static final float[] HELMET_BONUS_CUT = {0f, 0.34f, 0.42f, 0.50f, 0.58f};   // v0.43.44: +4%p
-    private static final float[] HELMET_CUT = {0f, 0.08f, 0.10f, 0.12f, 0.14f};   // v0.43.44: +2%p
+    private static final float[] HELMET_BONUS_CUT = {0f, 0.38f, 0.46f, 0.54f, 0.62f};   // v0.43.44·45: +4%p씩 두 번
+    private static final float[] HELMET_CUT = {0f, 0.10f, 0.12f, 0.14f, 0.16f};   // v0.43.44·45: +2%p씩 두 번
 
     public static int vestTier(LivingEntity e) {
         ItemStack s = e.getItemBySlot(EquipmentSlot.CHEST);
@@ -63,8 +63,8 @@ public final class Ballistics {
 
     /** v0.31.3: 총알 보호 인챈트 - 4부위 레벨 합 (레벨당 총알 상대 방어력 +1.1) */
     public static final float BULLET_PROT_ARMOR = 1.1f;
-    /** 총알 피해는 방어구·인챈트를 다 합쳐도 최대 80%까지만 줄어듦 (v0.43.42: 70 → 75%, v0.43.44: 80%) */
-    public static final float BULLET_MAX_CUT = 0.80f;
+    /** 총알 피해는 방어구·인챈트를 다 합쳐도 최대 85%까지만 줄어듦 (v0.43.42: 70 → 75%, v0.43.44: 80%, v0.43.45: 85%) */
+    public static final float BULLET_MAX_CUT = 0.85f;
     /** v0.43.42 모드 보스(카르텔 두목·디스트로이어·플라잉 디스트로이어)의 총알은 예전 상한 70% 그대로 — 보스전 난이도 유지 */
     public static final float BOSS_BULLET_MAX_CUT = 0.70f;
     /** 지금 들어가는 총알의 상한 (서버 스레드) */
@@ -100,8 +100,8 @@ public final class Ballistics {
             d = base * mult * (1 - HELMET_CUT[h]);
         } else {
             ItemStack lg = le.getItemBySlot(EquipmentSlot.LEGS), ft = le.getItemBySlot(EquipmentSlot.FEET);
-            float legs = lg.is(ModItems.JUGGERNAUT_LEGGINGS.get()) ? 0.92f : lg.is(ModItems.PANTS_3.get()) ? 0.93f : lg.is(ModItems.PANTS_2.get()) ? 0.94f : lg.is(ModItems.PANTS_1.get()) ? 0.95f : 1f;   // v0.43.44: -1%p
-            float boots = ft.is(ModItems.COMBAT_BOOTS.get()) ? 0.94f : ft.is(ModItems.BOOTS_3.get()) ? 0.95f : ft.is(ModItems.BOOTS_2.get()) ? 0.96f : ft.is(ModItems.BOOTS_1.get()) ? 0.97f : 1f;
+            float legs = lg.is(ModItems.JUGGERNAUT_LEGGINGS.get()) ? 0.91f : lg.is(ModItems.PANTS_3.get()) ? 0.92f : lg.is(ModItems.PANTS_2.get()) ? 0.93f : lg.is(ModItems.PANTS_1.get()) ? 0.94f : 1f;   // v0.43.44: -1%p
+            float boots = ft.is(ModItems.COMBAT_BOOTS.get()) ? 0.93f : ft.is(ModItems.BOOTS_3.get()) ? 0.94f : ft.is(ModItems.BOOTS_2.get()) ? 0.95f : ft.is(ModItems.BOOTS_1.get()) ? 0.96f : 1f;
             d = base * (1 - VEST_CUT[vestTier(le)]) * legs * boots;
         }
         BULLET_RAW = raw;

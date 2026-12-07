@@ -57,7 +57,7 @@ public class GunnerEntity extends Monster implements RangedAttackMob {
         final float damage, spread;
         final int pellets, interval, range, follow;
 
-        /** v0.43.44 갱단원(갱단원·무법자·집행자·돌격대·저격수): 체력 ×0.88, 총 피해 ×0.85. 용병·카르텔 두목은 제외 */
+        /** v0.43.44·45 갱단원(갱단원·무법자·집행자·돌격대·저격수): 체력 ×0.88², 총 피해 ×0.85². 용병·카르텔 두목은 제외 */
         public boolean gang() {
             return this == GANGSTER || this == OUTLAW || this == ENFORCER || this == BRUTE || this == MARKSMAN;
         }
@@ -90,7 +90,7 @@ public class GunnerEntity extends Monster implements RangedAttackMob {
         goalSelector.addGoal(1, turretGoal = com.tycooncraft.turret.TurretHuntGoal.ranged(this, kind.shotDamage() * kind.pellets, kind.range, kind.interval, this::fireSound));   // 포탑 먼저
     }
 
-    public static final float GANG_DMG = 0.85f, GANG_HP = 0.88f;
+    public static final float GANG_DMG = 0.85f * 0.85f, GANG_HP = 0.88f * 0.88f;   // v0.43.45: 한 번 더
 
     public Kind kind() {
         return kind;
