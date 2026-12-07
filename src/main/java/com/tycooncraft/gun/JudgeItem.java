@@ -25,7 +25,7 @@ import java.util.List;
 /**
  * 날카로운 반자동 "이계의 심판자".
  * - 관통 없음, 헤드샷 1.8배, 보라빛 공허 탄도
- * - 맞은 대상에 "심판의 표식"(발광 3초). 표식이 있는 대상을 다시 맞히면 심판: 번개 + 방어 무시 피해 6 (대상마다 재사용 6초)
+ * - 맞은 대상에 "심판의 표식"(발광 3초). 표식이 있는 대상을 다시 맞히면 심판: 번개 + 방어 무시 피해 4 (대상마다 재사용 6초)
  * - 내구도 500: 한 발마다 1 소모, 다 닳으면 총이 터짐. 모루에서 네더라이트 주괴로 수리, 수선 인챈트 가능
  * - 총열 아래 날: 근접 공격 피해 12
  */
@@ -109,7 +109,7 @@ public class JudgeItem extends GunItem {
                 }
             }
             le.invulnerableTime = 0;
-            le.hurt(level.damageSources().indirectMagic(player, player), 6f);
+            le.hurt(level.damageSources().indirectMagic(player, player), 4f);   // v0.43.47: 6 → 4
             level.sendParticles(ParticleTypes.END_ROD, le.getX(), le.getY() + le.getBbHeight() * 0.5, le.getZ(), 30, 0.4, 0.8, 0.4, 0.15);
             level.playSound(null, le.getX(), le.getY(), le.getZ(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 2.5f, 1.2f);
             {} /* v0.18.9: 전투 안내 문구 제거 */

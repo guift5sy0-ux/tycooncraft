@@ -229,7 +229,7 @@
   "message.tycooncraft.miner.too_hard": "Auto excavator: %s is too hard, stopped",
   "item.tycooncraft.judge": "Sharp Semi-Auto Otherworld Judge",
   "tooltip.tycooncraft.judge.lore": "A judgment forged beyond the End",
-  "tooltip.tycooncraft.judge.mark": "Hits mark the target (3 s) → hit again for Judgment (lightning + 6 armor-piercing damage, 6 s per-target cooldown)",
+  "tooltip.tycooncraft.judge.mark": "Hits mark the target (3 s) → hit again for Judgment (lightning + 4 armor-piercing damage, 6 s per-target cooldown)",
   "tooltip.tycooncraft.judge.blade": "Underbarrel blade: 12 melee damage",
   "message.tycooncraft.judge.judgment": "⚡ Judgment!",
   "tooltip.tycooncraft.judge.durability": "Durability %s / %s — explodes when worn out · repair with netherite ingots on an anvil",

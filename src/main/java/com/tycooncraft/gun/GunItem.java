@@ -111,15 +111,30 @@ public class GunItem extends Item {
     /** v0.43.42 방어 상한 75% 와 함께 플레이어 총알 피해 전체 12% 하향, v0.43.43: 20% 하향 (화염방사기 제외) */
     public static final float BULLET_SCALE = 0.65f;   // v0.43.44: 0.80 → 0.72, v0.43.45: 0.65 (RT-20 은 0.72 그대로)
     public static final float RT20_SCALE = 0.72f;
-    /** v0.43.46 고연사(미니건·경기관총·쌍권총) ×0.8, 볼트액션(저격총·RT-20) ×1.35 */
-    public static final float RAPID_NERF = 0.8f, BOLT_BUFF = 1.35f;
+    /** v0.43.46 볼트액션 RT-20 ×1.35 */
+    public static final float BOLT_BUFF = 1.35f;
+
+    /**
+     * v0.43.47 총별 배율: 무빙하는 상대(좌우 ADAD, 0.2초 늦게 따라가는 정조준)를 거리 6·15·30 블록에서
+     * 시뮬레이션해 각 총이 잘 맞는 거리에서 비슷하게(저거넛+총알 보호 IV 기준 7~13초) 잡히도록 맞춤.
+     */
+    public float gunMult() {
+        // 쌍권총·경기관총 1.0 (v0.43.46 의 ×0.8 되돌림), RT-20 은 위 BOLT_BUFF
+        if (this == com.tycooncraft.registry.ModItems.PISTOL.get()) return 1.2f;
+        if (this == com.tycooncraft.registry.ModItems.SMG.get()) return 1.35f;
+        if (this == com.tycooncraft.registry.ModItems.MINIGUN.get()) return 0.85f;
+        if (this == com.tycooncraft.registry.ModItems.VSS.get()) return 1.3f;
+        if (this == com.tycooncraft.registry.ModItems.JUDGE.get()) return 0.9f;
+        if (this == com.tycooncraft.registry.ModItems.SHOTGUN.get()) return 1.7f;
+        if (this == com.tycooncraft.registry.ModItems.SNIPER.get()) return 1.5f;
+        if (this == com.tycooncraft.registry.ModItems.RIFLE.get()) return 1.15f;
+        if (this == com.tycooncraft.registry.ModItems.DMR.get()) return 1.25f;
+        return 1f;
+    }
 
     public float damage(ItemStack stack) {
         if (this == com.tycooncraft.registry.ModItems.RT20.get()) return baseDamage(stack) * RT20_SCALE * BOLT_BUFF;
-        if (this == com.tycooncraft.registry.ModItems.SNIPER.get()) return baseDamage(stack) * BULLET_SCALE * BOLT_BUFF;
-        if (this == com.tycooncraft.registry.ModItems.MINIGUN.get() || this == com.tycooncraft.registry.ModItems.LMG.get()
-                || this == com.tycooncraft.registry.ModItems.DUAL_PISTOLS.get()) return baseDamage(stack) * BULLET_SCALE * RAPID_NERF;
-        if (!(this instanceof FlamethrowerItem)) return baseDamage(stack) * BULLET_SCALE;
+        if (!(this instanceof FlamethrowerItem)) return baseDamage(stack) * BULLET_SCALE * gunMult();
         return baseDamage(stack);
     }
 

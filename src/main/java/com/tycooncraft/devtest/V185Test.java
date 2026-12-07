@@ -1867,7 +1867,9 @@ public final class V185Test {
                 + " juggArmor=" + ((net.minecraft.world.item.ArmorItem) ModItems.VEST_4.get()).getDefense() + " rt20=" + ((com.tycooncraft.gun.GunItem) ModItems.RT20.get()).damage(new ItemStack(ModItems.RT20.get())) + " sniper=" + ((com.tycooncraft.gun.GunItem) ModItems.SNIPER.get()).damage(new ItemStack(ModItems.SNIPER.get()))
                 + " minigun=" + ((com.tycooncraft.gun.GunItem) ModItems.MINIGUN.get()).damage(new ItemStack(ModItems.MINIGUN.get()))
                 + " lmg=" + ((com.tycooncraft.gun.GunItem) ModItems.LMG.get()).damage(new ItemStack(ModItems.LMG.get()))
-                + " dual=" + ((com.tycooncraft.gun.GunItem) ModItems.DUAL_PISTOLS.get()).damage(new ItemStack(ModItems.DUAL_PISTOLS.get())) + " cap=" + Ballistics.BULLET_MAX_CUT);
+                + " dual=" + ((com.tycooncraft.gun.GunItem) ModItems.DUAL_PISTOLS.get()).damage(new ItemStack(ModItems.DUAL_PISTOLS.get()))
+                + " shotgun=" + ((com.tycooncraft.gun.GunItem) ModItems.SHOTGUN.get()).damage(new ItemStack(ModItems.SHOTGUN.get()))
+                + " judge=" + ((com.tycooncraft.gun.GunItem) ModItems.JUDGE.get()).damage(new ItemStack(ModItems.JUDGE.get())) + " cap=" + Ballistics.BULLET_MAX_CUT);
         System.out.println("[AUTOTEST] v4345 mobRebal gang=" + gs.getMaxHealth() + " merc=" + mc.getMaxHealth() + " golem=" + g.getMaxHealth() + " cartel=" + cb.getMaxHealth() + " spider=" + ms.getMaxHealth()
                 + " aerialCore=" + com.tycooncraft.mob.carrier.AerialDestroyer.CORE_HP + " hostile(gs)=" + com.tycooncraft.mob.ModBossNerf.hostileMod(gs));
         gs.discard(); mc.discard();
