@@ -1864,7 +1864,10 @@ public final class V185Test {
         mc.setNoAi(true);
         sl.addFreshEntity(mc);
         System.out.println("[AUTOTEST] v4344 gang hp=" + gs.getMaxHealth() + "/" + gs.getHealth() + " dmg=" + gs.kind().shotDamage() + " merc hp=" + mc.getMaxHealth() + " dmg=" + mc.kind().shotDamage()
-                + " juggArmor=" + ((net.minecraft.world.item.ArmorItem) ModItems.VEST_4.get()).getDefense() + " rt20=" + ((com.tycooncraft.gun.GunItem) ModItems.RT20.get()).damage(new ItemStack(ModItems.RT20.get())) + " sniper=" + ((com.tycooncraft.gun.GunItem) ModItems.SNIPER.get()).damage(new ItemStack(ModItems.SNIPER.get())) + " cap=" + Ballistics.BULLET_MAX_CUT);
+                + " juggArmor=" + ((net.minecraft.world.item.ArmorItem) ModItems.VEST_4.get()).getDefense() + " rt20=" + ((com.tycooncraft.gun.GunItem) ModItems.RT20.get()).damage(new ItemStack(ModItems.RT20.get())) + " sniper=" + ((com.tycooncraft.gun.GunItem) ModItems.SNIPER.get()).damage(new ItemStack(ModItems.SNIPER.get()))
+                + " minigun=" + ((com.tycooncraft.gun.GunItem) ModItems.MINIGUN.get()).damage(new ItemStack(ModItems.MINIGUN.get()))
+                + " lmg=" + ((com.tycooncraft.gun.GunItem) ModItems.LMG.get()).damage(new ItemStack(ModItems.LMG.get()))
+                + " dual=" + ((com.tycooncraft.gun.GunItem) ModItems.DUAL_PISTOLS.get()).damage(new ItemStack(ModItems.DUAL_PISTOLS.get())) + " cap=" + Ballistics.BULLET_MAX_CUT);
         System.out.println("[AUTOTEST] v4345 mobRebal gang=" + gs.getMaxHealth() + " merc=" + mc.getMaxHealth() + " golem=" + g.getMaxHealth() + " cartel=" + cb.getMaxHealth() + " spider=" + ms.getMaxHealth()
                 + " aerialCore=" + com.tycooncraft.mob.carrier.AerialDestroyer.CORE_HP + " hostile(gs)=" + com.tycooncraft.mob.ModBossNerf.hostileMod(gs));
         gs.discard(); mc.discard();
