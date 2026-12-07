@@ -21,7 +21,8 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 @EventBusSubscriber(modid = TycoonCraft.MODID)
 public final class ModBossNerf {
     static final ResourceLocation HP_NERF = TycoonCraft.id("boss_hp_nerf");
-    public static final float HP_MULT = 0.85f, DMG_MULT = 0.9f, AERIAL_DMG_MULT = 0.75f;
+    /** v0.43.42: 카르텔 두목 체력 0.85 → 0.85 × 0.88 (플레이어 총알 피해 12% 하향에 맞춤) */
+    public static final float HP_MULT = 0.85f * com.tycooncraft.gun.GunItem.BULLET_SCALE, DMG_MULT = 0.9f, AERIAL_DMG_MULT = 0.75f;
     /** v0.43.18: 카르텔 보스는 피해 20% 더 하향 (0.9 × 0.8), v0.43.20: 또 20% (× 0.8) */
     public static final float CARTEL_DMG_MULT = DMG_MULT * 0.8f * 0.8f;
     public static int dmgReduced;
@@ -40,6 +41,7 @@ public final class ModBossNerf {
     public static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide || !(event.getEntity() instanceof LivingEntity e)) return;
         AttributeInstance mh = e.getAttribute(Attributes.MAX_HEALTH);
+        rebase(e, mh);
         if (!hpNerfed(e)) {   // 하향 대상이 아닌데 붙어 있으면 떼어냄 (0.43.9 의 적 드론, 0.43.11 의 디스트로이어)
             if (mh != null && mh.hasModifier(HP_NERF)) {
                 float ratio = e.getHealth() / e.getMaxHealth();
@@ -48,10 +50,30 @@ public final class ModBossNerf {
             }
             return;
         }
-        if (mh == null || mh.hasModifier(HP_NERF)) return;
+        if (mh == null) return;
+        var old = mh.getModifier(HP_NERF);
+        if (old != null && Math.abs(old.amount() - (HP_MULT - 1f)) < 1e-4) return;
+        if (old != null) {   // 예전 배율로 붙어 있던 것: 체력 비율 유지하며 바꿈
+            float r = e.getHealth() / e.getMaxHealth();
+            mh.removeModifier(HP_NERF);
+            mh.addPermanentModifier(new AttributeModifier(HP_NERF, HP_MULT - 1f, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            e.setHealth(Math.max(1f, e.getMaxHealth() * Math.min(1f, r)));
+            return;
+        }
         float ratio = e.getMaxHealth() > 0 ? e.getHealth() / e.getMaxHealth() : 1f;
         mh.addPermanentModifier(new AttributeModifier(HP_NERF, HP_MULT - 1f, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         e.setHealth(Math.max(1f, e.getMaxHealth() * Math.min(1f, ratio)));
+    }
+
+    /** v0.43.42 이미 있던 디스트로이어·뮤턴트 거미: 예전 기본 체력이면 새 값으로 (체력 비율 유지) */
+    static void rebase(LivingEntity e, AttributeInstance mh) {
+        if (mh == null) return;
+        double from = e instanceof DestroyerGolem ? DestroyerGolem.OLD_HP : e instanceof MutantSpider ? MutantSpider.OLD_HP : -1;
+        double to = e instanceof DestroyerGolem ? DestroyerGolem.HP : e instanceof MutantSpider ? MutantSpider.HP : -1;
+        if (from < 0 || Math.abs(mh.getBaseValue() - from) > 1e-3) return;
+        float r = e.getHealth() / e.getMaxHealth();
+        mh.setBaseValue(to);
+        e.setHealth(Math.max(1f, e.getMaxHealth() * Math.min(1f, r)));
     }
 
     @SubscribeEvent

@@ -42,9 +42,11 @@ public class MutantSpider extends Spider {
         this.xpReward = 60;
     }
 
+    public static final double HP = 114, OLD_HP = 130;   // v0.43.42: 130 × 0.88
+
     public static AttributeSupplier.Builder attributes() {
         return Spider.createAttributes()
-                .add(Attributes.MAX_HEALTH, 130)   // v0.43.25: 180 → 130
+                .add(Attributes.MAX_HEALTH, HP)   // v0.43.25: 180 → 130, v0.43.42: 114
                 .add(Attributes.ATTACK_DAMAGE, 8.5)
                 .add(Attributes.MOVEMENT_SPEED, 0.34)
                 .add(Attributes.ARMOR, 8)

@@ -108,7 +108,15 @@ public class GunItem extends Item {
         return Math.max(5, Math.round(stats.reloadTicks() * RELOAD_SCALE * (1 - 0.2f * GunEnchants.level(stack, GunEnchants.QUICK_RELOAD)) * GunParts.reloadMult(stack)));
     }
 
+    /** v0.43.42 방어 상한 75% 와 함께 플레이어 총알 피해 전체 12% 하향 (화염방사기 제외) */
+    public static final float BULLET_SCALE = 0.88f;
+
     public float damage(ItemStack stack) {
+        if (!(this instanceof FlamethrowerItem)) return baseDamage(stack) * BULLET_SCALE;
+        return baseDamage(stack);
+    }
+
+    private float baseDamage(ItemStack stack) {
         float sil = silencerTier(stack) == 1 && !stack.is(ModItems.VSS.get()) ? 0.93f : 1f;
         return stats.damage() * damageScale(stack) * (1 + 0.15f * GunEnchants.level(stack, GunEnchants.FIREPOWER)) * sil * com.tycooncraft.blackmarket.IllegalMods.damageMult(stack);
     }

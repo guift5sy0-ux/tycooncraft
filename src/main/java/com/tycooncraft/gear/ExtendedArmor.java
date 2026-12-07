@@ -39,7 +39,7 @@ public final class ExtendedArmor {
                 if (dmg <= 0) return vanillaCut;
                 float tough = (float) le.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
                 float cut = dmg * reduction(eff, tough, dmg);
-                float floor = raw * (1f - com.tycooncraft.gun.Ballistics.BULLET_MAX_CUT);
+                float floor = raw * (1f - com.tycooncraft.gun.Ballistics.curCap);
                 return Mth.clamp(cut, 0f, Math.max(0f, dmg - floor));
             });
             return;

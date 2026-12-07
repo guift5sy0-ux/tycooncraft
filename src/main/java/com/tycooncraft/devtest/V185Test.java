@@ -718,6 +718,7 @@ public final class V185Test {
             System.out.println("[AUTOTEST] v4340 villageHall exhibits=" + exhibits + " row=" + row + " refit=" + n + " now5=" + sl.getBlockState(new BlockPos(hx + 5, villOrigin.getY(), hz + 10)).getBlock()
                     + " again=" + com.tycooncraft.world.VillageRefit.refit(sl, villOrigin.getX(), villOrigin.getY(), villOrigin.getY(), villOrigin.getZ()));
         }
+        rebalance4342(sl, villOrigin.above(40));
         System.out.println("[AUTOTEST] v240 villageBuilt ms=" + (System.nanoTime() - t0) / 1_000_000 + " y=" + villOrigin.getY());
     }
 
@@ -1806,4 +1807,54 @@ public final class V185Test {
     }
 
     private V185Test() {}
+
+    /** v0.43.42 총알 상한 75%·플레이어 총 0.88배·보스 체력 */
+    static void rebalance4342(net.minecraft.server.level.ServerLevel sl, BlockPos at) {
+        var reg = sl.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var bp = reg.getOrThrow(com.tycooncraft.gun.GunEnchants.BULLET_PROTECTION);
+        float[] lost = new float[2];
+        for (int i = 0; i < 2; i++) {
+            Zombie z = EntityType.ZOMBIE.create(sl);
+            z.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5 + i * 6, 0, 0);
+            z.setNoAi(true);
+            Item[] set = {ModItems.HELMET_4.get(), ModItems.VEST_4.get(), ModItems.JUGGERNAUT_LEGGINGS.get(), ModItems.COMBAT_BOOTS.get()};
+            var slots = new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+            for (int k = 0; k < 4; k++) {
+                ItemStack st = new ItemStack(set[k]);
+                st.enchant(bp, 4);
+                z.setItemSlot(slots[k], st);
+            }
+            z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+            z.setHealth(100);
+            sl.addFreshEntity(z);
+            net.minecraft.world.entity.Entity shooter = null;
+            if (i == 1) {
+                shooter = ModEntities.CARTEL_BOSS.get().create(sl);
+                shooter.moveTo(at.getX() + 0.5, at.getY() + 30, at.getZ() + 0.5 + i * 6, 0, 0);
+            }
+            Vec3 c = z.getBoundingBox().getCenter().add(0, -0.3, 0);
+            Ballistics.shoot(sl, shooter, c.add(0, 0, -3), new Vec3(0, 0, 1), 6, 10f, 0, 1.5f, false, false, sl.damageSources().cactus(), e -> true);
+            lost[i] = 100 - z.getHealth();
+            z.discard();
+        }
+        var g = ModEntities.DESTROYER_GOLEM.get().create(sl);
+        g.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(DestroyerGolem.OLD_HP);   // 예전 저장 흉내
+        g.setHealth(125);
+        g.moveTo(at.getX(), at.getY() + 60, at.getZ(), 0, 0);
+        g.setNoAi(true);
+        sl.addFreshEntity(g);
+        var cb = ModEntities.CARTEL_BOSS.get().create(sl);
+        cb.moveTo(at.getX(), at.getY() + 70, at.getZ(), 0, 0);
+        cb.setNoAi(true);
+        sl.addFreshEntity(cb);
+        var ms = ModEntities.MUTANT_SPIDER.get().create(sl);
+        ms.moveTo(at.getX(), at.getY() + 80, at.getZ(), 0, 0);
+        ms.setNoAi(true);
+        sl.addFreshEntity(ms);
+        System.out.println("[AUTOTEST] v4342 rebalance playerShot10=" + lost[0] + " bossShot10=" + lost[1]
+                + " golem=" + g.getMaxHealth() + "/" + g.getHealth() + " cartel=" + cb.getMaxHealth() + " spider=" + ms.getMaxHealth()
+                + " aerialCore=" + com.tycooncraft.mob.carrier.AerialDestroyer.CORE_HP + " pistolDmg=" + ((com.tycooncraft.gun.GunItem) ModItems.PISTOL.get()).damage(new ItemStack(ModItems.PISTOL.get()))
+                + " flameDmg=" + ((com.tycooncraft.gun.GunItem) ModItems.FLAMETHROWER.get()).damage(new ItemStack(ModItems.FLAMETHROWER.get())));
+        g.discard(); cb.discard(); ms.discard();
+    }
 }

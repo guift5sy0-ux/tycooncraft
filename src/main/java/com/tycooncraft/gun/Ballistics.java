@@ -63,8 +63,17 @@ public final class Ballistics {
 
     /** v0.31.3: 총알 보호 인챈트 - 4부위 레벨 합 (레벨당 총알 상대 방어력 +1.1) */
     public static final float BULLET_PROT_ARMOR = 1.1f;
-    /** 총알 피해는 방어구·인챈트를 다 합쳐도 최대 70%까지만 줄어듦 */
-    public static final float BULLET_MAX_CUT = 0.70f;
+    /** 총알 피해는 방어구·인챈트를 다 합쳐도 최대 75%까지만 줄어듦 (v0.43.42: 70 → 75%) */
+    public static final float BULLET_MAX_CUT = 0.75f;
+    /** v0.43.42 모드 보스(카르텔 두목·디스트로이어·플라잉 디스트로이어)의 총알은 예전 상한 70% 그대로 — 보스전 난이도 유지 */
+    public static final float BOSS_BULLET_MAX_CUT = 0.70f;
+    /** 지금 들어가는 총알의 상한 (서버 스레드) */
+    public static float curCap = BULLET_MAX_CUT;
+
+    public static boolean modBoss(Entity e) {
+        return e instanceof com.tycooncraft.mob.CartelBoss || e instanceof com.tycooncraft.mob.DestroyerGolem
+                || e instanceof com.tycooncraft.mob.carrier.AerialDestroyer || e instanceof com.tycooncraft.mob.MutantSpider;
+    }
     /** 지금 들어가는 총알의 '방어구 없을 때' 피해 (서버 스레드, 상한 계산용) */
     public static float BULLET_RAW;
 
@@ -96,7 +105,7 @@ public final class Ballistics {
             d = base * (1 - VEST_CUT[vestTier(le)]) * legs * boots;
         }
         BULLET_RAW = raw;
-        return Math.max(d, raw * (1 - BULLET_MAX_CUT));
+        return Math.max(d, raw * (1 - curCap));
     }
 
     /** 다음 한 발의 총알 모양 (서버 스레드 전용): 종류 0 일반 1 화염 2 심판자 3 기관포, 속도(블록/틱), 소음기 여부 */
@@ -150,6 +159,7 @@ public final class Ballistics {
             blockHit = new BlockHitResult(end, net.minecraft.core.Direction.UP, net.minecraft.core.BlockPos.containing(end), false);
         }
         final Vec3 rayEnd = end;
+        curCap = shooter != null && (modBoss(shooter) || shooter instanceof com.tycooncraft.mob.carrier.MiniDrone md && !md.allyClient()) ? BOSS_BULLET_MAX_CUT : BULLET_MAX_CUT;
         AABB box = new AABB(from, end).inflate(1.0);
         List<EntityHitResult> hits = new ArrayList<>();
         for (Entity e : level.getEntities(shooter, box, e -> e.isAlive() && e.isPickable() && !e.isSpectator() && extraFilter.test(e))) {
