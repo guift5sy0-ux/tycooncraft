@@ -954,5 +954,19 @@
   "subtitles.tycooncraft.chainsaw.start": "Chainsaw starts",
   "subtitles.tycooncraft.chainsaw.run": "Chainsaw engine",
   "subtitles.tycooncraft.chainsaw.stop": "Chainsaw stops",
-  "subtitles.tycooncraft.chainsaw.cut": "Chainsaw bites"
+  "subtitles.tycooncraft.chainsaw.cut": "Chainsaw bites",
+  "item.tycooncraft.truck": "Cargo Truck",
+  "entity.tycooncraft.truck": "Cargo Truck",
+  "hud.tycooncraft.name.truck": "Tycoon Cargo",
+  "tooltip.tycooncraft.truck": "Right-click ground to place · 2 seats · 108-slot cargo box (sneak + right-click) · cargo spills if destroyed",
+  "container.tycooncraft.truck_cargo": "Truck Cargo",
+  "item.tycooncraft.vehicle_spikes": "Vehicle Spikes",
+  "item.tycooncraft.vehicle_plating": "Vehicle Plating",
+  "item.tycooncraft.vehicle_bullbar": "Vehicle Bull Bar",
+  "tooltip.tycooncraft.kit_spikes": "Ram damage ×1.6, rams at lower speed, scrapes anything alongside (bleeding)",
+  "tooltip.tycooncraft.kit_plates": "Hull health ×1.6, damage taken -30% (not explosions), top speed -10%",
+  "tooltip.tycooncraft.kit_bullbar": "Ram damage ×1.4, knocks targets further",
+  "tooltip.tycooncraft.kit_how": "Right-click a sedan or truck to fit · returned when you pick the vehicle up",
+  "message.tycooncraft.kit_already": "Already fitted",
+  "message.tycooncraft.kit_installed": "%s fitted"
 }

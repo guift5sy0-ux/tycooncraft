@@ -16,6 +16,7 @@ public final class ClientModEvents {
         event.register(ModMenus.SELL.get(), SellScreen::new);
         event.register(ModMenus.GUN_WORKBENCH.get(), GunWorkbenchScreen::new);
         event.register(ModMenus.MISSILE_LAUNCHER.get(), com.tycooncraft.client.missile.MissileLauncherScreen::new);
+        event.register(ModMenus.TRUCK_CARGO.get(), com.tycooncraft.client.vehicle.TruckCargoScreen::new);
     }
 
     /** v0.32: 총 동작 훅 (공용 코드 → 클라이언트) */

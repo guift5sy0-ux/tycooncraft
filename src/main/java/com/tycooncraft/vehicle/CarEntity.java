@@ -96,9 +96,26 @@ public class CarEntity extends VehicleEntity {
     protected void onRam(Entity e) {
     }
 
-    protected double maxSpeed() {
-        return MAX_SPEED;
+    /** 세단·화물차는 보호구를 달 수 있음 (갱단 트럭 같은 하위 몹 차량 제외) */
+    @Override
+    public boolean acceptsKits() {
+        return getClass() == CarEntity.class || this instanceof TruckEntity;
     }
+
+    protected double kitSpeed() {
+        return hasKit(KIT_PLATES) ? PLATE_SPEED : 1.0;
+    }
+
+    protected double maxSpeed() {
+        return MAX_SPEED * kitSpeed();
+    }
+
+    /** 들이받는 힘 (차종) */
+    protected float ramMult() {
+        return 1f;
+    }
+
+    public static int spikeHits, rams;
 
     protected double accel() {
         return ACCEL;
@@ -117,12 +134,28 @@ public class CarEntity extends VehicleEntity {
     protected void serverTick(Vec3 moved) {
         double sp = moved.horizontalDistance();
         LivingEntity driver = getControllingPassenger();
-        if (driver == null || sp < 0.35) return;
+        if (driver == null) return;
+        boolean spikes = hasKit(KIT_SPIKES), bar = hasKit(KIT_BULLBAR);
+        // v0.43.49 스파이크: 천천히 움직여도 옆에 닿은 것을 긁음 (0.5초마다 3, 사람은 출혈)
+        if (spikes && sp > 0.08 && tickCount % 10 == 0) {
+            for (Entity e : level().getEntities(this, getBoundingBox().inflate(0.45), e -> e instanceof LivingEntity && e.isAlive() && !hasPassenger(e))) {
+                if (e.hurt(damageSources().mobAttack(driver), 3f)) {
+                    com.tycooncraft.gear.Injuries.bleed((LivingEntity) e, 200);
+                    spikeHits++;
+                }
+            }
+        }
+        double min = spikes ? 0.25 : 0.35;
+        if (sp < min) return;
         Vec3 dir = new Vec3(moved.x, 0, moved.z).normalize();
+        float mult = ramMult() * (spikes ? 1.6f : 1f) * (bar ? 1.4f : 1f);   // 스파이크 ×1.6, 불바 ×1.4
         for (Entity e : level().getEntities(this, getBoundingBox().inflate(0.3), e -> e instanceof LivingEntity && e.isAlive() && !hasPassenger(e))) {
-            if (e.hurt(damageSources().mobAttack(driver), (float) (sp * 14))) {
+            if (e.hurt(damageSources().mobAttack(driver), (float) (sp * 14) * mult)) {
                 onRam(e);
-                e.push(dir.x * sp * 1.6, 0.35, dir.z * sp * 1.6);
+                rams++;
+                double kb = bar ? 2.3 : 1.6;
+                e.push(dir.x * sp * kb, 0.35 + (bar ? 0.15 : 0), dir.z * sp * kb);
+                if (spikes && e instanceof LivingEntity le) com.tycooncraft.gear.Injuries.bleed(le, 300);
             }
         }
     }

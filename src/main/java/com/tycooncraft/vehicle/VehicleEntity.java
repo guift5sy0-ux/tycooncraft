@@ -37,6 +37,12 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> HURT = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> EMP = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);
+    /** v0.43.49 보호구 (비트): 1 스파이크, 2 장갑판, 4 불바 */
+    private static final EntityDataAccessor<Byte> KITS = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BYTE);
+    public static final int KIT_SPIKES = 1, KIT_PLATES = 2, KIT_BULLBAR = 4;
+    public static int kitsInstalled;
+    /** 장갑판: 차체 체력 ×1.6, 받는 피해 ×0.7(폭발 제외), 최고 속도 ×0.9 */
+    public static final float PLATE_HP = 1.6f, PLATE_DMG = 0.7f, PLATE_SPEED = 0.9f;
 
     protected float deltaRotation;
     private Vec3 lastServerPos;
@@ -81,6 +87,31 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
         builder.define(DAMAGE, 0f);
         builder.define(HURT, 0);
         builder.define(EMP, 0);
+        builder.define(KITS, (byte) 0);
+    }
+
+    public int kits() {
+        return entityData.get(KITS);
+    }
+
+    public boolean hasKit(int k) {
+        return (kits() & k) != 0;
+    }
+
+    public void setKits(int k) {
+        float frac = healthFraction();
+        entityData.set(KITS, (byte) k);
+        setDamage(effMaxHealth() * (1 - frac));   // 장갑판을 달거나 떼도 체력 비율은 그대로
+    }
+
+    /** 보호구를 달 수 있는 탈것 (바퀴 달린 차) */
+    public boolean acceptsKits() {
+        return false;
+    }
+
+    /** 보호구까지 반영한 차체 체력 */
+    public float effMaxHealth() {
+        return maxHealth() * (hasKit(KIT_PLATES) ? PLATE_HP : 1f);
     }
 
     /** EMP 로 먹통인 남은 틱 (조작·엔진 모두 정지) */
@@ -115,7 +146,7 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
 
     @Override
     public float healthFraction() {
-        return Mth.clamp(1f - getDamage() / maxHealth(), 0f, 1f);
+        return Mth.clamp(1f - getDamage() / effMaxHealth(), 0f, 1f);
     }
 
     /** 운전자가 있고 연료가 있으면 시동이 걸린 상태 (양쪽에서 같게 계산됨) */
@@ -399,9 +430,24 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
             if (!level().isClientSide) Fuel.refuel(this, player, hand, getFuel(), maxFuel(), this::setFuel);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
+        if (stack.getItem() instanceof VehicleKitItem kit && acceptsKits()) {   // v0.43.49 보호구 달기
+            if (!level().isClientSide) {
+                if (hasKit(kit.bit)) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.tycooncraft.kit_already"), true);
+                } else {
+                    setKits(kits() | kit.bit);
+                    if (!player.getAbilities().instabuild) stack.shrink(1);
+                    level().playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_USE, SoundSource.NEUTRAL, 0.8f, 0.9f);
+                    level().playSound(null, getX(), getY(), getZ(), SoundEvents.ARMOR_EQUIP_NETHERITE.value(), SoundSource.NEUTRAL, 1f, 0.8f);
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.tycooncraft.kit_installed", stack.isEmpty() ? kit.getDescription() : stack.getHoverName()), true);
+                    kitsInstalled++;
+                }
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (stack.is(ModItems.STEEL_PLATE.get()) && getDamage() > 0) {
             if (!level().isClientSide) {
-                setDamage(getDamage() - maxHealth() * 0.25f);
+                setDamage(getDamage() - effMaxHealth() * 0.25f);
                 if (!player.getAbilities().instabuild) stack.shrink(1);
                 level().playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_USE, SoundSource.NEUTRAL, 0.6f, 1.4f);
             }
@@ -426,12 +472,14 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
             return true;
         }
         entityData.set(HURT, 10);
+        if (!melee && hasKit(KIT_PLATES) && !source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) amount *= PLATE_DMG;   // 장갑판
         setDamage(getDamage() + (melee ? amount * 6f + 2f : amount));
         gameEvent(GameEvent.ENTITY_DAMAGE, attacker);
-        if (getDamage() >= maxHealth()) {
+        if (getDamage() >= effMaxHealth()) {
             ejectPassengers();
             if (melee) {
                 spawnAtLocation(new ItemStack(dropItem()));
+                for (VehicleKitItem k : VehicleKitItem.all()) if (hasKit(k.bit)) spawnAtLocation(new ItemStack(k));   // 회수하면 보호구도 돌려받음
             } else {
                 level().explode(this, getX(), getY() + 0.6, getZ(), 2.5f, Level.ExplosionInteraction.NONE);
             }
@@ -475,6 +523,7 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         entityData.set(FUEL, tag.getInt("Fuel"));
+        entityData.set(KITS, tag.getByte("Kits"));
         setDamage(tag.getFloat("Damage"));
     }
 
@@ -482,5 +531,6 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putInt("Fuel", getFuel());
         tag.putFloat("Damage", getDamage());
+        tag.putByte("Kits", (byte) kits());
     }
 }

@@ -221,6 +221,14 @@ public final class ModItems {
     public static final DeferredItem<Item> RUBBER = ITEMS.registerSimpleItem("rubber");
 
     public static final DeferredItem<Item> FUEL_CANISTER = ITEMS.registerSimpleItem("fuel_canister");
+    public static final DeferredItem<VehicleItem> TRUCK = ITEMS.register("truck",   // v0.43.49
+            () -> new VehicleItem(new Item.Properties(), ModEntities.TRUCK, false, "tooltip.tycooncraft.truck"));
+    public static final DeferredItem<com.tycooncraft.vehicle.VehicleKitItem> KIT_SPIKES = ITEMS.register("vehicle_spikes",
+            () -> new com.tycooncraft.vehicle.VehicleKitItem(new Item.Properties().stacksTo(1), com.tycooncraft.vehicle.VehicleEntity.KIT_SPIKES, "tooltip.tycooncraft.kit_spikes"));
+    public static final DeferredItem<com.tycooncraft.vehicle.VehicleKitItem> KIT_PLATES = ITEMS.register("vehicle_plating",
+            () -> new com.tycooncraft.vehicle.VehicleKitItem(new Item.Properties().stacksTo(1), com.tycooncraft.vehicle.VehicleEntity.KIT_PLATES, "tooltip.tycooncraft.kit_plates"));
+    public static final DeferredItem<com.tycooncraft.vehicle.VehicleKitItem> KIT_BULLBAR = ITEMS.register("vehicle_bullbar",
+            () -> new com.tycooncraft.vehicle.VehicleKitItem(new Item.Properties().stacksTo(1), com.tycooncraft.vehicle.VehicleEntity.KIT_BULLBAR, "tooltip.tycooncraft.kit_bullbar"));
     public static final DeferredItem<VehicleItem> CAR = ITEMS.register("car",
             () -> new VehicleItem(new Item.Properties(), ModEntities.CAR, false, "tooltip.tycooncraft.car"));
     public static final DeferredItem<VehicleItem> HELL_BIKE = ITEMS.register("hell_bike",

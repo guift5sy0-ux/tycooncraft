@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PGE",
+    "PCP",
+    "WWW"
+  ],
+  "key": {
+    "P": {
+      "item": "tycooncraft:iron_plate"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "E": {
+      "item": "tycooncraft:engine"
+    },
+    "C": {
+      "item": "minecraft:chest"
+    },
+    "W": {
+      "item": "tycooncraft:wheel"
+    }
+  },
+  "result": {
+    "id": "tycooncraft:truck",
+    "count": 1
+  }
+}

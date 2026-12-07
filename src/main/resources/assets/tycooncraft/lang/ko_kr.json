@@ -954,5 +954,19 @@
   "subtitles.tycooncraft.chainsaw.start": "전기톱 시동",
   "subtitles.tycooncraft.chainsaw.run": "전기톱 엔진",
   "subtitles.tycooncraft.chainsaw.stop": "전기톱 꺼짐",
-  "subtitles.tycooncraft.chainsaw.cut": "전기톱이 파고듦"
+  "subtitles.tycooncraft.chainsaw.cut": "전기톱이 파고듦",
+  "item.tycooncraft.truck": "화물차",
+  "entity.tycooncraft.truck": "화물차",
+  "hud.tycooncraft.name.truck": "타이쿤 카고",
+  "tooltip.tycooncraft.truck": "땅에 우클릭해 놓기 · 2인승 · 짐칸 108칸 (웅크리고 우클릭) · 부서지면 짐이 쏟아짐",
+  "container.tycooncraft.truck_cargo": "화물차 짐칸",
+  "item.tycooncraft.vehicle_spikes": "차량 스파이크",
+  "item.tycooncraft.vehicle_plating": "차량 장갑판",
+  "item.tycooncraft.vehicle_bullbar": "차량 불바",
+  "tooltip.tycooncraft.kit_spikes": "들이받기 피해 ×1.6, 더 느려도 들이받음, 옆에 닿은 것을 긁음(출혈)",
+  "tooltip.tycooncraft.kit_plates": "차체 체력 ×1.6, 받는 피해 -30% (폭발 제외), 최고 속도 -10%",
+  "tooltip.tycooncraft.kit_bullbar": "들이받기 피해 ×1.4, 더 멀리 밀쳐냄",
+  "tooltip.tycooncraft.kit_how": "세단·화물차에 들고 우클릭해 장착 · 차를 회수하면 돌려받음",
+  "message.tycooncraft.kit_already": "이미 달려 있습니다",
+  "message.tycooncraft.kit_installed": "%s 장착"
 }

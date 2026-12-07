@@ -43,6 +43,7 @@ public class CarRenderer extends EntityRenderer<CarEntity> {
         ps.mulPose(Axis.ZP.rotationDegrees(lean));
         ps.translate(0, -0.45f, 0);
         VehicleModels.body(ps, vc, VehicleModels.CAR_BODY, K, light);
+        TruckRenderer.kits(ps, vc, car, light, VehicleModels.CAR_KIT_SPIKES, VehicleModels.CAR_KIT_PLATES, VehicleModels.CAR_KIT_BULLBAR, 0f);   // v0.43.49 보호구
         ps.popPose();
 
         for (int i = 0; i < 4; i++) {

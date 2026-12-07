@@ -21,5 +21,8 @@ public final class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<com.tycooncraft.missile.MissileLauncherMenu>> MISSILE_LAUNCHER =
             MENUS.register("missile_launcher", () -> IMenuTypeExtension.create(com.tycooncraft.missile.MissileLauncherMenu::new));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<com.tycooncraft.vehicle.TruckCargoMenu>> TRUCK_CARGO =
+            MENUS.register("truck_cargo", () -> IMenuTypeExtension.create(com.tycooncraft.vehicle.TruckCargoMenu::new));
+
     private ModMenus() {}
 }

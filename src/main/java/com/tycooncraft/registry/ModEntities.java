@@ -21,6 +21,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, TycoonCraft.MODID);
 
+    public static final DeferredHolder<EntityType<?>, EntityType<com.tycooncraft.vehicle.TruckEntity>> TRUCK = ENTITIES.register("truck",   // v0.43.49 화물차
+            () -> EntityType.Builder.<com.tycooncraft.vehicle.TruckEntity>of(com.tycooncraft.vehicle.TruckEntity::new, MobCategory.MISC)
+                    .sized(2.6f, 2.6f).clientTrackingRange(10).updateInterval(1).build("truck"));
     public static final DeferredHolder<EntityType<?>, EntityType<CarEntity>> CAR = ENTITIES.register("car",
             () -> EntityType.Builder.<CarEntity>of(CarEntity::new, MobCategory.MISC)
                     .sized(2.4f, 1.8f).clientTrackingRange(10).updateInterval(1).build("car"));

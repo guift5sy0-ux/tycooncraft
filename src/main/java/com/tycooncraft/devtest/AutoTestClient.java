@@ -200,6 +200,25 @@ public final class AutoTestClient {
     }
 
     static net.minecraft.world.entity.decoration.ArmorStand sideCam;
+    static int vehTruck = -1, vehCar = -1;
+
+    /** 탈것 기준 (옆 dx, 위 dy, 앞뒤 dz) 자리에서 탈것을 바라보는 카메라 */
+    static void camAt(Minecraft mc, int id, double dx, double dy, double dz) {
+        var v = mc.level.getEntity(id);
+        if (v == null) return;
+        if (sideCam == null) sideCam = new net.minecraft.world.entity.decoration.ArmorStand(net.minecraft.world.entity.EntityType.ARMOR_STAND, mc.level);
+        double yaw = Math.toRadians(v.getYRot());
+        var fwd = new net.minecraft.world.phys.Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        var rt = new net.minecraft.world.phys.Vec3(-fwd.z, 0, fwd.x);
+        var at = v.position().add(rt.scale(dx)).add(fwd.scale(dz)).add(0, dy, 0);
+        var to = v.position().add(0, 1.0, 0).subtract(at);
+        float cy = (float) Math.toDegrees(Math.atan2(-to.x, to.z)), cp = (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance()));
+        sideCam.moveTo(at.x, at.y - sideCam.getEyeHeight(), at.z, cy, cp);
+        sideCam.setYHeadRot(cy);
+        sideCam.xo = sideCam.getX(); sideCam.yo = sideCam.getY(); sideCam.zo = sideCam.getZ(); sideCam.yRotO = cy; sideCam.xRotO = cp;
+        mc.setCameraEntity(sideCam);
+        mc.options.hideGui = true;
+    }
 
     /** 3인칭 확인용: 옆 3칸에서 플레이어를 바라보는 카메라 (HUD·손 숨김) */
     static void sideCam(Minecraft mc, boolean on, float angle) {
@@ -275,6 +294,7 @@ public final class AutoTestClient {
         if (System.getenv("TC_ELECONLY") != null && phaseT < 4350) phaseT = 4350;
         if (System.getenv("TC_MEDONLY") != null && phaseT < 4206) phaseT = 4206;
         if (System.getenv("TC_SAWONLY") != null && phaseT < 4206) phaseT = 4206;
+        if (System.getenv("TC_TRUCKONLY") != null && phaseT < 4706) phaseT = 4706;
         if (System.getenv("TC_SAWONLY") != null && phaseT > 4212 && phaseT < 4556) phaseT = 4556;
         if (System.getenv("TC_POWONLY") != null && phaseT < 4078) phaseT = 4078;
         if (System.getenv("TC_AUTOONLY") != null && phaseT < 4656) phaseT = 4656;
@@ -1170,6 +1190,82 @@ public final class AutoTestClient {
                     + " splintFrames=" + com.tycooncraft.client.InjuryPose.splintFrames + " offArm=" + com.tycooncraft.client.MedicalClient.offArmFrames + " cam=" + com.tycooncraft.client.InjuryClientEvents.camFrames));
             case 4702 -> { medLog(mc, "end"); serverKeep(mc, sp -> { sp.removeAllEffects(); sp.setHealth(sp.getMaxHealth()); if (medPrevMode != null) sp.setGameMode(medPrevMode);
                 if (medPrevDiff != null) sp.server.setDifficulty(medPrevDiff, true); sp.getInventory().selected = 0; }); }
+            // ── v0.43.49 화물차·차량 보호구 ──
+            case 4710 -> serverKeep(mc, sp -> {
+                sp.setInvulnerable(true);
+                var l = sp.serverLevel();
+                var fwd = sp.getLookAngle().multiply(1, 0, 1).normalize();
+                var t = com.tycooncraft.registry.ModEntities.TRUCK.get().create(l);
+                var at = sp.position().add(fwd.scale(7));
+                t.moveTo(at.x, sp.getY(), at.z, sp.getYRot() + 90, 0);
+                l.addFreshEntity(t); vehTruck = t.getId();
+                var c = com.tycooncraft.registry.ModEntities.CAR.get().create(l);
+                var at2 = sp.position().add(fwd.scale(7)).add(new net.minecraft.world.phys.Vec3(-fwd.z, 0, fwd.x).scale(-6));
+                c.moveTo(at2.x, sp.getY(), at2.z, sp.getYRot() + 90, 0);
+                l.addFreshEntity(c); vehCar = c.getId();
+                for (int i = 0; i < 108; i++) t.cargo.setItem(i, new net.minecraft.world.item.ItemStack(i % 3 == 0 ? net.minecraft.world.item.Items.OAK_LOG : i % 3 == 1 ? net.minecraft.world.item.Items.IRON_INGOT : com.tycooncraft.registry.ModItems.LIGHT_AMMO.get(), 1 + i % 64));
+                // 저장 → 불러오기
+                var tag = new net.minecraft.nbt.CompoundTag(); t.saveWithoutId(tag);
+                var t2 = com.tycooncraft.registry.ModEntities.TRUCK.get().create(l); t2.load(tag);
+                int same = 0; for (int i = 0; i < 108; i++) if (net.minecraft.world.item.ItemStack.matches(t.cargo.getItem(i), t2.cargo.getItem(i))) same++;
+                // 보호구: 손에 들고 우클릭
+                float hpBefore = t.effMaxHealth();
+                for (var kit : new net.minecraft.world.item.Item[]{com.tycooncraft.registry.ModItems.KIT_SPIKES.get(), com.tycooncraft.registry.ModItems.KIT_PLATES.get(), com.tycooncraft.registry.ModItems.KIT_BULLBAR.get()}) {
+                    sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(kit));
+                    t.interact(sp, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(kit));
+                    c.interact(sp, net.minecraft.world.InteractionHand.MAIN_HAND);
+                }
+                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.KIT_SPIKES.get()));
+                t.interact(sp, net.minecraft.world.InteractionHand.MAIN_HAND);   // 이미 있음
+                boolean kept = !sp.getMainHandItem().isEmpty();
+                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                float d0 = t.getDamage();
+                t.hurt(l.damageSources().cactus(), 10f);
+                System.out.println("[AUTOTEST] v4349 truck saveLoad=" + same + "/108 kitsT=" + t.kits() + " kitsC=" + c.kits() + " installed=" + com.tycooncraft.vehicle.VehicleEntity.kitsInstalled
+                        + " dupKept=" + kept + " hp=" + hpBefore + "->" + t.effMaxHealth() + " plateDmg=" + (t.getDamage() - d0) + " frac=" + t.healthFraction());
+                t2.discard();
+            });
+            case 4714 -> serverKeep(mc, sp -> { var t = sp.serverLevel().getEntity(vehTruck);   // 웅크리고 빈손 우클릭 → 짐칸
+                sp.setShiftKeyDown(true);
+                if (t != null) t.interact(sp, net.minecraft.world.InteractionHand.MAIN_HAND);
+                sp.setShiftKeyDown(false); });
+            case 4720 -> { shot(mc, "truck1_cargo_gui"); System.out.println("[AUTOTEST] v4349 cargoScreen=" + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()) + " opened=" + com.tycooncraft.vehicle.TruckEntity.opened
+                    + " slots=" + (mc.player.containerMenu == null ? -1 : mc.player.containerMenu.slots.size())); }
+            case 4722 -> mc.player.closeContainer();
+            case 4724 -> camAt(mc, vehTruck, 4.2, 2.2, 5.5);
+            case 4727 -> shot(mc, "truck2_front_kits");
+            case 4728 -> camAt(mc, vehTruck, -6.5, 2.0, -3.0);
+            case 4731 -> shot(mc, "truck3_rear");
+            case 4732 -> camAt(mc, vehCar, 3.5, 1.8, -4.5);
+            case 4735 -> shot(mc, "car1_front_kits");
+            case 4736 -> camAt(mc, vehCar, -0.5, 2.0, 5.0);
+            case 4739 -> { shot(mc, "car2_side_kits"); sideCam(mc, false, 0); }
+            // 들이받기: 스파이크+불바 세단으로 돼지를 들이받음
+            case 4742 -> serverKeep(mc, sp -> { var c = sp.serverLevel().getEntity(vehCar);
+                if (c instanceof com.tycooncraft.vehicle.CarEntity car) { car.setFuel(car.maxFuel()); sp.startRiding(car, true); }
+                var fwd = ((com.tycooncraft.vehicle.CarEntity) c).forward();
+                var pig = net.minecraft.world.entity.EntityType.PIG.create(sp.serverLevel());
+                var at = c.position().add(fwd.scale(7));
+                pig.moveTo(at.x, c.getY(), at.z, 0, 0); pig.setNoAi(true);
+                pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100); pig.setHealth(100);
+                sp.serverLevel().addFreshEntity(pig); fxSide = pig.getId(); });
+            case 4745 -> { key(o.keyUp, true); System.out.println("[AUTOTEST] v4349 drive clientVehicle=" + mc.player.getVehicle()); }
+            case 4750, 4755, 4760, 4765, 4770, 4780, 4790 -> { var v = mc.player.getVehicle(); System.out.println("[AUTOTEST] v4349 drivePos t=" + phaseT + " " + (v == null ? "none" : v.position() + " dm=" + v.getDeltaMovement() + " fuel=" + ((com.tycooncraft.vehicle.VehicleEntity) v).getFuel())); }
+            case 4800 -> { key(o.keyUp, false); serverKeep(mc, sp -> { var pig = sp.serverLevel().getEntity(fxSide);
+                System.out.println("[AUTOTEST] v4349 ram rams=" + com.tycooncraft.vehicle.CarEntity.rams + " spikeHits=" + com.tycooncraft.vehicle.CarEntity.spikeHits
+                        + " pigHp=" + (pig instanceof net.minecraft.world.entity.LivingEntity le ? le.getHealth() : -1) + " riding=" + sp.getVehicle()
+                        + " carPos=" + (sp.serverLevel().getEntity(vehCar) == null ? "x" : sp.serverLevel().getEntity(vehCar).position()) + " pigPos=" + (pig == null ? "x" : pig.position()));
+                sp.stopRiding(); if (pig != null) pig.discard(); }); }
+            // 화물차 파괴: 짐이 쏟아짐
+            case 4741 -> serverKeep(mc, sp -> { var t = sp.serverLevel().getEntity(vehTruck);
+                if (t != null) { var box = t.getBoundingBox().inflate(6);
+                    int before = sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).size();
+                    t.hurt(sp.serverLevel().damageSources().explosion(null, null), 9999f);
+                    int after = sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).size();
+                    System.out.println("[AUTOTEST] v4349 truckDestroyed removed=" + t.isRemoved() + " spilled=" + (after - before));
+                    sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).forEach(net.minecraft.world.entity.Entity::discard); } });
+            case 4803 -> serverKeep(mc, sp -> { var c = sp.serverLevel().getEntity(vehCar); if (c != null) c.discard(); sp.setInvulnerable(false); });
             case 4996 -> { var bs = new net.minecraft.client.gui.screens.inventory.BookViewScreen(net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.tycooncraft.event.StarterKit.guideBook())); mc.setScreen(bs); bs.setPage(0); }
             case 4999 -> shot(mc, "gb0");
             case 5002 -> { var bs = new net.minecraft.client.gui.screens.inventory.BookViewScreen(net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.tycooncraft.event.StarterKit.guideBook())); mc.setScreen(bs); bs.setPage(1); }
