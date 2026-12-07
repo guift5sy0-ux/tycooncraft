@@ -106,7 +106,9 @@ public final class VanillaBossBuffs {
     /** 보스가 주는 피해 (보스 본체·투사체·폭발·패턴 모두) */
     public static final float BOSS_DAMAGE = 0.6f;
     /** v0.43.42 위더·엔더 드래곤: 체력은 그대로라 총으로 잡는 시간이 길어진 만큼(÷0.88) 주는 피해를 0.88배 더 */
-    public static final float VANILLA_BOSS_DAMAGE = BOSS_DAMAGE * com.tycooncraft.gun.GunItem.BULLET_SCALE;
+    public static final float VANILLA_BOSS_DAMAGE = BOSS_DAMAGE * 0.88f * 0.85f;
+    /** v0.43.43 모든 보스(위더·드래곤·디스트로이어·뮤턴트 거미·카르텔 두목·플라잉 디스트로이어)가 주는 피해 15% 더 하향 (체력은 그대로) */
+    public static final float BOSS_EXTRA = 0.85f;
 
     public static boolean isBoss(Entity e) {
         return e instanceof WitherBoss || e instanceof EnderDragon
@@ -119,7 +121,7 @@ public final class VanillaBossBuffs {
         var src = event.getSource();
         if (isBoss(event.getEntity())) return;
         Entity b = src.getEntity() != null && isBoss(src.getEntity()) ? src.getEntity() : src.getDirectEntity() != null && isBoss(src.getDirectEntity()) ? src.getDirectEntity() : null;
-        if (b != null) event.setAmount(event.getAmount() * (b instanceof WitherBoss || b instanceof EnderDragon ? VANILLA_BOSS_DAMAGE : BOSS_DAMAGE));
+        if (b != null) event.setAmount(event.getAmount() * (b instanceof WitherBoss || b instanceof EnderDragon ? VANILLA_BOSS_DAMAGE : BOSS_DAMAGE * BOSS_EXTRA));
     }
 
     @SubscribeEvent
