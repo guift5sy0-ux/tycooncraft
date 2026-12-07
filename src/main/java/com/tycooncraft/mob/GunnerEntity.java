@@ -57,6 +57,15 @@ public class GunnerEntity extends Monster implements RangedAttackMob {
         final float damage, spread;
         final int pellets, interval, range, follow;
 
+        /** v0.43.44 갱단원(갱단원·무법자·집행자·돌격대·저격수): 체력 ×0.88, 총 피해 ×0.85. 용병·카르텔 두목은 제외 */
+        public boolean gang() {
+            return this == GANGSTER || this == OUTLAW || this == ENFORCER || this == BRUTE || this == MARKSMAN;
+        }
+
+        public float shotDamage() {
+            return gang() ? damage * GANG_DMG : damage;
+        }
+
         Kind(double health, double speed, float damage, int pellets, float spread, int interval, int range, int follow) {
             this.health = health;
             this.speed = speed;
@@ -78,8 +87,10 @@ public class GunnerEntity extends Monster implements RangedAttackMob {
         this.xpReward = kind == Kind.BOSS ? 200 : 8;
         // registerGoals() 는 부모 생성자에서 먼저 불리므로(kind 가 아직 null) 사격 목표는 여기서 추가
         goalSelector.addGoal(2, new RangedAttackGoal(this, 1.0, kind.interval, kind.interval + 10, kind.range));
-        goalSelector.addGoal(1, turretGoal = com.tycooncraft.turret.TurretHuntGoal.ranged(this, kind.damage * kind.pellets, kind.range, kind.interval, this::fireSound));   // 포탑 먼저
+        goalSelector.addGoal(1, turretGoal = com.tycooncraft.turret.TurretHuntGoal.ranged(this, kind.shotDamage() * kind.pellets, kind.range, kind.interval, this::fireSound));   // 포탑 먼저
     }
+
+    public static final float GANG_DMG = 0.85f, GANG_HP = 0.88f;
 
     public Kind kind() {
         return kind;
@@ -240,7 +251,7 @@ public class GunnerEntity extends Monster implements RangedAttackMob {
         float spread = kind.spread * (level().getDifficulty().getId() >= 3 ? 0.8f : 1f);
         for (int i = 0; i < kind.pellets; i++) {
             Vec3 dir = base.add(random.nextGaussian() * spread, random.nextGaussian() * spread, random.nextGaussian() * spread).normalize();
-            Ballistics.shoot(sl, this, from.add(dir.scale(0.6)), dir, kind.range + 8, kind.damage, 0, 1.5f, false, true,
+            Ballistics.shoot(sl, this, from.add(dir.scale(0.6)), dir, kind.range + 8, kind.shotDamage(), 0, 1.5f, false, true,
                     damageSources().mobAttack(this), e -> !(e instanceof GunnerEntity) || com.tycooncraft.devtest.ArenaSim.foes(this, e));
         }
         sl.playSound(null, getX(), getY(), getZ(), fireSound(), SoundSource.HOSTILE, 3.0f, 0.95f + random.nextFloat() * 0.1f);

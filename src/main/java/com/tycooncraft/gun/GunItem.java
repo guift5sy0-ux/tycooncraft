@@ -109,7 +109,7 @@ public class GunItem extends Item {
     }
 
     /** v0.43.42 방어 상한 75% 와 함께 플레이어 총알 피해 전체 12% 하향, v0.43.43: 20% 하향 (화염방사기 제외) */
-    public static final float BULLET_SCALE = 0.80f;
+    public static final float BULLET_SCALE = 0.72f;   // v0.43.44: 0.80 → 0.72
 
     public float damage(ItemStack stack) {
         if (!(this instanceof FlamethrowerItem)) return baseDamage(stack) * BULLET_SCALE;

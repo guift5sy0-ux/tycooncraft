@@ -1855,6 +1855,17 @@ public final class V185Test {
                 + " golem=" + g.getMaxHealth() + "/" + g.getHealth() + " cartel=" + cb.getMaxHealth() + " spider=" + ms.getMaxHealth()
                 + " aerialCore=" + com.tycooncraft.mob.carrier.AerialDestroyer.CORE_HP + " pistolDmg=" + ((com.tycooncraft.gun.GunItem) ModItems.PISTOL.get()).damage(new ItemStack(ModItems.PISTOL.get()))
                 + " flameDmg=" + ((com.tycooncraft.gun.GunItem) ModItems.FLAMETHROWER.get()).damage(new ItemStack(ModItems.FLAMETHROWER.get())));
+        var gs = ModEntities.GANGSTER.get().create(sl);
+        gs.moveTo(at.getX(), at.getY() + 90, at.getZ(), 0, 0);
+        gs.setNoAi(true);
+        sl.addFreshEntity(gs);
+        var mc = ModEntities.MERCENARY.get().create(sl);
+        mc.moveTo(at.getX(), at.getY() + 95, at.getZ(), 0, 0);
+        mc.setNoAi(true);
+        sl.addFreshEntity(mc);
+        System.out.println("[AUTOTEST] v4344 gang hp=" + gs.getMaxHealth() + "/" + gs.getHealth() + " dmg=" + gs.kind().shotDamage() + " merc hp=" + mc.getMaxHealth() + " dmg=" + mc.kind().shotDamage()
+                + " juggArmor=" + ((net.minecraft.world.item.ArmorItem) ModItems.VEST_4.get()).getDefense() + " cap=" + Ballistics.BULLET_MAX_CUT);
+        gs.discard(); mc.discard();
         g.discard(); cb.discard(); ms.discard();
     }
 }

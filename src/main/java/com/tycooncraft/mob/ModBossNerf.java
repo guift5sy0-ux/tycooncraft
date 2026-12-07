@@ -21,6 +21,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 @EventBusSubscriber(modid = TycoonCraft.MODID)
 public final class ModBossNerf {
     static final ResourceLocation HP_NERF = TycoonCraft.id("boss_hp_nerf");
+    static final ResourceLocation GANG_HP = TycoonCraft.id("gang_hp_nerf");
     /** v0.43.42: 카르텔 두목 체력 0.85 → 0.85 × 0.88 (플레이어 총알 피해 12% 하향에 맞춤) */
     public static final float HP_MULT = 0.85f * 0.88f, DMG_MULT = 0.9f, AERIAL_DMG_MULT = 0.75f * VanillaBossBuffs.BOSS_EXTRA;
     /** v0.43.18: 카르텔 보스는 피해 20% 더 하향 (0.9 × 0.8), v0.43.20: 또 20% (× 0.8) */
@@ -42,6 +43,11 @@ public final class ModBossNerf {
         if (event.getLevel().isClientSide || !(event.getEntity() instanceof LivingEntity e)) return;
         AttributeInstance mh = e.getAttribute(Attributes.MAX_HEALTH);
         rebase(e, mh);
+        if (e instanceof GunnerEntity g && g.kind().gang() && mh != null && !mh.hasModifier(GANG_HP)) {   // v0.43.44 갱단원 체력 하향 (이미 있던 것도 비율 유지)
+            float r = e.getHealth() / e.getMaxHealth();
+            mh.addPermanentModifier(new AttributeModifier(GANG_HP, GunnerEntity.GANG_HP - 1f, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            e.setHealth(Math.max(1f, e.getMaxHealth() * Math.min(1f, r)));
+        }
         if (!hpNerfed(e)) {   // 하향 대상이 아닌데 붙어 있으면 떼어냄 (0.43.9 의 적 드론, 0.43.11 의 디스트로이어)
             if (mh != null && mh.hasModifier(HP_NERF)) {
                 float ratio = e.getHealth() / e.getMaxHealth();
