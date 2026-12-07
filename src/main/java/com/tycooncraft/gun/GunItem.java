@@ -424,6 +424,7 @@ public class GunItem extends Item {
         boolean rt20 = stack.is(ModItems.RT20.get());
         Ballistics.nextAntiMaterial = rt20;
         Ballistics.nextHollow = GunParts.has(stack, GunPart.HOLLOW_POINT);
+        Ballistics.nextPiercing = GunEnchants.level(stack, GunEnchants.PIERCING) > 0 || GunParts.has(stack, GunPart.AP_ROUNDS);
         Ballistics.shoot(level, player, origin, dir, stats.range(), damage(stack),
                 GunEnchants.level(stack, GunEnchants.PIERCING) + (rt20 ? 1 : 0), 1.5f + 0.5f * hunter,
                 GunEnchants.level(stack, GunEnchants.INCENDIARY) > 0, !quiet, level.damageSources().playerAttack(player),

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  C",
+    "EPC",
+    "HS "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:chain"
+    },
+    "E": {
+      "item": "tycooncraft:engine"
+    },
+    "P": {
+      "item": "tycooncraft:steel_plate"
+    },
+    "H": {
+      "item": "tycooncraft:steel_rod"
+    },
+    "S": {
+      "item": "tycooncraft:steel_gear"
+    }
+  },
+  "result": {
+    "id": "tycooncraft:chainsaw",
+    "count": 1
+  }
+}

@@ -9,7 +9,8 @@
     "LevelProxyMixin",
     "ServerLevelProxyMixin",
     "LevelTicksProxyMixin",
-    "PlayerReachProxyMixin"
+    "PlayerReachProxyMixin",
+    "FoodDataMixin"
   ],
   "injectors": {
     "defaultRequire": 1

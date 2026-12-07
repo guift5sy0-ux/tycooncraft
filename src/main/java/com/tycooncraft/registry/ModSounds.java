@@ -33,6 +33,15 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> FLAME_LOOP = sound("gun.flame.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLAME_IGNITE = sound("gun.flame.ignite");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLAME_END = sound("gun.flame.end");
+    // v0.43.48 의료품
+    public static final DeferredHolder<SoundEvent, SoundEvent> MED_BANDAGE = sound("med.bandage");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MED_KIT = sound("med.medkit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MED_PILLS = sound("med.pills");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MED_SPLINT = sound("med.splint");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINSAW_START = sound("chainsaw.start");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINSAW_RUN = sound("chainsaw.run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINSAW_STOP = sound("chainsaw.stop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINSAW_CUT = sound("chainsaw.cut");
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFLE_RELOAD = sound("gun.rifle.reload");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHOTGUN_FIRE = sound("gun.shotgun.fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHOTGUN_RELOAD = sound("gun.shotgun.reload");

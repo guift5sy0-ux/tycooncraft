@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "tycooncraft:recoil",
-    "tycooncraft:missile_blast"
+    "tycooncraft:missile_blast",
+    "tycooncraft:bleeding"
   ]
 }

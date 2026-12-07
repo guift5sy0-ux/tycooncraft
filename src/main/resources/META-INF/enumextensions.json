@@ -44,6 +44,51 @@
         "class": "com/tycooncraft/client/GunPoses",
         "field": "HEAVY_PROXY"
       }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "TYCOONCRAFT_BANDAGE",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "com/tycooncraft/client/MedicalClient",
+        "field": "BANDAGE_PROXY"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "TYCOONCRAFT_MEDKIT",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "com/tycooncraft/client/MedicalClient",
+        "field": "MEDKIT_PROXY"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "TYCOONCRAFT_PILLS",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "com/tycooncraft/client/MedicalClient",
+        "field": "PILLS_PROXY"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "TYCOONCRAFT_SPLINT",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "com/tycooncraft/client/MedicalClient",
+        "field": "SPLINT_PROXY"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "TYCOONCRAFT_CHAINSAW",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "com/tycooncraft/client/ChainsawClient",
+        "field": "CHAINSAW_PROXY"
+      }
     }
   ]
 }

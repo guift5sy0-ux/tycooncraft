@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SW",
+    "SW",
+    "SW"
+  ],
+  "key": {
+    "S": {
+      "item": "tycooncraft:steel_rod"
+    },
+    "W": {
+      "item": "minecraft:orange_wool"
+    }
+  },
+  "result": {
+    "id": "tycooncraft:splint",
+    "count": 2
+  }
+}

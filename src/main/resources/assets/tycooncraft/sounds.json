@@ -658,5 +658,53 @@
       }
     ],
     "subtitle": "subtitles.tycooncraft.gun.flame"
+  },
+  "med.bandage": {
+    "sounds": [
+      "tycooncraft:med/bandage"
+    ],
+    "subtitle": "subtitles.tycooncraft.med.bandage"
+  },
+  "med.medkit": {
+    "sounds": [
+      "tycooncraft:med/medkit"
+    ],
+    "subtitle": "subtitles.tycooncraft.med.medkit"
+  },
+  "med.pills": {
+    "sounds": [
+      "tycooncraft:med/pills"
+    ],
+    "subtitle": "subtitles.tycooncraft.med.pills"
+  },
+  "med.splint": {
+    "sounds": [
+      "tycooncraft:med/splint"
+    ],
+    "subtitle": "subtitles.tycooncraft.med.splint"
+  },
+  "chainsaw.start": {
+    "sounds": [
+      "tycooncraft:chainsaw/start"
+    ],
+    "subtitle": "subtitles.tycooncraft.chainsaw.start"
+  },
+  "chainsaw.run": {
+    "sounds": [
+      "tycooncraft:chainsaw/run"
+    ],
+    "subtitle": "subtitles.tycooncraft.chainsaw.run"
+  },
+  "chainsaw.stop": {
+    "sounds": [
+      "tycooncraft:chainsaw/stop"
+    ],
+    "subtitle": "subtitles.tycooncraft.chainsaw.stop"
+  },
+  "chainsaw.cut": {
+    "sounds": [
+      "tycooncraft:chainsaw/cut"
+    ],
+    "subtitle": "subtitles.tycooncraft.chainsaw.cut"
   }
 }

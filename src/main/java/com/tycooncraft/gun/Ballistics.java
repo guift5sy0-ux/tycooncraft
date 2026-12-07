@@ -116,6 +116,8 @@ public final class Ballistics {
     public static boolean nextAntiMaterial;
     /** v0.43.19 할로포인트탄: 방어력 4 미만 대상 +25%, 그 이상 -20% */
     public static boolean nextHollow;
+    /** v0.43.48 관통탄(관통 인챈트·관통탄 파츠): 사람에게 관통상을 남김 */
+    public static boolean nextPiercing;
     public static final float HOLLOW_SOFT = 1.25f, HOLLOW_HARD = 0.8f;
     public static final float ANTI_MATERIAL_MULT = 1.1f;
 
@@ -188,6 +190,7 @@ public final class Ballistics {
             try { landed = target.hurt(src, d); } finally { BULLET_HIT = false; }
             if (landed) {
                 if (onHit != null) onHit.accept(target);
+                if (target instanceof LivingEntity lt) com.tycooncraft.gear.Injuries.onBullet(lt, impact, d, nextPiercing);   // v0.43.48 관통상(관통탄만)·다리 부상
                 if (fire) target.igniteForSeconds(4);
                 if (head) {
                     if (shooter instanceof Player p) {
@@ -221,6 +224,7 @@ public final class Ballistics {
         nextSilenced = false;
         nextAntiMaterial = false;
         nextHollow = false;
+        nextPiercing = false;
         return first;
     }
 

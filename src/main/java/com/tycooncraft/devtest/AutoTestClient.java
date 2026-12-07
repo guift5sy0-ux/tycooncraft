@@ -185,6 +185,48 @@ public final class AutoTestClient {
 
     /** 클라이언트에서 총 한 발의 시각 효과만 재현 (서버가 보내는 TracerPayload 와 같은 경로) */
     static int fxSide = -1;
+    static net.minecraft.world.level.GameType medPrevMode;
+    static net.minecraft.world.Difficulty medPrevDiff;
+
+    static void medLog(Minecraft mc, String tag) {
+        serverKeep(mc, sp -> System.out.println("[AUTOTEST] v4348 " + tag + " hp=" + sp.getHealth()
+                + " bleed=" + (sp.getEffect(com.tycooncraft.registry.ModEffects.BLEEDING) == null ? -1 : sp.getEffect(com.tycooncraft.registry.ModEffects.BLEEDING).getAmplifier())
+                + " wound=" + (sp.getEffect(com.tycooncraft.registry.ModEffects.GUNSHOT_WOUND) == null ? -1 : sp.getEffect(com.tycooncraft.registry.ModEffects.GUNSHOT_WOUND).getAmplifier())
+                + " leg=" + sp.hasEffect(com.tycooncraft.registry.ModEffects.LEG_INJURY) + " legLeft=" + sp.getPersistentData().getInt("tycooncraft_leg_left") + " pk=" + sp.hasEffect(com.tycooncraft.registry.ModEffects.PAINKILLER)
+                + " using=" + sp.isUsingItem() + " held=" + sp.getMainHandItem() + " used=" + com.tycooncraft.gear.MedicalItem.used
+                + " interrupted=" + com.tycooncraft.gear.MedicalItem.interrupted + " bleeds=" + com.tycooncraft.gear.Injuries.bleeds + " legs=" + com.tycooncraft.gear.Injuries.legs
+                + " fp=" + com.tycooncraft.client.MedicalClient.fpFrames + " tp=" + com.tycooncraft.client.MedicalClient.tpFrames
+                + " pkCd=" + sp.getCooldowns().isOnCooldown(com.tycooncraft.registry.ModItems.PAINKILLER.get()) + " lastInt=" + com.tycooncraft.gear.Injuries.lastInterrupt));
+    }
+
+    static net.minecraft.world.entity.decoration.ArmorStand sideCam;
+
+    /** 3인칭 확인용: 옆 3칸에서 플레이어를 바라보는 카메라 (HUD·손 숨김) */
+    static void sideCam(Minecraft mc, boolean on, float angle) {
+        if (!on) {
+            mc.setCameraEntity(mc.player);
+            mc.options.hideGui = false;
+            return;
+        }
+        if (sideCam == null) sideCam = new net.minecraft.world.entity.decoration.ArmorStand(net.minecraft.world.entity.EntityType.ARMOR_STAND, mc.level);
+        var p = mc.player;
+        double yaw = Math.toRadians(p.getYRot() + angle);
+        var at = p.position().add(-Math.sin(yaw) * 3.0, 1.1, Math.cos(yaw) * 3.0);
+        sideCam.moveTo(at.x, at.y - sideCam.getEyeHeight(), at.z, (float) (p.getYRot() + angle + 180), 8f);
+        sideCam.setYHeadRot(sideCam.getYRot());
+        sideCam.xo = sideCam.getX(); sideCam.yo = sideCam.getY(); sideCam.zo = sideCam.getZ();
+        sideCam.yRotO = sideCam.getYRot(); sideCam.xRotO = sideCam.getXRot();
+        mc.setCameraEntity(sideCam);
+        mc.options.hideGui = true;
+    }
+
+    static void medSetup(net.minecraft.server.level.ServerPlayer sp, net.minecraft.world.item.Item item) {
+        sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(item, 3));
+        sp.setHealth(10f);
+        sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.tycooncraft.registry.ModEffects.BLEEDING, 400, 1, false, false, true));
+        sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.tycooncraft.registry.ModEffects.GUNSHOT_WOUND, 2400, 1, false, false, true));
+        sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.tycooncraft.registry.ModEffects.LEG_INJURY, 600, 0, false, false, true));
+    }
 
     /** v0.43.40 쌍권총: 서버처럼 왼쪽/오른쪽 총구 쪽에서 한 발 */
     private static void dualFire(Minecraft mc, boolean left) {
@@ -231,6 +273,9 @@ public final class AutoTestClient {
         if (System.getenv("TC_PROTOONLY") != null && phaseT < 3352) phaseT = 3352;
         if (System.getenv("TC_FXONLY") != null && phaseT < 3828) phaseT = 3828;   // 로컬 디버그: 이펙트 구간만
         if (System.getenv("TC_ELECONLY") != null && phaseT < 4350) phaseT = 4350;
+        if (System.getenv("TC_MEDONLY") != null && phaseT < 4206) phaseT = 4206;
+        if (System.getenv("TC_SAWONLY") != null && phaseT < 4206) phaseT = 4206;
+        if (System.getenv("TC_SAWONLY") != null && phaseT > 4212 && phaseT < 4556) phaseT = 4556;
         if (System.getenv("TC_POWONLY") != null && phaseT < 4078) phaseT = 4078;
         if (System.getenv("TC_AUTOONLY") != null && phaseT < 4656) phaseT = 4656;
         if (System.getenv("TC_BOOKONLY") != null && phaseT < 4996) phaseT = 4996;
@@ -1000,6 +1045,131 @@ public final class AutoTestClient {
             case 4197 -> com.tycooncraft.client.GunAnim.shot(fxSide);
             case 4201 -> shot(mc, "dual10_side_shotgun_pump");
             case 4204 -> serverDo(mc, sp -> { var gg = sp.serverLevel().getEntity(fxSide); if (gg != null) gg.discard(); });
+            // ── v0.43.48 의료품·부상·전기톱: 손동작 1·3인칭, 효과, 끊김, 관통탄 관통상, 다리 부상 절뚝거림 ──
+            case 4208 -> { o.setCameraType(CameraType.FIRST_PERSON); mc.player.getInventory().selected = 0; serverDo(mc, sp -> {
+                medPrevMode = sp.gameMode.getGameModeForPlayer();
+                medPrevDiff = sp.server.getWorldData().getDifficulty();
+                sp.server.setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);   // 몹이 끼어들지 않게
+                sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, sp.getBoundingBox().inflate(80), m -> !(m instanceof net.minecraft.world.entity.npc.Villager)).forEach(net.minecraft.world.entity.Entity::discard);
+                sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                sp.getAbilities().flying = false; sp.getAbilities().mayfly = true; sp.onUpdateAbilities();
+                sp.getInventory().selected = 0;
+                medSetup(sp, com.tycooncraft.registry.ModItems.BANDAGE.get());
+                sp.setXRot(10f);
+            }); }
+            case 4212 -> { medLog(mc, "before"); key(o.keyUse, true); }
+            case 4220 -> shot(mc, "med1_fp_bandage_a");
+            case 4232 -> shot(mc, "med1_fp_bandage_b");
+            case 4234 -> sideCam(mc, true, 40);
+            case 4240 -> { shot(mc, "med2_tp_bandage"); sideCam(mc, false, 0); }
+            case 4254 -> { key(o.keyUse, false); medLog(mc, "bandageDone"); }
+            case 4258 -> { o.setCameraType(CameraType.FIRST_PERSON); serverDo(mc, sp -> medSetup(sp, com.tycooncraft.registry.ModItems.MEDKIT.get())); }
+            case 4261 -> key(o.keyUse, true);
+            case 4276 -> shot(mc, "med3_fp_medkit_open");
+            case 4291 -> shot(mc, "med3b_fp_medkit_press");
+            case 4293 -> sideCam(mc, true, 60);
+            case 4300 -> { shot(mc, "med4_tp_medkit"); sideCam(mc, false, 0); }
+            case 4301 -> serverKeep(mc, sp -> { sp.invulnerableTime = 0; sp.hurt(sp.damageSources().cactus(), 1f); });   // 맞으면 끊김
+            case 4303 -> { key(o.keyUse, false); medLog(mc, "medkitHit"); }
+            case 4304 -> serverKeep(mc, sp -> ((com.tycooncraft.gear.MedicalItem) com.tycooncraft.registry.ModItems.MEDKIT.get()).apply(sp));
+            case 4305 -> { medLog(mc, "medkitApplied"); o.setCameraType(CameraType.FIRST_PERSON); serverKeep(mc, sp -> medSetup(sp, com.tycooncraft.registry.ModItems.PAINKILLER.get())); }
+            case 4308 -> key(o.keyUse, true);
+            case 4313 -> shot(mc, "med5_fp_pills_twist");
+            case 4318 -> shot(mc, "med5b_fp_pills_tip");
+            case 4319 -> sideCam(mc, true, 70);
+            case 4323 -> { shot(mc, "med6_tp_pills"); sideCam(mc, false, 0); }
+            case 4336 -> { key(o.keyUse, false); medLog(mc, "pillsDone"); o.setCameraType(CameraType.FIRST_PERSON); }
+            // 부목: 진통제로 덮어 둔 다리 부상도 고침
+            case 4338 -> serverKeep(mc, sp -> { sp.setInvulnerable(true);   // 테스트 세계의 몹이 때려 끊기지 않게
+                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.SPLINT.get(), 2)); });
+            case 4340 -> key(o.keyUse, true);
+            case 4356 -> shot(mc, "med7_fp_splint");
+            case 4370 -> shot(mc, "med7b_fp_splint_strap");
+            case 4372 -> sideCam(mc, true, 75);
+            case 4380 -> { shot(mc, "med8_tp_splint"); sideCam(mc, false, 0); }
+            case 4414 -> { key(o.keyUse, false); medLog(mc, "splintDone"); serverKeep(mc, sp -> sp.setInvulnerable(false)); }
+            // 절뚝거림: 다리 부상 걸고 걷기 (3인칭 옆에서·1인칭)
+            case 4416 -> serverKeep(mc, sp -> { sp.removeAllEffects(); sp.setHealth(sp.getMaxHealth()); sp.getPersistentData().remove("tycooncraft_leg_left");
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.tycooncraft.registry.ModEffects.LEG_INJURY, 600, 0, false, false, true));
+                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY); });
+            case 4418 -> { sideCam(mc, true, 90); key(o.keyUp, true); }
+            case 4426, 4427, 4428, 4429, 4430, 4431, 4432, 4433 -> sideCam(mc, true, 90);   // 걷는 동안 따라감
+            case 4425 -> shot(mc, "med9_tp_limp_a");
+            case 4434 -> { shot(mc, "med9_tp_limp_b"); sideCam(mc, false, 0); }
+            case 4436 -> {}
+            case 4442 -> shot(mc, "med10_fp_limp");
+            case 4446 -> { key(o.keyUp, false); medLog(mc, "limp"); }
+            // 관통탄: 일반 탄 20발엔 관통상 없음, 관통탄 20발엔 있음 / 다리 높이라 다리 부상
+            case 4448 -> serverKeep(mc, sp -> {
+                sp.removeAllEffects();
+                for (int k = 0; k < 2; k++) {
+                    for (int i = 0; i < 20; i++) {
+                        sp.invulnerableTime = 0;
+                        sp.setHealth(sp.getMaxHealth());
+                        com.tycooncraft.gun.Ballistics.nextPiercing = k == 1;
+                        var c = sp.position().add(0, k == 0 ? 1.2 : 0.3, 0);
+                        com.tycooncraft.gun.Ballistics.shoot(sp.serverLevel(), null, c.add(3, 0, 0), new net.minecraft.world.phys.Vec3(-1, 0, 0), 6, 4f, 0, 1.5f, false, false, sp.damageSources().cactus(), e -> e == sp);
+                    }
+                    System.out.println("[AUTOTEST] v4348 bullets piercing=" + (k == 1) + " wound=" + sp.hasEffect(com.tycooncraft.registry.ModEffects.GUNSHOT_WOUND)
+                            + " wounds=" + com.tycooncraft.gear.Injuries.wounds + " legs=" + com.tycooncraft.gear.Injuries.legs);
+                }
+            });
+            // 그냥 들고 있을 때 (1인칭·3인칭 옆): 바꿔 든 뒤 꺼내는 동작이 끝나고 찍음
+            case 4496, 4511, 4526, 4541 -> serverKeep(mc, sp -> { sp.removeAllEffects(); sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(
+                    new net.minecraft.world.item.Item[]{com.tycooncraft.registry.ModItems.BANDAGE.get(), com.tycooncraft.registry.ModItems.MEDKIT.get(), com.tycooncraft.registry.ModItems.PAINKILLER.get(),
+                            com.tycooncraft.registry.ModItems.SPLINT.get()}[(phaseT - 4496) / 15])); });
+            case 4507, 4522, 4537, 4552 -> shot(mc, "hold" + (phaseT - 4507) / 15 + "_fp");
+            case 4508, 4523, 4538, 4553 -> sideCam(mc, true, 65);
+            case 4510, 4525, 4540, 4555 -> { shot(mc, "hold" + (phaseT - 4510) / 15 + "_tp"); sideCam(mc, false, 0); }
+            // ── 전기톱: 꺼내며 시동(줄 당김) → 공회전 → 회전 올림 → 좀비에 파고듦 → 휘두르기 → 달리기, 1·3인칭 ──
+            case 4560 -> serverKeep(mc, sp -> { sp.removeAllEffects(); sp.setHealth(sp.getMaxHealth()); sp.setXRot(8f);
+                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.CHAINSAW.get())); });
+            case 4563 -> shot(mc, "saw1_fp_pull1");
+            case 4565 -> shot(mc, "saw1_fp_pull1b");
+            case 4572 -> shot(mc, "saw1_fp_pull2");
+            case 4590 -> shot(mc, "saw2_fp_idle");
+            case 4592 -> key(o.keyUse, true);
+            case 4598 -> shot(mc, "saw3_fp_rev");
+            case 4600 -> serverKeep(mc, sp -> {
+                var z = net.minecraft.world.entity.EntityType.PIG.create(sp.serverLevel());   // 평화로움이라 좀비 대신 돼지
+                var at = sp.position().add(sp.getLookAngle().multiply(1, 0, 1).normalize().scale(1.5));
+                z.moveTo(at.x, sp.getY(), at.z, sp.getYRot() + 90, 0); z.setNoAi(true);
+                z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(40); z.setHealth(40);
+                sp.serverLevel().addFreshEntity(z); fxSide = z.getId(); });
+            case 4606 -> shot(mc, "saw4_fp_cut");
+            case 4614 -> { key(o.keyUse, false); serverKeep(mc, sp -> { var z = sp.serverLevel().getEntity(fxSide);
+                System.out.println("[AUTOTEST] v4348 saw zombieHp=" + (z instanceof net.minecraft.world.entity.LivingEntity le ? le.getHealth() : -1) + " grind=" + com.tycooncraft.gear.ChainsawItem.grindHits
+                        + " loops=" + com.tycooncraft.client.ChainsawClient.loopsStarted + " pose=" + com.tycooncraft.client.ChainsawClient.poseFrames + " view=" + com.tycooncraft.client.gun.ChainsawView.frames
+                        + " smoke=" + com.tycooncraft.client.ChainsawClient.smokePuffs);
+                if (z != null) z.discard(); }); }
+            case 4620 -> { mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND); System.out.println("[AUTOTEST] v4348 swingStart swinging=" + mc.player.swinging + " t=" + mc.player.swingTime + " dur=" + mc.player.getUseItemRemainingTicks() + " using=" + mc.player.isUsingItem()); }
+            case 4621 -> { shot(mc, "saw5_fp_swing_a"); System.out.println("[AUTOTEST] v4348 swing1 swinging=" + mc.player.swinging + " t=" + mc.player.swingTime + " anim=" + mc.player.getAttackAnim(0)); }
+            case 4622 -> { shot(mc, "saw5_fp_swing_b"); System.out.println("[AUTOTEST] v4348 swing=" + com.tycooncraft.client.gun.ChainsawView.lastSwing + " attackAnim=" + mc.player.getAttackAnim(0)); }
+            case 4623 -> shot(mc, "saw5_fp_swing_c");
+            case 4624 -> shot(mc, "saw5_fp_swing_d");
+            case 4630 -> serverKeep(mc, sp -> sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY));
+            case 4634 -> { sideCam(mc, true, 70); serverKeep(mc, sp -> sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.CHAINSAW.get()))); }
+            case 4637 -> shot(mc, "saw6_tp_pull1");
+            case 4646 -> shot(mc, "saw6_tp_pull2");
+            case 4660 -> shot(mc, "saw7_tp_idle");
+            case 4661 -> key(o.keyUse, true);
+            case 4667 -> shot(mc, "saw8_tp_rev");
+            case 4669 -> key(o.keyUse, false);
+            case 4672 -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            case 4674 -> shot(mc, "saw9_tp_swing");
+            case 4676 -> { sideCam(mc, true, 160); }
+            case 4678 -> { shot(mc, "saw10_tp_front"); sideCam(mc, false, 0); }
+            case 4680 -> { key(o.keyUp, true); key(o.keySprint, true); }
+            case 4688 -> shot(mc, "saw11_fp_sprint");
+            case 4690 -> { key(o.keyUp, false); key(o.keySprint, false); }
+            case 4692 -> { o.setCameraType(CameraType.FIRST_PERSON); serverKeep(mc, sp -> {   // 다른 플레이어처럼: 나에게 출혈
+                com.tycooncraft.gear.Injuries.bleed(sp, 200); com.tycooncraft.gear.Injuries.bleed(sp, 200);
+                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY); }); }
+            case 4698 -> { medLog(mc, "sawStopped"); shot(mc, "saw12_bleeding_hud"); }
+            case 4700 -> serverKeep(mc, sp -> System.out.println("[AUTOTEST] v4348 sawLoopsStopped=" + com.tycooncraft.client.ChainsawClient.loopsStopped + " limpFrames=" + com.tycooncraft.client.InjuryPose.limpFrames
+                    + " splintFrames=" + com.tycooncraft.client.InjuryPose.splintFrames + " offArm=" + com.tycooncraft.client.MedicalClient.offArmFrames + " cam=" + com.tycooncraft.client.InjuryClientEvents.camFrames));
+            case 4702 -> { medLog(mc, "end"); serverKeep(mc, sp -> { sp.removeAllEffects(); sp.setHealth(sp.getMaxHealth()); if (medPrevMode != null) sp.setGameMode(medPrevMode);
+                if (medPrevDiff != null) sp.server.setDifficulty(medPrevDiff, true); sp.getInventory().selected = 0; }); }
             case 4996 -> { var bs = new net.minecraft.client.gui.screens.inventory.BookViewScreen(net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.tycooncraft.event.StarterKit.guideBook())); mc.setScreen(bs); bs.setPage(0); }
             case 4999 -> shot(mc, "gb0");
             case 5002 -> { var bs = new net.minecraft.client.gui.screens.inventory.BookViewScreen(net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.tycooncraft.event.StarterKit.guideBook())); mc.setScreen(bs); bs.setPage(1); }

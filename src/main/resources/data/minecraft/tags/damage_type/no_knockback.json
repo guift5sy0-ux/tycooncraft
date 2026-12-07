@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "tycooncraft:recoil"
+    "tycooncraft:recoil",
+    "tycooncraft:bleeding"
   ]
 }

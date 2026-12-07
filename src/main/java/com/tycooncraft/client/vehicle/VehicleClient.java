@@ -37,6 +37,10 @@ public final class VehicleClient {
             }
             ItemProperties.register(ModItems.POLICE_SHIELD.get(), net.minecraft.resources.ResourceLocation.withDefaultNamespace("blocking"),
                     (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1f : 0f);
+            ItemProperties.register(ModItems.CHAINSAW.get(), TycoonCraft.id("chain"),   // v0.43.48 체인: 누르는 동안만 돎 (공회전엔 클러치가 풀려 멈춤)
+                    (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? (entity.tickCount % 3) / 2f : 0f);
+            ItemProperties.register(ModItems.SPLINT.get(), TycoonCraft.id("using"),   // v0.43.48 부목을 대는 중엔 정강이를 따라 눕힘
+                    (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1f : 0f);
         });
     }
 

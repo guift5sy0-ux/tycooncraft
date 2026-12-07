@@ -165,6 +165,13 @@ public final class ModItems {
     public static final DeferredItem<com.tycooncraft.miner.AutoMinerItem> AUTO_MINER = ITEMS.register("auto_miner",
             () -> new com.tycooncraft.miner.AutoMinerItem(new Item.Properties()));
 
+    // v0.43.48 의료품
+    public static final DeferredItem<com.tycooncraft.gear.MedicalItem> BANDAGE = ITEMS.register("bandage", () -> new com.tycooncraft.gear.MedicalItem(new Item.Properties().stacksTo(16), com.tycooncraft.gear.MedicalItem.Kind.BANDAGE));
+    public static final DeferredItem<com.tycooncraft.gear.MedicalItem> MEDKIT = ITEMS.register("medkit", () -> new com.tycooncraft.gear.MedicalItem(new Item.Properties().stacksTo(4), com.tycooncraft.gear.MedicalItem.Kind.MEDKIT));
+    public static final DeferredItem<com.tycooncraft.gear.MedicalItem> PAINKILLER = ITEMS.register("painkiller", () -> new com.tycooncraft.gear.MedicalItem(new Item.Properties().stacksTo(8), com.tycooncraft.gear.MedicalItem.Kind.PAINKILLER));
+    public static final DeferredItem<com.tycooncraft.gear.MedicalItem> SPLINT = ITEMS.register("splint", () -> new com.tycooncraft.gear.MedicalItem(new Item.Properties().stacksTo(4), com.tycooncraft.gear.MedicalItem.Kind.SPLINT));
+    public static final DeferredItem<com.tycooncraft.gear.ChainsawItem> CHAINSAW = ITEMS.register("chainsaw", () -> new com.tycooncraft.gear.ChainsawItem(new Item.Properties().durability(600)
+            .attributes(com.tycooncraft.gear.ChainsawItem.attributes())));
     public static final DeferredItem<FlareItem> CARTEL_FLARE = ITEMS.register("cartel_flare", () -> new FlareItem(new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> ENFORCER_EGG = ITEMS.register("gang_enforcer_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.ENFORCER, 0x141418, 0x6A0E10, new Item.Properties()));
