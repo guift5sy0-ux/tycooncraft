@@ -163,6 +163,39 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
         return toWorld(new Vec3(0, 0, -1));
     }
 
+    // ── v0.43.51 서스펜션·지형 ─────────────────────────────────────
+    private Suspension susp;
+    private boolean suspMade;
+
+    /** 지상 탈것만: 접지점·스프링 (null = 없음, 헬기·제트기·바이크) */
+    protected Suspension makeSuspension() {
+        return null;
+    }
+
+    public Suspension susp() {
+        if (!suspMade) { suspMade = true; susp = makeSuspension(); }
+        return susp;
+    }
+
+    /** 경사 중력 (블록/틱² · 경사 1 당). 무거울수록 오르막에서 더 느려짐 */
+    protected double hillGravity() {
+        return 0.012;
+    }
+
+    /** 1칸 턱을 올라설 때 잃는 속도 비율 */
+    protected double stepLoss() {
+        return 0.12;
+    }
+
+    /** 주행 속도에 오르막 저항·내리막 가속을 더함 (조종하는 쪽, 바닥에 있을 때) */
+    protected double applyHill(double speed, float throttle) {
+        Suspension s = susp();
+        if (s == null || !onGround() || isInWater()) return speed;
+        if (throttle == 0 && Math.abs(speed) < 0.02) return speed;   // 멈춰 있으면 굴러내려가지 않음 (주차 브레이크)
+        double slope = Mth.clamp(s.slope(this), -0.6, 0.6);
+        return speed - hillGravity() * slope;
+    }
+
     // ── 틱 ────────────────────────────────────────────────────────
     @Override
     public void tick() {
@@ -176,7 +209,10 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
             VehicleHooks.Input in = manned && level().isClientSide && !dead ? VehicleHooks.client.input() : VehicleHooks.Input.NONE;
             drive(in, getFuel() > 0 && !dead);
             Vec3 before = getDeltaMovement();
+            boolean wasGround = onGround();
+            double y0 = getY();
             move(MoverType.SELF, before);
+            if (susp() != null) groundFollow(wasGround, y0);
             afterMove(before);
         } else {
             deltaRotation = 0;
@@ -201,11 +237,32 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
                         getY() + random.nextDouble() * getBbHeight(), getZ() + (random.nextDouble() - 0.5) * getBbWidth(), 0, 0.05, 0);
         }
         if (level().isClientSide) {
+            if (susp() != null) susp().tick(this, forwardSpeed);
             VehicleHooks.client.tick(this);
         } else {
             if (getControllingPassenger() != null && getFuel() > 0 && burning(moved)) setFuel(getFuel() - fuelPerTick());
             serverTick(moved);
             waterTick();
+        }
+    }
+
+    public static int snaps, stepSlows;
+
+    /**
+     * 이동 직후: ① 내리막 붙잡기 — 1칸 이하로 낮아지는 곳은 공중에 뜨지 않고 지면에 붙어 내려감 (2칸 이상 절벽만 낙하)
+     * ② 턱을 올라서면 속도를 조금 잃음
+     */
+    private void groundFollow(boolean wasGround, double y0) {
+        Vec3 dm = getDeltaMovement();
+        if (wasGround && !onGround() && dm.y <= 0 && !isInWater()
+                && !level().noCollision(this, getBoundingBox().move(0, -1.05, 0))) {
+            move(MoverType.SELF, new Vec3(0, -1.05, 0));
+            setDeltaMovement(dm.x, 0, dm.z);
+            snaps++;
+        } else if (onGround() && getY() - y0 > 0.35) {
+            double k = 1 - stepLoss() * Math.min(1, (getY() - y0));
+            setDeltaMovement(dm.x * k, dm.y, dm.z * k);
+            stepSlows++;
         }
     }
 
@@ -381,6 +438,11 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float partialTick) {
         int i = Math.max(0, getPassengers().indexOf(passenger));
+        if (level().isClientSide && susp() != null) {   // 차체 기울기·높이를 따라 앉음: 눈 높이까지 같이 기울여 머리가 차체와 한 몸
+            double eye = passenger.getEyeHeight() * 0.62;
+            Vec3 p = susp().pose(seatLocal(i).add(0, eye, 0), getY(), partialTick).subtract(0, eye, 0);
+            return toWorld(p);
+        }
         return toWorld(seatLocal(i));
     }
 

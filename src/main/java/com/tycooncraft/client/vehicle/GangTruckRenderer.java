@@ -28,11 +28,14 @@ public class GangTruckRenderer extends EntityRenderer<GangTruck> {
         ps.mulPose(Axis.YP.rotationDegrees(180f - yaw));
         VehicleModels.hurtWobble(ps, t.hurtTime, pt);
         if (t.deathTime > 0) ps.mulPose(Axis.ZP.rotationDegrees(Math.min(t.deathTime + pt, 12f) * 1.2f));
+        VehicleModels.suspension(ps, t, t.susp, pt);   // v0.43.51
         VertexConsumer vc = VehicleModels.buffer(buffers);
         VehicleModels.body(ps, vc, VehicleModels.GANG_TRUCK_BODY, K, light);
         float wheel = Mth.lerp(pt, t.wheelAngleO, t.wheelAngle);
-        for (float[] w : WHEELS) {
+        for (int i = 0; i < WHEELS.length; i++) {
+            float[] w = WHEELS[i];
             ps.pushPose();
+            ps.translate(0, t.susp.wheel(i, pt), 0);
             VehicleModels.translateUnits(ps, w[0], w[1], w[2]);
             ps.mulPose(Axis.XP.rotation(-wheel));
             VehicleModels.part(ps, vc, VehicleModels.GANG_TRUCK_WHEEL, K, light);

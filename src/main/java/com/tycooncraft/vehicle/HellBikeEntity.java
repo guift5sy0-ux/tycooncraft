@@ -70,6 +70,11 @@ public class HellBikeEntity extends CarEntity {
     }
 
     @Override
+    protected Suspension makeSuspension() {
+        return null;   // 바이크는 자체 기울기
+    }
+
+    @Override
     protected Vec3 seatLocal(int index) {
         return SEATS[Math.min(index, 1)];
     }

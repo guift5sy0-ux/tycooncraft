@@ -184,6 +184,10 @@ public class GangTruck extends Monster {
     }
 
     // ── 틱 ──
+    /** v0.43.51 지형 따라 차체 기울기 (GangTruckRenderer.WHEELS 순서) */
+    public final com.tycooncraft.vehicle.Suspension susp = new com.tycooncraft.vehicle.Suspension(
+            new float[][]{{34 / 32f, -50 / 32f}, {-34 / 32f, -50 / 32f}, {34 / 32f, 52 / 32f}, {-34 / 32f, 52 / 32f}}, 22f, 15f, 0.28f, 0.55f, 0.3f);
+
     @Override
     public void tick() {
         wheelAngleO = wheelAngle;
@@ -196,6 +200,7 @@ public class GangTruck extends Monster {
             Vec3 v = new Vec3(getX() - xo, 0, getZ() - zo);
             Vec3 fwd = Vec3.directionFromRotation(0, getYRot());
             wheelAngle += (float) (v.dot(fwd) / 0.5);
+            susp.tick(this, (float) v.dot(fwd));
             if (getHealth() < getMaxHealth() * 0.4f && tickCount % 3 == 0) {
                 Vec3 h = toWorld(new Vec3(0, 42, -56));
                 level().addParticle(getHealth() < getMaxHealth() * 0.2f ? com.tycooncraft.registry.ModParticles.SMOKE_LARGE.get() : com.tycooncraft.registry.ModParticles.SMOKE.get(), h.x, h.y, h.z, 0, 0.06, 0);

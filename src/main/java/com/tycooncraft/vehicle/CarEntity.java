@@ -69,6 +69,7 @@ public class CarEntity extends VehicleEntity {
             speed *= canSteer() ? 0.975 : 0.995;
         }
         if (isInWater()) speed *= 0.85;
+        speed = applyHill(speed, throttle);   // v0.43.51 오르막 저항·내리막 가속
         speed = Math.min(speed, maxSpeed() * 1.05);
         if (Math.abs(speed) < 0.003) speed = 0;
 
@@ -86,6 +87,12 @@ public class CarEntity extends VehicleEntity {
         double along = dm.x * fwd.x + dm.z * fwd.z;
         double latX = (dm.x - fwd.x * along) * 0.25, latZ = (dm.z - fwd.z * along) * 0.25;
         setDeltaMovement(nf.x * speed + latX, vy, nf.z * speed + latZ);
+    }
+
+    /** v0.43.51 세단 바퀴 4개 (CarRenderer.WHEELS 와 같은 순서, 1/32 블록) */
+    @Override
+    protected Suspension makeSuspension() {
+        return new Suspension(new float[][]{{31 / 32f, -47 / 32f}, {-31 / 32f, -47 / 32f}, {31 / 32f, 47 / 32f}, {-31 / 32f, 47 / 32f}}, 24f, 16f, 0.32f, 0.52f, 0.28f);
     }
 
     /** 바퀴가 바닥을 딛고 있어 방향을 틀 수 있음 */

@@ -99,6 +99,14 @@ public final class VehicleModels {
         if (h > 0) ps.mulPose(Axis.XP.rotationDegrees(Mth.sin(h) * h * 0.6f));
     }
 
+    /** v0.43.51 서스펜션 자세: 차체 높이(엔티티 기준) → 피치(앞 들림) → 롤(오른쪽 들림). 바퀴도 이 안에서 그림 */
+    public static void suspension(PoseStack ps, net.minecraft.world.entity.Entity e, com.tycooncraft.vehicle.Suspension s, float pt) {
+        if (s == null) return;
+        ps.translate(0, s.bodyY(pt) - net.minecraft.util.Mth.lerp(pt, e.yOld, e.getY()), 0);
+        ps.mulPose(com.mojang.math.Axis.XP.rotationDegrees(s.pitch(pt)));
+        ps.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(s.roll(pt)));
+    }
+
     public static void translateUnits(PoseStack ps, double x, double y, double z) {
         ps.translate(x / 32.0, y / 32.0, z / 32.0);
     }

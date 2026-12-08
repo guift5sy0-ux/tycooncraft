@@ -185,6 +185,50 @@ public final class AutoTestClient {
 
     /** 클라이언트에서 총 한 발의 시각 효과만 재현 (서버가 보내는 TracerPayload 와 같은 경로) */
     static int fxSide = -1;
+    // v0.43.51 언덕 코스 (출발점, +Z 방향)
+    static net.minecraft.core.BlockPos hill;
+    static int hillVeh = -1;
+
+    static void hillCourse(net.minecraft.server.level.ServerPlayer sp) {
+        var sl = sp.serverLevel();
+        var B = net.minecraft.world.level.block.Blocks.class;
+        if (hill == null) hill = sp.blockPosition().offset(0, 0, 0);
+        int gy = hill.getY() - 1;
+        var stone = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState();
+        var slab = net.minecraft.world.level.block.Blocks.SMOOTH_STONE_SLAB.defaultBlockState();
+        for (int x = -4; x <= 4; x++) for (int z = -3; z <= 48; z++) {
+            for (int y = gy - 2; y <= gy + 8; y++) {
+                var p = new net.minecraft.core.BlockPos(hill.getX() + x, y, hill.getZ() + z);
+                int h = z >= 6 && z <= 11 ? 1 : z >= 12 && z <= 26 ? 2 : z >= 27 && z <= 32 ? 1 : 0;
+                if (z >= 36 && z <= 40 && x <= -1) h = 1;   // 오른쪽 바퀴만 올라가는 턱 (월드 -X = 차 오른쪽)
+                int top = gy + h;
+                var st = y <= top ? (y <= gy ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState() : stone) : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+                if (y == top + 1 && z >= 18 && z <= 20) st = slab;   // 반블록 턱
+                if (y < gy) st = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+                sl.setBlock(p, st, 2);
+            }
+        }
+        sl.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(hill).inflate(70)).forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    static void hillSpawn(net.minecraft.server.level.ServerPlayer sp, net.minecraft.world.entity.EntityType<? extends com.tycooncraft.vehicle.VehicleEntity> type) {
+        var v = type.create(sp.serverLevel());
+        v.moveTo(hill.getX() + 0.5, hill.getY(), hill.getZ() + 0.5, 0f, 0f);
+        v.setYRot(0f);
+        sp.serverLevel().addFreshEntity(v);
+        v.setFuel(v.maxFuel());
+        sp.startRiding(v, true);
+        hillVeh = v.getId();
+        com.tycooncraft.vehicle.VehicleEntity.snaps = 0;
+        com.tycooncraft.vehicle.VehicleEntity.stepSlows = 0;
+    }
+
+    static void hillLog(Minecraft mc, String tag) {
+        if (!(mc.level.getEntity(hillVeh) instanceof com.tycooncraft.vehicle.VehicleEntity v) || v.susp() == null) return;
+        var su = v.susp();
+        System.out.printf("[AUTOTEST] v4351 %s z=%.2f y=%.2f body=%.2f pitch=%.1f roll=%.1f spd=%.3f w0=%.2f cam=%.1f/%.1f%n", tag, v.getZ() - hill.getZ(), v.getY() - hill.getY(),
+                su.bodyY - v.getY(), su.pitch, su.roll, v.forwardSpeed, su.wheel[0], com.tycooncraft.client.vehicle.VehicleKeys.lastTiltPitch, com.tycooncraft.client.vehicle.VehicleKeys.lastTiltRoll);
+    }
     static net.minecraft.world.level.GameType medPrevMode;
     static net.minecraft.world.Difficulty medPrevDiff;
 
@@ -296,8 +340,19 @@ public final class AutoTestClient {
         if (System.getenv("TC_SAWONLY") != null && phaseT < 4206) phaseT = 4206;
         if (System.getenv("TC_TRUCKONLY") != null && phaseT < 4706) phaseT = 4706;
         if (System.getenv("TC_SKINONLY") != null && phaseT < 4858) phaseT = 4858;
+        if (System.getenv("TC_HILLONLY") != null && phaseT < 7718) phaseT = 7718;
         if (System.getenv("TC_SAWONLY") != null && phaseT > 4212 && phaseT < 4556) phaseT = 4556;
         if (System.getenv("TC_POWONLY") != null && phaseT < 4078) phaseT = 4078;
+        if (phaseT >= 7728 && phaseT < 8163 && hill != null) {   // v0.43.51 언덕 주행 중: 기록·장면 (판마다 110틱)
+            int run = (phaseT - 7723) / 110, r = (phaseT - 7723) % 110;
+            if (r >= 5 && r < 104) {
+                if (r % 2 == 0) hillLog(mc, "r" + run);
+                if (run != 1) {
+                    camAt(mc, hillVeh, run == 3 ? 9 : 7, run == 3 ? 1.6 : 1.0, 0);
+                    if (r % 6 == 3 && r > 8) shot(mc, "hill" + run + "_" + r);
+                } else if (r % 6 == 3 && r > 8) shot(mc, "hill1_fp_" + r);
+            }
+        }
         if (System.getenv("TC_AUTOONLY") != null && phaseT < 4656) phaseT = 4656;
         if (System.getenv("TC_BOOKONLY") != null && phaseT < 4996) phaseT = 4996;
         if (System.getenv("TC_ARMONLY") != null && phaseT < 5052) phaseT = 5052;
@@ -1498,7 +1553,16 @@ public final class AutoTestClient {
             case 7682 -> serverKeep(mc, sp -> sp.teleportTo(sp.serverLevel(), -36.5, 64, 0.5, 90f, -6f));
             case 7710 -> shot(mc, "v29_1_street");
             case 7712 -> serverKeep(mc, V185Test::ucLeave);
-            case 7722 -> next(12);
+            case 7722 -> { }
+            // v0.43.51 언덕: 세단 옆(7723) · 세단 1인칭(7833) · 화물차 옆(7943) · 전차 옆(8053)
+            case 7720 -> serverKeep(mc, sp -> { sp.setInvulnerable(true); sp.serverLevel().setDayTime(6000); hill = null; hillCourse(sp); });
+            case 7723, 7833, 7943, 8053 -> { int run = (phaseT - 7723) / 110; serverKeep(mc, sp -> { if (sp.getVehicle() != null) { var old = sp.getVehicle(); sp.stopRiding(); old.discard(); }
+                sp.teleportTo(hill.getX() + 0.5, hill.getY(), hill.getZ() + 0.5);
+                hillSpawn(sp, run == 2 ? com.tycooncraft.registry.ModEntities.TRUCK.get() : run == 3 ? com.tycooncraft.registry.ModEntities.TANK.get() : com.tycooncraft.registry.ModEntities.CAR.get()); }); }
+            case 7727, 7837, 7947, 8057 -> { o.setCameraType(CameraType.FIRST_PERSON); mc.player.setYRot(0); mc.player.setXRot(phaseT == 7837 ? 8 : 0); key(o.keyUp, true); }
+            case 7827, 7937, 8047, 8157 -> { key(o.keyUp, false); sideCam(mc, false, 0); System.out.println("[AUTOTEST] v4351 run" + (phaseT - 7827) / 110 + " snaps=" + com.tycooncraft.vehicle.VehicleEntity.snaps + " stepSlows=" + com.tycooncraft.vehicle.VehicleEntity.stepSlows); }
+            case 8160 -> serverKeep(mc, sp -> { if (sp.getVehicle() != null) { var old = sp.getVehicle(); sp.stopRiding(); old.discard(); } sp.setInvulnerable(false); });
+            case 8166 -> next(12);
             default -> {
             }
         }

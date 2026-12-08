@@ -992,5 +992,8 @@
   "msg.tycooncraft.spray.done": "%s painted: %s",
   "msg.tycooncraft.spray.removed": "Stripped the paint from %s",
   "subtitles.tycooncraft.gear.spray": "Spray hisses",
-  "subtitles.tycooncraft.gear.spray_done": "Spray cap clicks"
+  "subtitles.tycooncraft.gear.spray_done": "Spray cap clicks",
+  "key.tycooncraft.vehicle_tilt": "Toggle vehicle camera tilt",
+  "message.tycooncraft.vehicle_tilt.on": "Vehicle camera tilt: ON",
+  "message.tycooncraft.vehicle_tilt.off": "Vehicle camera tilt: OFF"
 }

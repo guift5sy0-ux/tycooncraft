@@ -24,6 +24,10 @@ public final class VehicleKeys {
     public static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (cooldown > 0) cooldown--;
+        while (VehicleKeyBinds.CAM_TILT.consumeClick()) {
+            setTilt(!tilt());
+            if (mc.player != null) mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable(tilt() ? "message.tycooncraft.vehicle_tilt.on" : "message.tycooncraft.vehicle_tilt.off"), true);
+        }
         if (mc.player == null || mc.screen != null) {
             wasDown = false;
             return;
@@ -82,6 +86,54 @@ public final class VehicleKeys {
         float r = j.barrelRoll((float) event.getPartialTick());
         lastCamRoll = r;
         event.setRoll(event.getRoll() + r);
+    }
+
+    // ── v0.43.51 1인칭 탑승 시점: 차체 기울기의 절반 + 턱 충격 흔들림 ──
+    private static Boolean tilt;
+    private static final java.nio.file.Path TILT_FILE = net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("tycooncraft-client.properties");
+    public static float lastTiltPitch, lastTiltRoll;
+
+    public static boolean tilt() {
+        if (tilt == null) {
+            tilt = true;
+            try {
+                if (java.nio.file.Files.exists(TILT_FILE))
+                    tilt = !java.nio.file.Files.readString(TILT_FILE).contains("vehicleCameraTilt=false");
+            } catch (Exception ignored) {
+            }
+        }
+        return tilt;
+    }
+
+    public static void setTilt(boolean on) {
+        tilt = on;
+        try {
+            java.nio.file.Files.writeString(TILT_FILE, "vehicleCameraTilt=" + on + "\n");
+        } catch (Exception ignored) {
+        }
+    }
+
+    @SubscribeEvent
+    public static void groundTilt(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !mc.options.getCameraType().isFirstPerson() || mc.getCameraEntity() != mc.player) return;
+        if (!(mc.player.getVehicle() instanceof com.tycooncraft.vehicle.VehicleEntity v) || v.susp() == null || !tilt()) return;
+        var s = v.susp();
+        float pt = (float) event.getPartialTick();
+        float vp = s.pitch(pt), vr = s.roll(pt);
+        // 내가 보는 방향과 차 방향의 차이만큼 피치·롤을 나눠 받음 (옆을 보면 차의 앞뒤 기울기가 화면에선 좌우 기울기)
+        double d = Math.toRadians(net.minecraft.util.Mth.wrapDegrees(mc.player.getViewYRot(pt) - v.getViewYRot(pt)));
+        // 머리는 차체와 한 몸: 기울기를 그대로 받아야 계기판이 제자리에 있고 바깥 지평선이 기욺 (절반만 받으면 오르막에서 대시보드가 시야를 가림)
+        float camPitch = (float) (vp * Math.cos(d) + vr * Math.sin(d));
+        float camRoll = (float) (vr * Math.cos(d) - vp * Math.sin(d));
+        float j = s.jolt(pt);
+        float t = (mc.player.tickCount + pt);
+        camPitch += j * 1.2f * net.minecraft.util.Mth.sin(t * 2.1f);
+        camRoll += j * 0.9f * net.minecraft.util.Mth.sin(t * 1.7f + 1f);
+        lastTiltPitch = camPitch;
+        lastTiltRoll = camRoll;
+        event.setPitch(event.getPitch() - camPitch);   // 앞이 들리면 하늘 쪽 (마크 피치는 위가 -)
+        event.setRoll(event.getRoll() - camRoll);   // 오른쪽이 들리면 시점은 왼쪽으로 기욺
     }
 
     private VehicleKeys() {}

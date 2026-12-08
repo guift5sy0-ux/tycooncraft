@@ -28,6 +28,8 @@ public class CarRenderer extends EntityRenderer<CarEntity> {
         float yaw = Mth.rotLerp(pt, car.yRotO, car.getYRot());
         ps.mulPose(Axis.YP.rotationDegrees(180f - yaw));
         VehicleModels.hurtWobble(ps, car.getHurtTime(), pt);
+        var susp = car.susp();
+        VehicleModels.suspension(ps, car, susp, pt);   // v0.43.51 지형 따라 기울기·높이
         VertexConsumer vc = VehicleModels.buffer(buffers);
 
         float steer = Mth.lerp(pt, car.steerO, car.steer);
@@ -49,6 +51,7 @@ public class CarRenderer extends EntityRenderer<CarEntity> {
         for (int i = 0; i < 4; i++) {
             float[] w = WHEELS[i];
             ps.pushPose();
+            if (susp != null) ps.translate(0, susp.wheel(i, pt), 0);   // 바퀴마다 상하
             VehicleModels.translateUnits(ps, w[0], w[1], w[2]);
             if (w[2] < 0) ps.mulPose(Axis.YP.rotationDegrees(-steer));
             ps.mulPose(Axis.XP.rotation(wheel));

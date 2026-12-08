@@ -81,6 +81,7 @@ public class TankEntity extends VehicleEntity {
         if (th > 0) speed += (0.42 - speed) * 0.04;
         else if (th < 0) speed += (-0.2 - speed) * 0.05;
         else speed *= 0.85;
+        speed = applyHill(speed, th);   // v0.43.51
         if (Math.abs(speed) < 0.004) speed = 0;
         // 포탄 반동·폭발 넉백으로 생긴 초과 속도가 4%씩만 줄어 시속 90km 까지 나오던 버그: 최고 속도(전진 0.42, 후진 0.2)로 즉시 제한
         speed = Mth.clamp(speed, -0.22, 0.44);
@@ -90,6 +91,26 @@ public class TankEntity extends VehicleEntity {
         Vec3 nf = forward();
         double vy = (dm.y - 0.08) * 0.98;
         setDeltaMovement(nf.x * speed, vy, nf.z * speed);
+    }
+
+    /** v0.43.51 궤도: 바퀴(TankRenderer.WHEELS) 아래를 고루 재서 차체 기울임. 궤도는 차체와 한 몸이라 바퀴는 따로 안 움직임 */
+    @Override
+    protected Suspension makeSuspension() {
+        float[] zs = {-86, -72, -46, -20, 6, 32, 58, 84};
+        float[][] c = new float[16][];
+        int k = 0;
+        for (int s = -1; s <= 1; s += 2) for (float z : zs) c[k++] = new float[]{s * 48 / 32f, z / 32f};
+        return new Suspension(c, 22f, 18f, 0.26f, 0.5f, 0.04f).radius(0.3f);
+    }
+
+    @Override
+    protected double hillGravity() {
+        return 0.008;
+    }
+
+    @Override
+    protected double stepLoss() {
+        return 0.08;
     }
 
     /** 총알·근접엔 매우 튼튼, 폭발엔 그대로 */

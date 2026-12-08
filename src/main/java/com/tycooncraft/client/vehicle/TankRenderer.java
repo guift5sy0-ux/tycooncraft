@@ -45,6 +45,7 @@ public class TankRenderer extends EntityRenderer<TankEntity> {
         float hull = Mth.rotLerp(pt, t.yRotO, t.getYRot());
         ps.mulPose(Axis.YP.rotationDegrees(180f - hull));
         VehicleModels.hurtWobble(ps, t.getHurtTime(), pt);
+        VehicleModels.suspension(ps, t, t.susp(), pt);   // v0.43.51
         VertexConsumer vc = VehicleModels.buffer(buffers);
         VehicleModels.body(ps, vc, VehicleModels.TANK_HULL, K, light);
         float wheel = Mth.lerp(pt, t.wheelAngleO, t.wheelAngle);

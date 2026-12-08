@@ -29,6 +29,8 @@ public class TruckRenderer extends EntityRenderer<TruckEntity> {
         float yaw = Mth.rotLerp(pt, t.yRotO, t.getYRot());
         ps.mulPose(Axis.YP.rotationDegrees(180f - yaw));
         VehicleModels.hurtWobble(ps, t.getHurtTime(), pt);
+        var susp = t.susp();
+        VehicleModels.suspension(ps, t, susp, pt);   // v0.43.51
         VertexConsumer vc = VehicleModels.buffer(buffers);
         float steer = Mth.lerp(pt, t.steerO, t.steer);
         float wheel = Mth.lerp(pt, t.wheelAngleO, t.wheelAngle);
@@ -44,8 +46,10 @@ public class TruckRenderer extends EntityRenderer<TruckEntity> {
         if (inside) VehicleModels.body(ps, vc, VehicleModels.TRUCK_CAB_INSIDE, K, light);   // v0.43.50 운전석 실내 (1인칭)
         kits(ps, vc, t, light, VehicleModels.TRUCK_KIT_SPIKES, VehicleModels.TRUCK_KIT_PLATES, VehicleModels.TRUCK_KIT_BULLBAR, 6f);
         ps.popPose();
-        for (float[] w : WHEELS) {
+        for (int i = 0; i < WHEELS.length; i++) {
+            float[] w = WHEELS[i];
             ps.pushPose();
+            if (susp != null) ps.translate(0, susp.wheel(i, pt), 0);
             VehicleModels.translateUnits(ps, w[0], w[1], w[2]);
             if (w[2] < 0) ps.mulPose(Axis.YP.rotationDegrees(-steer));
             ps.mulPose(Axis.XP.rotation(wheel));

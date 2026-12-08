@@ -89,6 +89,23 @@ public class TruckEntity extends CarEntity {
         return 1.3f;
     }
 
+    /** v0.43.51 바퀴 6개 (TruckRenderer.WHEELS 순서): 무거워서 서스펜션이 느긋하고 오르막에 약함 */
+    @Override
+    protected Suspension makeSuspension() {
+        return new Suspension(new float[][]{{33 / 32f, -68 / 32f}, {-33 / 32f, -68 / 32f}, {35 / 32f, 48 / 32f}, {-35 / 32f, 48 / 32f}, {35 / 32f, 69.6f / 32f}, {-35 / 32f, 69.6f / 32f}},
+                20f, 14f, 0.24f, 0.58f, 0.3f).radius(0.5f);
+    }
+
+    @Override
+    protected double hillGravity() {
+        return 0.016;
+    }
+
+    @Override
+    protected double stepLoss() {
+        return 0.2;
+    }
+
     /** v0.43.50 화물차 들이받기는 ×1.3 고정 (스파이크·불바로 더 오르지 않음) */
     @Override
     protected float kitRamMult() {

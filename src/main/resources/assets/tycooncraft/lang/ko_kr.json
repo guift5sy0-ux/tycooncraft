@@ -992,5 +992,8 @@
   "msg.tycooncraft.spray.done": "%s 도색 완료: %s",
   "msg.tycooncraft.spray.removed": "%s 도색을 벗겼습니다",
   "subtitles.tycooncraft.gear.spray": "스프레이 분사",
-  "subtitles.tycooncraft.gear.spray_done": "스프레이 뚜껑 딸깍"
+  "subtitles.tycooncraft.gear.spray_done": "스프레이 뚜껑 딸깍",
+  "key.tycooncraft.vehicle_tilt": "탈것 1인칭 시점 기울기 켜기/끄기",
+  "message.tycooncraft.vehicle_tilt.on": "탈것 시점 기울기: 켜짐",
+  "message.tycooncraft.vehicle_tilt.off": "탈것 시점 기울기: 꺼짐"
 }
