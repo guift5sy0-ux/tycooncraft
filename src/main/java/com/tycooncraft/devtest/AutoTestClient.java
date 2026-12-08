@@ -295,6 +295,7 @@ public final class AutoTestClient {
         if (System.getenv("TC_MEDONLY") != null && phaseT < 4206) phaseT = 4206;
         if (System.getenv("TC_SAWONLY") != null && phaseT < 4206) phaseT = 4206;
         if (System.getenv("TC_TRUCKONLY") != null && phaseT < 4706) phaseT = 4706;
+        if (System.getenv("TC_SKINONLY") != null && phaseT < 4858) phaseT = 4858;
         if (System.getenv("TC_SAWONLY") != null && phaseT > 4212 && phaseT < 4556) phaseT = 4556;
         if (System.getenv("TC_POWONLY") != null && phaseT < 4078) phaseT = 4078;
         if (System.getenv("TC_AUTOONLY") != null && phaseT < 4656) phaseT = 4656;
@@ -1265,7 +1266,63 @@ public final class AutoTestClient {
                     int after = sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).size();
                     System.out.println("[AUTOTEST] v4349 truckDestroyed removed=" + t.isRemoved() + " spilled=" + (after - before));
                     sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).forEach(net.minecraft.world.entity.Entity::discard); } });
-            case 4803 -> serverKeep(mc, sp -> { var c = sp.serverLevel().getEntity(vehCar); if (c != null) c.discard(); sp.setInvulnerable(false); });
+            case 4803 -> serverKeep(mc, sp -> { var c = sp.serverLevel().getEntity(vehCar); if (c != null) c.discard(); });
+            // v0.43.50 화물차 운전: 1인칭·3인칭(뒤·앞), 체력 200, 들이받기 ×1.3 고정(보호구로 안 오름)
+            case 4806 -> serverKeep(mc, sp -> {
+                var t = com.tycooncraft.registry.ModEntities.TRUCK.get().create(sp.serverLevel());
+                t.moveTo(sp.getX(), sp.getY(), sp.getZ(), sp.getYRot(), 0);
+                sp.serverLevel().addFreshEntity(t); vehTruck = t.getId();
+                t.setFuel(t.maxFuel()); t.setKits(com.tycooncraft.vehicle.VehicleEntity.KIT_SPIKES | com.tycooncraft.vehicle.VehicleEntity.KIT_BULLBAR);
+                sp.startRiding(t, true);
+                var pig = net.minecraft.world.entity.EntityType.PIG.create(sp.serverLevel());
+                var at = t.position().add(t.forward().scale(9));
+                pig.moveTo(at.x, t.getY(), at.z, 0, 0); pig.setNoAi(true);
+                pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200); pig.setHealth(200);
+                sp.serverLevel().addFreshEntity(pig); fxSide = pig.getId();
+                System.out.println("[AUTOTEST] v4350 truck hp=" + t.maxHealth() + " eff=" + t.effMaxHealth()); });
+            case 4808 -> { o.setCameraType(CameraType.FIRST_PERSON); key(o.keyUp, true); }
+            case 4820 -> { shot(mc, "truck4_fp_drive");
+                if (mc.player.getVehicle() instanceof com.tycooncraft.vehicle.CarEntity t) {
+                    var d = mc.player.getEyePosition().subtract(t.position()); var fw = t.forward(); var rt = new net.minecraft.world.phys.Vec3(-fw.z, 0, fw.x);
+                    System.out.println("[AUTOTEST] v4350 eyeLocal fwd=" + d.dot(fw) + " right=" + d.dot(rt) + " up=" + d.y + " ridePos=" + (mc.player.getY() - t.getY()));
+                } }
+            case 4821 -> o.setCameraType(CameraType.THIRD_PERSON_BACK);
+            case 4826 -> shot(mc, "truck5_tp_back");
+            case 4827 -> { o.setCameraType(CameraType.THIRD_PERSON_FRONT); mc.player.setXRot(-8); }
+            case 4832 -> { shot(mc, "truck6_tp_front"); System.out.println("[AUTOTEST] v4350 frontCamDist=" + mc.gameRenderer.getMainCamera().getPosition().distanceTo(mc.player.getEyePosition(1f))); }
+            case 4833 -> { o.setCameraType(CameraType.FIRST_PERSON); mc.player.setYRot(mc.player.getYRot() + 70); }
+            case 4836 -> shot(mc, "truck7_fp_side");
+            case 4856 -> { key(o.keyUp, false); serverKeep(mc, sp -> { var pig = sp.serverLevel().getEntity(fxSide); var t = sp.serverLevel().getEntity(vehTruck);
+                System.out.println("[AUTOTEST] v4350 truckRam rams=" + com.tycooncraft.vehicle.CarEntity.rams + " pigHp=" + (pig instanceof net.minecraft.world.entity.LivingEntity le ? le.getHealth() : -1)
+                        + " moved=" + (t == null ? -1 : t.position().distanceTo(sp.position())) + " riding=" + (sp.getVehicle() != null));
+                sp.stopRiding(); if (pig != null) pig.discard(); if (t != null) t.discard(); sp.setInvulnerable(false); }); }
+            // v0.43.50 총 도색: 스프레이(주손) + 소총(보조손) 우클릭 1.5초 → 황금, 이어 도색별 1인칭·3인칭·핫바
+            case 4860 -> serverKeep(mc, sp -> { sp.setInvulnerable(true);
+                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.SPRAY_GOLD.get(), 2));
+                sp.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.RIFLE.get())); });
+            case 4864 -> { o.setCameraType(CameraType.FIRST_PERSON); key(o.keyUse, true); }
+            case 4880 -> shot(mc, "skin0_spraying");
+            case 4900 -> { key(o.keyUse, false); serverKeep(mc, sp -> System.out.println("[AUTOTEST] v4350 spray skin=" + com.tycooncraft.gear.SprayCanItem.skinOf(sp.getOffhandItem())
+                    + " painted=" + com.tycooncraft.gear.SprayCanItem.painted + " cans=" + sp.getMainHandItem().getCount())); }
+            case 4902 -> serverKeep(mc, sp -> {   // 핫바: 총마다 다른 도색
+                var reg = com.tycooncraft.registry.ModItems.class;
+                net.minecraft.world.item.Item[] guns = {com.tycooncraft.registry.ModItems.RIFLE.get(), com.tycooncraft.registry.ModItems.PISTOL.get(), com.tycooncraft.registry.ModItems.SMG.get(),
+                        com.tycooncraft.registry.ModItems.SHOTGUN.get(), com.tycooncraft.registry.ModItems.SNIPER.get(), com.tycooncraft.registry.ModItems.DMR.get(),
+                        com.tycooncraft.registry.ModItems.LMG.get(), com.tycooncraft.registry.ModItems.RT20.get(), com.tycooncraft.registry.ModItems.VSS.get()};
+                for (int i = 0; i < 9; i++) { var st = new net.minecraft.world.item.ItemStack(guns[i]); if (i > 0) st.set(com.tycooncraft.registry.ModComponents.GUN_SKIN.get(), com.tycooncraft.gear.SprayCanItem.SKINS[(i - 1) % 6]); sp.getInventory().setItem(i, st); }
+                sp.getInventory().selected = 0; sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sp.getOffhandItem().copy());
+                sp.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, net.minecraft.world.item.ItemStack.EMPTY); });
+            case 4908 -> shot(mc, "skin1_fp_gold_hotbar");
+            case 4909, 4921, 4933, 4945, 4957, 4969 -> { String sk = com.tycooncraft.gear.SprayCanItem.SKINS[(phaseT - 4909) / 12];
+                serverKeep(mc, sp -> { var st = new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.RIFLE.get()); st.set(com.tycooncraft.registry.ModComponents.GUN_SKIN.get(), sk);
+                    sp.getInventory().setItem(0, st); }); }
+            case 4916, 4928, 4940, 4952, 4964, 4976 -> shot(mc, "skin2_fp_" + com.tycooncraft.gear.SprayCanItem.SKINS[(phaseT - 4916) / 12]);
+            case 4917, 4929, 4941, 4953, 4965, 4977 -> sideCam(mc, true, 70);
+            case 4918, 4930, 4942, 4954, 4966, 4978 -> sideCam(mc, true, 70);
+            case 4919, 4931, 4943, 4955, 4967, 4979 -> shot(mc, "skin3_tp_" + com.tycooncraft.gear.SprayCanItem.SKINS[(phaseT - 4919) / 12]);
+            case 4920, 4932, 4944, 4956, 4968, 4980 -> sideCam(mc, false, 0);
+            case 4982 -> { System.out.println("[AUTOTEST] v4350 skinQuads=" + com.tycooncraft.client.GunSkinModels.remapped);
+                serverKeep(mc, sp -> { sp.getInventory().clearContent(); sp.setInvulnerable(false); }); }
             case 4996 -> { var bs = new net.minecraft.client.gui.screens.inventory.BookViewScreen(net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.tycooncraft.event.StarterKit.guideBook())); mc.setScreen(bs); bs.setPage(0); }
             case 4999 -> shot(mc, "gb0");
             case 5002 -> { var bs = new net.minecraft.client.gui.screens.inventory.BookViewScreen(net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.tycooncraft.event.StarterKit.guideBook())); mc.setScreen(bs); bs.setPage(1); }

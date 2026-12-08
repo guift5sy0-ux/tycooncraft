@@ -32,7 +32,8 @@ import java.util.*;
  */
 @EventBusSubscriber(modid = TycoonCraft.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class GunPartModels {
-    private static final String[] GUNS = {"pistol", "smg", "rifle", "shotgun", "sniper", "vss", "judge"};
+    private static final String[] GUNS = {"pistol", "smg", "rifle", "shotgun", "sniper", "vss", "judge",
+            "dmr", "lmg", "minigun", "rpg", "rt20", "flamethrower", "dual_pistols"};   // v0.43.50 도색 때문에 모든 총
 
     static ModelResourceLocation loc(String id) {
         return ModelResourceLocation.standalone(TycoonCraft.id("item/" + id));
@@ -46,6 +47,7 @@ public final class GunPartModels {
     @SubscribeEvent
     public static void wrap(ModelEvent.ModifyBakingResult event) {
         Map<ModelResourceLocation, BakedModel> models = event.getModels();
+        GunSkinModels.clear();
         for (String g : GUNS) {
             ModelResourceLocation key = ModelResourceLocation.inventory(TycoonCraft.id(g));
             BakedModel m = models.get(key);
@@ -67,11 +69,13 @@ public final class GunPartModels {
                 public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed) {
                     BakedModel base = inner.resolve(original, stack, level, entity, seed);
                     if (base == null) base = original;
+                    String skin = com.tycooncraft.gear.SprayCanItem.skinOf(stack);
+                    base = GunSkinModels.apply(base, skin);   // 도색은 총 몸통만, 파츠는 원래 색
                     List<GunPart> parts = GunParts.installed(stack);
                     if (parts.isEmpty()) return base;
                     int tier = GunItem.silencerTier(stack);
                     String variant = tier == 2 ? "s2" : tier == 1 ? "s1" : "base";
-                    StringBuilder k = new StringBuilder(variant);
+                    StringBuilder k = new StringBuilder(variant).append('#').append(skin);
                     for (GunPart p : parts) if (p.visual) k.append('|').append(p.id);
                     String ck = k.toString();
                     BakedModel hit = cache.get(ck);

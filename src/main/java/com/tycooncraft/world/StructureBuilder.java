@@ -421,7 +421,8 @@ public final class StructureBuilder {
                     offer(ir, 6, Items.IRON_SHOVEL, 1), offer(ir, 4, Items.SHEARS, 1), offer(ir, 8, Items.SPYGLASS, 1),
                     offer(go, 8, ModItems.VEST_1.get(), 1), offer(go, 5, ModItems.HELMET_1.get(), 1), offer(go, 5, ModItems.PANTS_1.get(), 1),
                     offer(go, 4, ModItems.BOOTS_1.get(), 1), offer(go, 18, ModItems.POLICE_SHIELD.get(), 1),
-                    offer(ir, 3, ModItems.BANDAGE.get(), 4), offer(go, 4, ModItems.MEDKIT.get(), 1), offer(ir, 8, ModItems.PAINKILLER.get(), 2), offer(go, 3, ModItems.SPLINT.get(), 1));
+                    offer(ir, 3, ModItems.BANDAGE.get(), 4), offer(go, 4, ModItems.MEDKIT.get(), 1), offer(ir, 8, ModItems.PAINKILLER.get(), 2), offer(go, 3, ModItems.SPLINT.get(), 1),
+                    offer(ir, 6, ModItems.SPRAY_DESERT.get(), 1), offer(ir, 6, ModItems.SPRAY_WOODLAND.get(), 1), offer(em, 4, ModItems.SPRAY_GOLD.get(), 1));
             case "trader.tycooncraft.machines" -> List.of(   // v0.30 장치상: 자체 효과가 있는 장치 + 레드스톤 부품
                     offer(ir, 6, ModItems.LIFT_UP.get(), 2), offer(ir, 6, ModItems.LIFT_DOWN.get(), 2), offer(ir, 12, ModItems.SELL_STATION.get(), 1),
                     offer(go, 3, ModItems.SETTER.get(), 1), offer(go, 6, ModItems.TURRET.get(), 1), offer(em, 2, ModItems.EMP_GENERATOR.get(), 1),

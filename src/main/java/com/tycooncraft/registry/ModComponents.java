@@ -19,6 +19,13 @@ public final class ModComponents {
                     .networkSynchronized(ByteBufCodecs.VAR_INT)
                     .build());
 
+    /** v0.43.50 총 도색 (desert, woodland, arctic, crimson, gold, carbon) */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> GUN_SKIN =
+            COMPONENTS.register("gun_skin", () -> DataComponentType.<String>builder()
+                    .persistent(Codec.STRING)
+                    .networkSynchronized(ByteBufCodecs.STRING_UTF8)
+                    .build());
+
     /** 총기 파츠 (슬롯 → 파츠 id) */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.nbt.CompoundTag>> GUN_PARTS =
             COMPONENTS.register("gun_parts", () -> DataComponentType.<net.minecraft.nbt.CompoundTag>builder()

@@ -1,0 +1,5 @@
+{
+  "sources": [
+    {"type": "directory", "source": "item/gun_skin", "prefix": "item/gun_skin/"}
+  ]
+}

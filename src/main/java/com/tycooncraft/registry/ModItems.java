@@ -169,6 +169,14 @@ public final class ModItems {
     public static final DeferredItem<com.tycooncraft.gear.MedicalItem> BANDAGE = ITEMS.register("bandage", () -> new com.tycooncraft.gear.MedicalItem(new Item.Properties().stacksTo(16), com.tycooncraft.gear.MedicalItem.Kind.BANDAGE));
     public static final DeferredItem<com.tycooncraft.gear.MedicalItem> MEDKIT = ITEMS.register("medkit", () -> new com.tycooncraft.gear.MedicalItem(new Item.Properties().stacksTo(4), com.tycooncraft.gear.MedicalItem.Kind.MEDKIT));
     public static final DeferredItem<com.tycooncraft.gear.MedicalItem> PAINKILLER = ITEMS.register("painkiller", () -> new com.tycooncraft.gear.MedicalItem(new Item.Properties().stacksTo(8), com.tycooncraft.gear.MedicalItem.Kind.PAINKILLER));
+    // v0.43.50 총 도색 스프레이
+    public static final DeferredItem<com.tycooncraft.gear.SprayCanItem> SPRAY_DESERT = spray("desert"), SPRAY_WOODLAND = spray("woodland"), SPRAY_ARCTIC = spray("arctic"),
+            SPRAY_CRIMSON = spray("crimson"), SPRAY_GOLD = spray("gold"), SPRAY_CARBON = spray("carbon"), SPRAY_REMOVER = spray("");
+
+    private static DeferredItem<com.tycooncraft.gear.SprayCanItem> spray(String skin) {
+        return ITEMS.register("spray_" + (skin.isEmpty() ? "remover" : skin), () -> new com.tycooncraft.gear.SprayCanItem(new Item.Properties().stacksTo(16), skin));
+    }
+
     public static final DeferredItem<com.tycooncraft.gear.MedicalItem> SPLINT = ITEMS.register("splint", () -> new com.tycooncraft.gear.MedicalItem(new Item.Properties().stacksTo(4), com.tycooncraft.gear.MedicalItem.Kind.SPLINT));
     public static final DeferredItem<com.tycooncraft.gear.ChainsawItem> CHAINSAW = ITEMS.register("chainsaw", () -> new com.tycooncraft.gear.ChainsawItem(new Item.Properties().durability(600)
             .attributes(com.tycooncraft.gear.ChainsawItem.attributes())));

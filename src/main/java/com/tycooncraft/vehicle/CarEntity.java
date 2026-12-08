@@ -117,6 +117,11 @@ public class CarEntity extends VehicleEntity {
 
     public static int spikeHits, rams;
 
+    /** 보호구 들이받기 배율: 스파이크 ×1.6, 불바 ×1.4 (화물차는 고정) */
+    protected float kitRamMult() {
+        return (hasKit(KIT_SPIKES) ? 1.6f : 1f) * (hasKit(KIT_BULLBAR) ? 1.4f : 1f);
+    }
+
     protected double accel() {
         return ACCEL;
     }
@@ -148,7 +153,7 @@ public class CarEntity extends VehicleEntity {
         double min = spikes ? 0.25 : 0.35;
         if (sp < min) return;
         Vec3 dir = new Vec3(moved.x, 0, moved.z).normalize();
-        float mult = ramMult() * (spikes ? 1.6f : 1f) * (bar ? 1.4f : 1f);   // 스파이크 ×1.6, 불바 ×1.4
+        float mult = ramMult() * kitRamMult();
         for (Entity e : level().getEntities(this, getBoundingBox().inflate(0.3), e -> e instanceof LivingEntity && e.isAlive() && !hasPassenger(e))) {
             if (e.hurt(damageSources().mobAttack(driver), (float) (sp * 14) * mult)) {
                 onRam(e);

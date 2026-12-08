@@ -111,6 +111,9 @@ public final class TycoonEvents {
             String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath();
             event.getToolTip().add(Component.translatable("tooltip.tycooncraft." + id).withStyle(ChatFormatting.GRAY));
         }
+        String skin = com.tycooncraft.gear.SprayCanItem.skinOf(event.getItemStack());   // v0.43.50 도색
+        if (!skin.isEmpty() && item instanceof com.tycooncraft.gun.GunItem)
+            event.getToolTip().add(1, Component.translatable("tooltip.tycooncraft.gun_skin", Component.translatable("skin.tycooncraft." + skin)).withStyle(ChatFormatting.GOLD));
         if (com.tycooncraft.gun.GunCrafting.isGunOrAmmo(item))
             event.getToolTip().add(Component.translatable("tooltip.tycooncraft.gun_workbench_only").withStyle(ChatFormatting.DARK_AQUA));
         double base = PriceTable.basePrice(event.getItemStack().getItem());

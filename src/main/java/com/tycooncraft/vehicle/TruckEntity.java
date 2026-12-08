@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * v0.43.49 화물차 "타이쿤 카고": 캡오버 탑차. 2인승, 짐칸 108칸 (웅크리고 우클릭으로 열기, 부서지면 짐이 쏟아짐).
- * 세단보다 느리고 둔하지만 단단하고, 들이받는 힘이 큼. 보호구 장착 가능.
+ * 세단보다 느리고 둔하지만 단단하고(체력 200), 들이받기 ×1.3 고정. 보호구 장착 가능.
  */
 public class TruckEntity extends CarEntity {
     public static final int CARGO = 108;
@@ -61,7 +61,7 @@ public class TruckEntity extends CarEntity {
 
     @Override
     public float maxHealth() {
-        return 70f;
+        return 200f;   // v0.43.50: 70 → 200
     }
 
     @Override
@@ -86,7 +86,13 @@ public class TruckEntity extends CarEntity {
 
     @Override
     protected float ramMult() {
-        return 1.35f;
+        return 1.3f;
+    }
+
+    /** v0.43.50 화물차 들이받기는 ×1.3 고정 (스파이크·불바로 더 오르지 않음) */
+    @Override
+    protected float kitRamMult() {
+        return 1f;
     }
 
     @Override

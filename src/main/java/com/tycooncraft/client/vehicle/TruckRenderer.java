@@ -41,6 +41,7 @@ public class TruckRenderer extends EntityRenderer<TruckEntity> {
         ps.mulPose(Axis.ZP.rotationDegrees(lean));
         ps.translate(0, -0.6f, 0);
         VehicleModels.body(ps, vc, VehicleModels.TRUCK_BODY, K, light);
+        if (inside) VehicleModels.body(ps, vc, VehicleModels.TRUCK_CAB_INSIDE, K, light);   // v0.43.50 운전석 실내 (1인칭)
         kits(ps, vc, t, light, VehicleModels.TRUCK_KIT_SPIKES, VehicleModels.TRUCK_KIT_PLATES, VehicleModels.TRUCK_KIT_BULLBAR, 6f);
         ps.popPose();
         for (float[] w : WHEELS) {

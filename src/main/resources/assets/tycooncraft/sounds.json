@@ -706,5 +706,17 @@
       "tycooncraft:chainsaw/cut"
     ],
     "subtitle": "subtitles.tycooncraft.chainsaw.cut"
+  },
+  "gear.spray": {
+    "sounds": [
+      "tycooncraft:gear/spray"
+    ],
+    "subtitle": "subtitles.tycooncraft.gear.spray"
+  },
+  "gear.spray_done": {
+    "sounds": [
+      "tycooncraft:gear/spray_done"
+    ],
+    "subtitle": "subtitles.tycooncraft.gear.spray_done"
   }
 }

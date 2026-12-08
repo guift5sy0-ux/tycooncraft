@@ -99,6 +99,7 @@ public final class GunEvents {
             return;
         }
         if (!(off.getItem() instanceof GunItem)) return;
+        if (p.getMainHandItem().getItem() instanceof com.tycooncraft.gear.SprayCanItem) return;   // v0.43.50 도색할 땐 총을 왼손에
         ItemStack moved = off.copy();
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         if (!p.getInventory().add(moved)) p.drop(moved, false);

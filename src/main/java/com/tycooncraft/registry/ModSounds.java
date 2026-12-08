@@ -38,6 +38,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MED_KIT = sound("med.medkit");
     public static final DeferredHolder<SoundEvent, SoundEvent> MED_PILLS = sound("med.pills");
     public static final DeferredHolder<SoundEvent, SoundEvent> MED_SPLINT = sound("med.splint");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPRAY = sound("gear.spray");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPRAY_DONE = sound("gear.spray_done");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAINSAW_START = sound("chainsaw.start");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAINSAW_RUN = sound("chainsaw.run");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAINSAW_STOP = sound("chainsaw.stop");
