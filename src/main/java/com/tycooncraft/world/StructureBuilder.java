@@ -492,7 +492,7 @@ public final class StructureBuilder {
                     potion(ir, 6, Potions.WATER_BREATHING), potion(ir, 10, Potions.STRENGTH), potion(ir, 8, Potions.LEAPING),
                     potion(ir, 6, Potions.SLOW_FALLING), potion(ir, 12, Potions.LONG_REGENERATION), potion(ir, 8, Potions.INVISIBILITY),
                     offer(em, 1, Items.GOLDEN_APPLE, 1), offer(ir, 4, Items.MILK_BUCKET, 1), offer(ir, 4, Items.HONEY_BOTTLE, 2),
-                    offer(go, 1, Items.GOLDEN_CARROT, 8), offer(ir, 3, Items.GLISTERING_MELON_SLICE, 2), offer(em, 4, Items.TOTEM_OF_UNDYING, 1),
+                    offer(go, 1, Items.GOLDEN_CARROT, 8), offer(ir, 3, Items.GLISTERING_MELON_SLICE, 2),
                     offer(ir, 6, Items.EXPERIENCE_BOTTLE, 4), offer(ir, 3, Items.BEETROOT_SOUP, 1));
             default -> null;
         };

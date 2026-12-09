@@ -54,7 +54,7 @@ public final class DealerTrades {
     static List<E> brokerPool() {
         return List.of(new E(Items.NETHER_STAR, 1, 60_000), new E(ModItems.DESTROYER_CORE.get(), 1), new E(Items.WITHER_SKELETON_SKULL, 1, 15_000),
                 new E(ModItems.VEST_4.get(), 1, 45_000), new E(ModItems.HELMET_4.get(), 1, 30_000), new E(Items.NETHERITE_INGOT, 1, 25_000),
-                new E(Items.ENCHANTED_GOLDEN_APPLE, 1, 40_000), new E(Items.TOTEM_OF_UNDYING, 1, 35_000), new E(Items.ELYTRA, 1, 100_000),
+                new E(Items.ENCHANTED_GOLDEN_APPLE, 1, 40_000), new E(Items.ELYTRA, 1, 100_000),
                 new E(Items.HEART_OF_THE_SEA, 1, 20_000), new E(Items.SHULKER_SHELL, 2, 12_000), new E(ModItems.RT20.get(), 1, 80_000),
                 new E(ModItems.MANHOLE.get(), 1, 50_000), new E(Items.NETHERITE_SCRAP, 2, 18_000), new E(Items.DRAGON_BREATH, 4, 6_000),
                 new E(Items.TRIDENT, 1, 30_000));

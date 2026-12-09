@@ -121,6 +121,7 @@ public final class TycoonCommands {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
         MarketData market = MarketData.get(p.server);
         List<Map.Entry<Item, Double>> entries = new ArrayList<>(PriceTable.all().entrySet());
+        entries.removeIf(e -> PriceTable.basePrice(e.getKey()) <= 0);   // 팔 수 없는 것(드래곤 알 등) 빼기
         entries.sort(Map.Entry.comparingByValue());
         p.sendSystemMessage(Component.translatable("message.tycooncraft.prices.header").withStyle(ChatFormatting.GOLD));
         for (Map.Entry<Item, Double> e : entries) {
