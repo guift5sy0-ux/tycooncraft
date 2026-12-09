@@ -1579,6 +1579,7 @@ public final class AutoTestClient {
                 if (mc.screen != null) mc.screen.init(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight()); }
             case 8176 -> { shot(mc, "furn1_blast_book");
                 var h = mc.level.getRecipeManager().byKey(com.tycooncraft.TycoonCraft.id("steel_ingot_blasting")).orElse(null);
+                System.out.println("[AUTOTEST] v4353 filtering blast=" + mc.player.getRecipeBook().isFiltering(net.minecraft.world.inventory.RecipeBookType.BLAST_FURNACE));
                 System.out.println("[AUTOTEST] v4352 book known=" + (h != null && mc.player.getRecipeBook().contains(h)) + " modCooking=" + mc.level.getRecipeManager().getRecipes().stream()
                         .filter(r -> r.id().getNamespace().equals(com.tycooncraft.TycoonCraft.MODID) && r.value() instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe).map(r -> r.id().getPath()).toList());
                 if (h != null) mc.gameMode.handlePlaceRecipe(mc.player.containerMenu.containerId, h, true); }
