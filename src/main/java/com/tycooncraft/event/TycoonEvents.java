@@ -119,7 +119,7 @@ public final class TycoonEvents {
             event.getToolTip().add(1, Component.translatable("tooltip.tycooncraft.gun_skin", Component.translatable("skin.tycooncraft." + skin)).withStyle(ChatFormatting.GOLD));
         if (com.tycooncraft.gun.GunCrafting.isGunOrAmmo(item))
             event.getToolTip().add(Component.translatable("tooltip.tycooncraft.gun_workbench_only").withStyle(ChatFormatting.DARK_AQUA));
-        double base = PriceTable.basePrice(event.getItemStack().getItem());
+        double base = PriceTable.sellPrice(event.getItemStack().getItem());
         if (base > 0) {
             event.getToolTip().add(Component.translatable("tooltip.tycooncraft.base_price", Coins.format(base))
                     .withStyle(ChatFormatting.GOLD));

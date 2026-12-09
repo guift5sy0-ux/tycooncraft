@@ -99,6 +99,7 @@ public final class PriceTable {
         for (Item c : Coins.denominations()) p.remove(c);
         p.replaceAll((k, v) -> round(v));
         computed = p;
+        sellOverride = null;
         SOURCE_RECIPES = rs.size() + crafts.size();
     }
 
@@ -317,9 +318,48 @@ public final class PriceTable {
         return item == Items.DRAGON_EGG;
     }
 
-    /** 0이면 판매 불가 */
+    /** 0이면 판매 불가 (상점가·제작법 계산의 기준) */
     public static double basePrice(Item item) {
         return noSell(item) ? 0.0 : all().getOrDefault(item, 0.0);
+    }
+
+    // ── v0.43.61 판매가는 구매가 기준: 상점 구매가가 판매소 판매가의 3배를 넘으면 판매가를 "구매가 ÷ 3"으로 올림 ──
+    static final String[] TRADERS = {"food", "builder", "gear", "gun", "machines", "engineer", "miner", "chemist", "vehicle", "pharmacist"};
+    public static final double BUY_SELL_RATIO = 3.0;
+    private static Map<Item, Double> sellOverride;
+
+    /** 판매소·/가격·툴팁에 쓰는 기준 판매가 (수수료 5% 빼기 전) */
+    public static double sellPrice(Item item) {
+        double b = basePrice(item);
+        if (b <= 0) return b;
+        if (sellOverride == null) sellOverride = buildSellOverride();
+        return sellOverride.getOrDefault(item, b);
+    }
+
+    /** 상점 구매가(하루 흔들림 평균 ×1.05) ÷ 3 이 지금 판매가보다 크면 그 값으로 */
+    private static synchronized Map<Item, Double> buildSellOverride() {
+        Map<Item, Double> buy = new java.util.HashMap<>();
+        for (String t : TRADERS) {
+            var pool = com.tycooncraft.world.StructureBuilder.traderOffers("trader.tycooncraft." + t);
+            if (pool == null) continue;
+            for (var o : pool) {
+                Item it = o.getResult().getItem();
+                int n = o.getResult().getCount();
+                double p = basePrice(it);
+                if (p <= 0 || n <= 0) continue;
+                double h = com.tycooncraft.world.StructureBuilder.hours(it), mult = com.tycooncraft.world.StructureBuilder.usableMult(it);
+                double won = h > 0 ? h * MANUAL_HOUR * com.tycooncraft.world.StructureBuilder.HOURS_BUY * mult * n * 1.05
+                        : p * n * com.tycooncraft.world.StructureBuilder.TRADER_MARKUP * mult * 1.05;
+                buy.merge(it, won / n, Math::min);
+            }
+        }
+        Map<Item, Double> out = new java.util.HashMap<>();
+        for (var e : buy.entrySet()) {
+            double base = basePrice(e.getKey());
+            double want = e.getValue() / BUY_SELL_RATIO / (1 - MarketData.SELL_FEE);   // 수수료 뗀 뒤 = 구매가 ÷ 3
+            if (want > base * 1.0001) out.put(e.getKey(), round(want));
+        }
+        return out;
     }
 
     private PriceTable() {}
