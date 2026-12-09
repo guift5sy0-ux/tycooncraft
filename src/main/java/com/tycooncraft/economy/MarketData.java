@@ -41,7 +41,12 @@ public class MarketData extends SavedData {
     public static final double SELL_FEE = 0.05;
 
     public double currentPrice(Item item) {
-        return PriceTable.basePrice(item) * multiplier(saturationOf(item)) * (1 - SELL_FEE);
+        return unit(PriceTable.basePrice(item), saturationOf(item));
+    }
+
+    /** v0.43.57 1개 값은 정수 (최소 1원): 소수점 없음 */
+    static long unit(double base, double sat) {
+        return base <= 0 ? 0 : Math.max(1, Math.round(base * multiplier(sat) * (1 - SELL_FEE)));
     }
 
     public static boolean canSell(ItemStack stack) {
@@ -57,7 +62,7 @@ public class MarketData extends SavedData {
         if (base <= 0) return -1;
         int count = stack.getCount();
         double before = saturationOf(item);
-        double total = base * multiplier(before + count / 2.0) * count * (1 - SELL_FEE);
+        double total = unit(base, before + count / 2.0) * (double) count;
         saturation.put(BuiltInRegistries.ITEM.getKey(item), before + count);
         setDirty();
         return total;

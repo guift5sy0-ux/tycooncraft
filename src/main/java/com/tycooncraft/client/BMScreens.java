@@ -167,9 +167,9 @@ public final class BMScreens {
             int cx = width / 2, y = top() + 134;
             bet = new EditBox(font, cx - 60, y, 70, 18, Component.literal("bet"));
             bet.setFilter(s -> s.matches("\\d{0,9}"));
-            bet.setValue("1000");
+            bet.setValue("10000");
             addRenderableWidget(bet);
-            addRenderableWidget(Button.builder(Component.literal("+1만"), b -> add(10_000)).bounds(cx + 14, y, 34, 18).build());
+            addRenderableWidget(Button.builder(Component.literal("+10만"), b -> add(100_000)).bounds(cx + 14, y, 34, 18).build());
             addRenderableWidget(Button.builder(Component.literal("×2"), b -> mul()).bounds(cx + 50, y, 26, 18).build());
             addRenderableWidget(Button.builder(Component.literal("MAX"), b -> bet.setValue(String.valueOf(d.nums().get(1)))).bounds(cx + 78, y, 34, 18).build());
             if (game == BMPayloads.ROULETTE) {
@@ -192,7 +192,7 @@ public final class BMScreens {
 
         void mul() {
             long cur = bet.getValue().isEmpty() ? 0 : Long.parseLong(bet.getValue());
-            bet.setValue(String.valueOf(Math.min(d.nums().get(1), Math.max(1000, cur * 2))));
+            bet.setValue(String.valueOf(Math.min(d.nums().get(1), Math.max(10_000, cur * 2))));
         }
 
         boolean spinning() {

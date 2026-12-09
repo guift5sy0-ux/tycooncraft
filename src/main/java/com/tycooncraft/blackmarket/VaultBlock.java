@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * 개인 금고: 우클릭 = 열기, 웅크리고 우클릭 = 칸 1개 해금 (10,000원, 지갑 → 은행 순으로 냄).
+ * 개인 금고: 우클릭 = 열기, 웅크리고 우클릭 = 칸 1개 해금 (100,000원, 지갑 → 은행 순으로 냄).
  * 잠긴 칸은 회색 유리판으로 표시되고 물건을 넣을 수 없음.
  */
 public class VaultBlock extends Block {

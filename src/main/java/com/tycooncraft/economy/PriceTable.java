@@ -18,8 +18,10 @@ import java.util.Map;
 public final class PriceTable {
     /** v0.23.2: 동력 비용 보정 — 기계 가공 1회마다 (필요 동력 × 가공 시간 ÷ 1000)원을 원가에 더함 */
     public static final double ENERGY_DIV = 1000;
-    /** v0.26.0: 경제 규모 10배 (판매가·상점가·보상 전부 이 배율을 따름) */
-    public static final double ECON = 10;
+    /** v0.26.0: 경제 규모 10배, v0.43.57: 다시 10배 → 100 (판매가·상점가·보상 전부 이 배율을 따름, 소수점 없음) */
+    public static final double ECON = 100;
+    /** v0.43.57 고정 금액(보상·수수료·암상인 정가·카지노 한도 등)에 곱하는 배율 */
+    public static final long WON_X = 10;
     public static final double MACHINE_MARKUP = 1.5, CRAFT_MARKUP = 1.15, GUN_MARKUP = 1.25;
     /** 손으로 캐고 파는 원자재·바닐라 값 배율 (v0.18.6: 손노동 수입 ≈ 시간당 500원) */
     public static final double RAW_SCALE = 0.25;
@@ -109,9 +111,10 @@ public final class PriceTable {
                 && it != ModItems.SCOUT_CORE.get() && it != ModItems.FLIGHT_CORE.get() && it != ModItems.PROTO_SCOUT.get();
     }
 
+    /** v0.43.57 소수점 없음: 1원 단위(최소 1원), 1,000원부터 10원 단위 */
     static double round(double v) {
-        if (v < 10) return Math.round(v * 10) / 10.0;
-        if (v < 1000) return Math.round(v);
+        if (v <= 0) return v;
+        if (v < 1000) return Math.max(1, Math.round(v));
         return Math.round(v / 10) * 10.0;
     }
 
@@ -298,7 +301,7 @@ public final class PriceTable {
             p.put(Items.COOKIE, 1.5);
             p.put(Items.PUMPKIN_PIE, 8.0);
             p.put(Items.CAKE, 40.0);
-            p.replaceAll((k, v) -> v * RAW_SCALE * ECON);
+            p.replaceAll((k, v) -> round(v * RAW_SCALE * ECON));
             prices = p;
         }
         return prices;

@@ -179,10 +179,10 @@ public class BankScreen extends Screen {
     /** +1만 +10만 +100만 C 한 줄 */
     private void chips(int x, int y, int w, EditBox target, List<AbstractWidget> group) {
         int c = w - 6 - 16;   // C 는 16
-        int a = c * 27 / 100, b = c * 33 / 100, d = c - a - b;
-        button("gui.tycooncraft.bank.p10k", x, y, a, 14, Style.GHOST, group, p -> add(target, 10_000));
-        button("gui.tycooncraft.bank.p100k", x + a + 2, y, b, 14, Style.GHOST, group, p -> add(target, 100_000));
-        button("gui.tycooncraft.bank.p1m", x + a + b + 4, y, d, 14, Style.GHOST, group, p -> add(target, 1_000_000));
+        int a = c * 29 / 100, b = c * 32 / 100, d = c - a - b;
+        button("gui.tycooncraft.bank.p10k", x, y, a, 14, Style.GHOST, group, p -> add(target, 100_000));   // v0.43.57 금액 ×10
+        button("gui.tycooncraft.bank.p100k", x + a + 2, y, b, 14, Style.GHOST, group, p -> add(target, 1_000_000));
+        button("gui.tycooncraft.bank.p1m", x + a + b + 4, y, d, 14, Style.GHOST, group, p -> add(target, 10_000_000));
         button("gui.tycooncraft.bank.clear", x + w - 16, y, 16, 14, Style.GHOST, group, p -> target.setValue(""));
     }
 

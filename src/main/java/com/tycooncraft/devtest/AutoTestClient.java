@@ -343,6 +343,14 @@ public final class AutoTestClient {
         if (System.getenv("TC_SKINONLY") != null && phaseT < 4858) phaseT = 4858;
         if (System.getenv("TC_HILLONLY") != null && phaseT < 7718) phaseT = 7718;
         if (System.getenv("TC_FURNONLY") != null && phaseT < 8164) phaseT = 8164;
+        if (System.getenv("TC_PRICEDUMP") != null && phaseT < 9000) {   // 가격표 뽑기만 하고 끝
+            if (phaseT == 0) { phaseT = 1; return; }
+            try { System.out.println("[AUTOTEST] pricedump " + com.tycooncraft.blackmarket.PriceDump.dump(java.nio.file.Path.of("price_dump.tsv").toAbsolutePath()).toAbsolutePath()); }
+            catch (Exception ex) { ex.printStackTrace(); }
+            System.out.println("[AUTOTEST] finished");
+            phaseT = 9000;
+            return;
+        }
         if (System.getenv("TC_BANKONLY") != null) { if (phaseT < 2668) phaseT = 2668; else if (phaseT > 2730 && phaseT < 2959) phaseT = 2959; }
         if (System.getenv("TC_SAWONLY") != null && phaseT > 4212 && phaseT < 4556) phaseT = 4556;
         if (System.getenv("TC_POWONLY") != null && phaseT < 4078) phaseT = 4078;

@@ -14,14 +14,14 @@ import java.util.UUID;
 
 /**
  * v0.28 암시장 평판 5단계: 낯선 자 → 단골 → 동업자 → 간부 → 대부.
- * 얻는 법: 암상인 거래(₩5,000당 1), 의뢰 완료, 카지노(₩20,000 걸 때마다 1)
+ * 얻는 법: 암상인 거래(₩50,000당 1), 의뢰 완료, 카지노(₩200,000 걸 때마다 1)
  * 잃는 법: 암시장 소란 -30, 암상인 살해 -200, 의뢰 실패·포기 -15
  * 혜택: 암상인 할인 · 의뢰 보상 증가 · 카지노 최대 베팅 · 불법 개조 해금
  */
 public final class Reputation extends SavedData {
     public static final int[] NEED = {0, 100, 300, 700, 1500};
     public static final double[] DISCOUNT = {0, 0.03, 0.06, 0.10, 0.15};
-    public static final long[] MAX_BET = {10_000, 50_000, 100_000, 250_000, 500_000};
+    public static final long[] MAX_BET = {100_000, 500_000, 1_000_000, 2_500_000, 5_000_000};   // v0.43.57 ×10
     public static final int FIGHT = -30, DEALER_KILL = -200, FAIL = -15;
 
     private final Map<UUID, Integer> points = new HashMap<>();

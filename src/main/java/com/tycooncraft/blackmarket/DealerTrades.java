@@ -34,6 +34,10 @@ public final class DealerTrades {
     public static final String SMUGGLED = "tycooncraft_smuggled";
 
     record E(Item item, int count, long won) {
+        E {
+            won *= com.tycooncraft.economy.PriceTable.WON_X;   // v0.43.57: 적어 둔 정가 ×10
+        }
+
         E(Item item, int count) {
             this(item, count, 0);
         }

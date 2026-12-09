@@ -126,7 +126,7 @@ public class BlackMarketDealer extends AbstractVillager implements RangedAttackM
     @Override
     protected void rewardTradeXp(MerchantOffer offer) {}
 
-    /** v0.28: 거래액 ₩5,000 당 평판 1 */
+    /** v0.28: 거래액 ₩50,000 당 평판 1 */
     @Override
     public void notifyTrade(MerchantOffer offer) {
         super.notifyTrade(offer);
@@ -139,8 +139,8 @@ public class BlackMarketDealer extends AbstractVillager implements RangedAttackM
                 sp.displayClientMessage(Component.translatable("message.tycooncraft.rep.rebate", com.tycooncraft.economy.Coins.format(rebate)), true);
             }
             repAcc += won;
-            int rep = (int) (repAcc / 5000);
-            repAcc %= 5000;
+            int rep = (int) (repAcc / 50_000);   // v0.43.57 ×10
+            repAcc %= 50_000;
             if (rep > 0) Reputation.add(sp, rep);
         }
     }

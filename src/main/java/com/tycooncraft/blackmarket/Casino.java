@@ -96,8 +96,8 @@ public final class Casino {
         // 카지노 단골: ₩20,000 걸 때마다 평판 1
         var pd = sp.getPersistentData();
         long acc = pd.getLong("tycooncraft_casino_acc") + bet;
-        int rep = (int) (acc / 20_000);
-        pd.putLong("tycooncraft_casino_acc", acc % 20_000);
+        int rep = (int) (acc / 200_000);   // v0.43.57 ×10
+        pd.putLong("tycooncraft_casino_acc", acc % 200_000);
         if (rep > 0) Reputation.add(sp, rep);
         if (win >= bet * 15) sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1f, 1f);
         msg[0] = win > 0 ? Component.translatable("message.tycooncraft.casino.win", Coins.format(win)).withStyle(ChatFormatting.GOLD)

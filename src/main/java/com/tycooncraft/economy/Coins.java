@@ -49,8 +49,13 @@ public final class Coins {
         if (!player.getInventory().add(stack)) player.drop(stack, false);
     }
 
-    /** v0.26.0 경제 10배: 같은 개수로 10배 가치인 동전 (1→10→100→1000→1만→10만) */
+    /** 몹이 떨구는 동전: 경제 배율만큼 큰 단위로 (v0.26.0 10배 + v0.43.57 10배 = 두 단계 위) */
     public static Item scaled(Item coin) {
+        return step(step(coin));
+    }
+
+    /** 같은 개수로 10배 가치인 동전 (1→10→100→1000→1만→10만→100만) */
+    static Item step(Item coin) {
         if (coin == ModItems.COIN_COPPER.get()) return ModItems.COIN_IRON.get();
         if (coin == ModItems.COIN_IRON.get()) return ModItems.COIN_GOLD.get();
         if (coin == ModItems.COIN_GOLD.get()) return ModItems.COIN_EMERALD.get();
@@ -92,7 +97,7 @@ public final class Coins {
     }
 
     public static String format(double amount) {
-        return amount >= 10 ? String.format("%,.0f", amount) : String.format("%.1f", amount);
+        return String.format("%,d", Math.round(amount));   // v0.43.57 소수점 없음
     }
 
     private Coins() {}

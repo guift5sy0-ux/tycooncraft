@@ -24,7 +24,7 @@ public final class IllegalMods {
     public static final String TAG = "tycooncraft_illegal_mods";
     public static final String[] IDS = {"overpressure", "drum", "hammer", "recoil", "bore", "scrub"};
     public static final int[] TIER = {1, 1, 2, 2, 3, 4};
-    public static final long[] PRICE = {160_000, 120_000, 240_000, 200_000, 320_000, 640_000};
+    public static final long[] PRICE = {1_600_000, 1_200_000, 2_400_000, 2_000_000, 3_200_000, 6_400_000};   // v0.43.57 ×10
     public static final int OVERPRESSURE = 0, DRUM = 1, HAMMER = 2, RECOIL = 3, BORE = 4, SCRUB = 5;
     public static int installs;
 
@@ -64,7 +64,7 @@ public final class IllegalMods {
 
     public static long price(ServerPlayer sp, int mod) {
         if (sp.isCreative()) return 0;
-        return Math.round(PRICE[mod] * (1 - Reputation.DISCOUNT[Reputation.tier(sp)]) / 100) * 100;
+        return Math.round(PRICE[mod] * (1 - Reputation.DISCOUNT[Reputation.tier(sp)]) / 1000) * 1000;
     }
 
     public static Component install(ServerPlayer sp, int mod) {
@@ -79,7 +79,7 @@ public final class IllegalMods {
         if (cost > 0 && !VaultBlock.pay(sp, cost)) return Component.translatable("message.tycooncraft.casino.no_money").withStyle(ChatFormatting.RED);
         CustomData.update(DataComponents.CUSTOM_DATA, gun, t -> t.putInt(TAG, t.getInt(TAG) | (1 << mod)));
         installs++;
-        Reputation.add(sp, (int) (cost / 5000));
+        Reputation.add(sp, (int) (cost / 50_000));
         sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 1f, 0.8f);
         return Component.translatable("message.tycooncraft.mods.done", Component.translatable("mod.tycooncraft." + IDS[mod])).withStyle(ChatFormatting.GREEN);
     }

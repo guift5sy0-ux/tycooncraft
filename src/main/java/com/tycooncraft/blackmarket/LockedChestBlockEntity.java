@@ -43,7 +43,7 @@ public class LockedChestBlockEntity extends BaseContainerBlockEntity {
         List<ItemStack> loot = new ArrayList<>();
         if (tier == CARTEL) cartelLoot(r, loot);
         else {
-        loot.addAll(Coins.toStacks((tier == 1 ? 12_000 : 4_000) + r.nextInt(tier == 1 ? 30_000 : 12_000)));
+        loot.addAll(Coins.toStacks(((tier == 1 ? 12_000 : 4_000) + r.nextInt(tier == 1 ? 30_000 : 12_000)) * com.tycooncraft.economy.PriceTable.WON_X));   // v0.43.57 ×10
         Item[] ammo = {ModItems.LIGHT_AMMO.get(), ModItems.HEAVY_AMMO.get(), ModItems.SHOTGUN_SHELL.get()};
         loot.add(new ItemStack(ammo[r.nextInt(3)], 8 + r.nextInt(17)));
         if (r.nextFloat() < 0.6f) loot.add(new ItemStack(Items.GUNPOWDER, 4 + r.nextInt(12)));
@@ -66,7 +66,7 @@ public class LockedChestBlockEntity extends BaseContainerBlockEntity {
 
     /** 카르텔 금고: 동전 뭉치, 다이아·네더라이트, 고급 파츠, 로켓, 최고급 총 1자루 */
     static void cartelLoot(RandomSource r, List<ItemStack> loot) {
-        loot.addAll(Coins.toStacks(120_000 + r.nextInt(120_001)));
+        loot.addAll(Coins.toStacks((120_000 + r.nextInt(120_001)) * com.tycooncraft.economy.PriceTable.WON_X));
         loot.add(new ItemStack(Items.DIAMOND, 4 + r.nextInt(5)));
         loot.add(new ItemStack(Items.NETHERITE_INGOT, 1 + (r.nextFloat() < 0.35f ? 1 : 0)));
         loot.add(new ItemStack(Items.GOLD_BLOCK, 2 + r.nextInt(3)));
