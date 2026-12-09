@@ -1605,7 +1605,15 @@ public final class AutoTestClient {
                 if (sp.serverLevel().getBlockEntity(furnPos.above()) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity be)
                     System.out.println("[AUTOTEST] v4352 furnacePlaced input=" + be.getItem(0)); }); }
             case 8215 -> serverKeep(mc, sp -> { sp.closeContainer(); sp.serverLevel().removeBlock(furnPos, false); sp.serverLevel().removeBlock(furnPos.above(), false); sp.getInventory().clearContent(); });
-            case 8218 -> next(12);
+            // v0.43.55 은행 버튼: 서바이벌 인벤토리 레시피북 버튼 옆 (레시피북 열어도 따라감)
+            case 8218 -> serverKeep(mc, sp -> sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+            case 8222 -> { mc.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING, false); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); }
+            case 8228 -> { mc.getToasts().clear(); shot(mc, "bank_btn_survival"); }
+            case 8229 -> { mc.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING, true); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); }
+            case 8234 -> shot(mc, "bank_btn_survival_book");
+            case 8235 -> { mc.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING, false); mc.setScreen(null);
+                serverKeep(mc, sp -> sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE)); }
+            case 8240 -> next(12);
             default -> {
             }
         }

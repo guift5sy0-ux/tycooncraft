@@ -40,15 +40,15 @@ public final class BankClient {
     }
 
     static final class BankButton extends Button {
-        BankButton(int x, int y) {
-            super(x, y, 20, 20, Component.empty(), b -> open(), DEFAULT_NARRATION);
+        BankButton(int x, int y, int h) {
+            super(x, y, 20, h, Component.empty(), b -> open(), DEFAULT_NARRATION);
             setTooltip(Tooltip.create(Component.translatable("gui.tycooncraft.bank.button")));
         }
 
         @Override
         protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float pt) {
             super.renderWidget(g, mouseX, mouseY, pt);
-            g.blit(ICON, getX() + 2, getY() + 2, 0, 0, 16, 16, 16, 16);
+            g.blit(ICON, getX() + 2, getY() + (getHeight() - 16) / 2, 0, 0, 16, 16, 16, 16);
         }
     }
 
@@ -56,17 +56,30 @@ public final class BankClient {
     public static void onInit(ScreenEvent.Init.Post event) {
         if (!isInventory(event.getScreen())) return;
         var inv = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) event.getScreen();
-        button = new BankButton(inv.getGuiLeft() + inv.getXSize() + 2, inv.getGuiTop() + 4);
+        boolean survival = event.getScreen() instanceof InventoryScreen;
+        button = new BankButton(0, 0, survival ? 18 : 20);
+        place(inv);
         event.addListener(button);
     }
 
     /** 레시피북을 열면 인벤토리가 옆으로 밀리므로 매 프레임 위치를 맞춤 */
     @SubscribeEvent
     public static void onRender(ScreenEvent.Render.Pre event) {
-        if (button != null && isInventory(event.getScreen())) {
-            var inv = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) event.getScreen();
+        if (button != null && isInventory(event.getScreen()))
+            place((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) event.getScreen());
+    }
+
+    /**
+     * v0.43.55 서바이벌: 초록 레시피북 버튼 바로 오른쪽 (같은 20×18, 2×2 제작칸 아래).
+     * 크리에이티브엔 레시피북 버튼이 없어 창 오른쪽 바깥.
+     */
+    static void place(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> inv) {
+        if (inv instanceof InventoryScreen) {
+            button.setX(inv.getGuiLeft() + 104 + 20 + 2);   // 레시피북 버튼: leftPos+104, height/2-22
+            button.setY(inv.height / 2 - 22);
+        } else {
             button.setX(inv.getGuiLeft() + inv.getXSize() + 2);
-            button.setY(inv.getGuiTop() + (event.getScreen() instanceof InventoryScreen ? 4 : 32));
+            button.setY(inv.getGuiTop() + 32);
         }
     }
 
