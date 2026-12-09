@@ -110,7 +110,8 @@ public final class TycoonEvents {
                 || bi.getBlock() instanceof com.tycooncraft.ship.ShipBoosterBlock
                 || bi.getBlock() instanceof com.tycooncraft.setter.SetterBlock
                 || bi.getBlock() instanceof com.tycooncraft.turret.CiwsBlock
-                || bi.getBlock() instanceof com.tycooncraft.gun.GunWorkbenchBlock)) {
+                || bi.getBlock() instanceof com.tycooncraft.gun.GunWorkbenchBlock
+                || bi.getBlock() instanceof com.tycooncraft.vehicle.bench.VehicleWorkbenchBlock)) {
             String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath();
             event.getToolTip().add(Component.translatable("tooltip.tycooncraft." + id).withStyle(ChatFormatting.GRAY));
         }
@@ -119,6 +120,8 @@ public final class TycoonEvents {
             event.getToolTip().add(1, Component.translatable("tooltip.tycooncraft.gun_skin", Component.translatable("skin.tycooncraft." + skin)).withStyle(ChatFormatting.GOLD));
         if (com.tycooncraft.gun.GunCrafting.isGunOrAmmo(item))
             event.getToolTip().add(Component.translatable("tooltip.tycooncraft.gun_workbench_only").withStyle(ChatFormatting.DARK_AQUA));
+        if (com.tycooncraft.vehicle.bench.VehicleCrafting.isMadeHere(item))   // v0.43.63
+            event.getToolTip().add(Component.translatable("tooltip.tycooncraft.vehicle_workbench_only").withStyle(ChatFormatting.DARK_AQUA));
         double base = PriceTable.basePrice(event.getItemStack().getItem());
         if (base > 0) {
             event.getToolTip().add(Component.translatable("tooltip.tycooncraft.base_price", Coins.format(base))

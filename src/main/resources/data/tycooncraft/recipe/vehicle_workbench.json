@@ -3,25 +3,28 @@
   "category": "misc",
   "pattern": [
     "SAS",
-    "EBE",
-    "SAS"
+    "RCR",
+    "SES"
   ],
   "key": {
     "S": {
       "item": "tycooncraft:steel_plate"
     },
     "A": {
-      "item": "tycooncraft:advanced_circuit"
+      "item": "minecraft:anvil"
+    },
+    "R": {
+      "item": "tycooncraft:steel_rod"
+    },
+    "C": {
+      "item": "minecraft:crafting_table"
     },
     "E": {
       "item": "tycooncraft:engine"
-    },
-    "B": {
-      "item": "tycooncraft:gun_barrel"
     }
   },
   "result": {
-    "id": "tycooncraft:fighter_jet",
+    "id": "tycooncraft:vehicle_workbench",
     "count": 1
   }
 }

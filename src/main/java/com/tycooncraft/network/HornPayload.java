@@ -35,6 +35,7 @@ public record HornPayload() implements CustomPacketPayload {
         com.tycooncraft.blackmarket.BMPayloads.register(registrar);
         com.tycooncraft.mech.ScoutRemote.register(registrar);
         com.tycooncraft.gun.GunWorkbenchPayload.register(registrar);
+        com.tycooncraft.vehicle.bench.VehicleWorkbenchPayload.register(registrar);
         com.tycooncraft.gun.GunActionPayload.register(registrar);
         com.tycooncraft.gear.ShieldBashPayload.register(registrar);
         registrar.playToServer(com.tycooncraft.missile.LaunchPayload.TYPE, com.tycooncraft.missile.LaunchPayload.CODEC, com.tycooncraft.missile.LaunchPayload::handle);

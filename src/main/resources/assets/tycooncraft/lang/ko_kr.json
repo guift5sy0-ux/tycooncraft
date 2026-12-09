@@ -987,5 +987,22 @@
   "subtitles.tycooncraft.gear.spray_done": "스프레이 뚜껑 딸깍",
   "key.tycooncraft.vehicle_tilt": "탈것 1인칭 시점 기울기 켜기/끄기",
   "message.tycooncraft.vehicle_tilt.on": "탈것 시점 기울기: 켜짐",
-  "message.tycooncraft.vehicle_tilt.off": "탈것 시점 기울기: 꺼짐"
+  "message.tycooncraft.vehicle_tilt.off": "탈것 시점 기울기: 꺼짐",
+  "block.tycooncraft.vehicle_workbench": "차량 제작기",
+  "container.tycooncraft.vehicle_workbench": "차량 제작기",
+  "gui.tycooncraft.vehicle_workbench.tab.vehicles": "차량",
+  "gui.tycooncraft.vehicle_workbench.tab.parts": "차량 부품",
+  "gui.tycooncraft.vehicle_workbench.tab.kits": "차량 보호구",
+  "gui.tycooncraft.vehicle_workbench.hint": "제작법을 누르면 재료가 채워집니다",
+  "item.tycooncraft.chassis_frame": "차대 프레임",
+  "item.tycooncraft.suspension": "서스펜션",
+  "item.tycooncraft.transmission": "변속기",
+  "item.tycooncraft.ecu": "차량 제어 장치(ECU)",
+  "item.tycooncraft.heavy_engine": "대형 엔진",
+  "item.tycooncraft.armored_glass": "방탄 유리",
+  "item.tycooncraft.tank_track": "무한궤도",
+  "item.tycooncraft.rotor": "로터",
+  "item.tycooncraft.jet_engine": "제트 엔진",
+  "tooltip.tycooncraft.vehicle_workbench_only": "차량 제작기에서 제작",
+  "tooltip.tycooncraft.vehicle_workbench": "차량과 차량 전용 부품을 만드는 정비 작업대"
 }

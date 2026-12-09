@@ -18,6 +18,9 @@ public final class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<com.tycooncraft.gun.GunWorkbenchMenu>> GUN_WORKBENCH =
             MENUS.register("gun_workbench", () -> new MenuType<>(com.tycooncraft.gun.GunWorkbenchMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<com.tycooncraft.vehicle.bench.VehicleWorkbenchMenu>> VEHICLE_WORKBENCH =
+            MENUS.register("vehicle_workbench", () -> new MenuType<>(com.tycooncraft.vehicle.bench.VehicleWorkbenchMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+
     public static final DeferredHolder<MenuType<?>, MenuType<com.tycooncraft.missile.MissileLauncherMenu>> MISSILE_LAUNCHER =
             MENUS.register("missile_launcher", () -> IMenuTypeExtension.create(com.tycooncraft.missile.MissileLauncherMenu::new));
 

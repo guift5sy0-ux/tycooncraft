@@ -987,5 +987,22 @@
   "subtitles.tycooncraft.gear.spray_done": "Spray cap clicks",
   "key.tycooncraft.vehicle_tilt": "Toggle vehicle camera tilt",
   "message.tycooncraft.vehicle_tilt.on": "Vehicle camera tilt: ON",
-  "message.tycooncraft.vehicle_tilt.off": "Vehicle camera tilt: OFF"
+  "message.tycooncraft.vehicle_tilt.off": "Vehicle camera tilt: OFF",
+  "block.tycooncraft.vehicle_workbench": "Vehicle Workbench",
+  "container.tycooncraft.vehicle_workbench": "Vehicle Workbench",
+  "gui.tycooncraft.vehicle_workbench.tab.vehicles": "Vehicles",
+  "gui.tycooncraft.vehicle_workbench.tab.parts": "Vehicle Parts",
+  "gui.tycooncraft.vehicle_workbench.tab.kits": "Vehicle Armor",
+  "gui.tycooncraft.vehicle_workbench.hint": "Click a recipe to fill the grid",
+  "item.tycooncraft.chassis_frame": "Chassis Frame",
+  "item.tycooncraft.suspension": "Suspension",
+  "item.tycooncraft.transmission": "Transmission",
+  "item.tycooncraft.ecu": "Engine Control Unit",
+  "item.tycooncraft.heavy_engine": "Heavy Engine",
+  "item.tycooncraft.armored_glass": "Armored Glass",
+  "item.tycooncraft.tank_track": "Tank Track",
+  "item.tycooncraft.rotor": "Rotor",
+  "item.tycooncraft.jet_engine": "Jet Engine",
+  "tooltip.tycooncraft.vehicle_workbench_only": "Made at a Vehicle Workbench",
+  "tooltip.tycooncraft.vehicle_workbench": "Workbench for vehicles and vehicle parts"
 }

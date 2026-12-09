@@ -24,7 +24,7 @@ public final class PriceTable {
     public static final long WON_X = 10;
     public static final double MACHINE_MARKUP = 1.5, CRAFT_MARKUP = 1.15, GUN_MARKUP = 1.25;
     /** v0.43.62 차량(세단·화물차·전차·헬기·전투기·기관차)은 재료값에 웃돈을 더 얹음 */
-    public static final double VEHICLE_MARKUP = 1.6;
+    public static final double VEHICLE_MARKUP = 2.3;   // v0.43.63 1.6 → 2.3 (차량 제작기 레시피 기준)
     /** 손으로 캐고 파는 원자재·바닐라 값 배율 (v0.18.6: 손노동 수입 ≈ 시간당 500원) */
     public static final double RAW_SCALE = 0.25;
     /** 기준: 공장 없이 손으로 1시간 벌면 이 정도 */
@@ -52,6 +52,11 @@ public final class PriceTable {
                 rs.add(new R(java.util.Map.of(ings.get(0).getItems()[0].getItem(), 1), out.getItem(), out.getCount(), CRAFT_MARKUP, 0.5 * ECON * RAW_SCALE));
             }
         for (var r : com.tycooncraft.gun.GunCrafting.all()) rs.add(new R(r.needs(), r.result().getItem(), r.result().getCount(), GUN_MARKUP, 0));
+        // v0.43.63 차량 제작기: 부품 ×1.25, 차량 ×1.15×VEHICLE_MARKUP
+        for (var r : com.tycooncraft.vehicle.bench.VehicleCrafting.all()) {
+            Item out = r.result().getItem();
+            rs.add(new R(r.needs(), out, r.result().getCount(), out instanceof com.tycooncraft.vehicle.VehicleItem ? CRAFT_MARKUP * VEHICLE_MARKUP : GUN_MARKUP, 0));
+        }
         // 작업대 제작법 (이 모드 것만; 재료 선택지가 여럿이면 가장 싼 것)
         java.util.List<java.util.Map.Entry<java.util.List<net.minecraft.world.item.crafting.Ingredient>, net.minecraft.world.item.ItemStack>> crafts = new java.util.ArrayList<>();
         for (var h : rm.getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)) {
@@ -149,6 +154,8 @@ public final class PriceTable {
             p.put(Items.COPPER_INGOT, 4.0);
             p.put(Items.IRON_INGOT, 8.0);
             p.put(Items.IRON_BLOCK, 72.0);   // v0.43.62 철 주괴 9개 (차량 장갑판·전차 값 계산)
+            p.put(Items.ANVIL, 250.0);   // v0.43.63 차량 제작기 재료
+            p.put(Items.BLAZE_ROD, 30.0);   // v0.43.63 제트 엔진 재료
             p.put(Items.GOLD_INGOT, 20.0);
             p.put(ModItems.STEEL_INGOT.get(), 22.0);
             p.put(Items.GLASS, 1.0);

@@ -18,6 +18,7 @@
     "tycooncraft:cctv_screen",
     "tycooncraft:ship_core_engine",
     "tycooncraft:drone_swarm",
-    "tycooncraft:advanced_helm"
+    "tycooncraft:advanced_helm",
+    "tycooncraft:vehicle_workbench"
   ]
 }

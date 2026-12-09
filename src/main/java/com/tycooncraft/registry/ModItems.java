@@ -244,6 +244,12 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> HDX = ITEMS.registerSimpleBlockItem(ModBlocks.HDX);
     public static final DeferredItem<BlockItem> EXCHANGE = ITEMS.registerSimpleBlockItem(ModBlocks.EXCHANGE);
     public static final DeferredItem<BlockItem> GUN_WORKBENCH = ITEMS.registerSimpleBlockItem(ModBlocks.GUN_WORKBENCH);
+    // v0.43.63 차량 제작기 + 차량 전용 부품
+    public static final DeferredItem<BlockItem> VEHICLE_WORKBENCH = ITEMS.registerSimpleBlockItem(ModBlocks.VEHICLE_WORKBENCH);
+    public static final DeferredItem<Item> CHASSIS_FRAME = ITEMS.registerSimpleItem("chassis_frame"), SUSPENSION = ITEMS.registerSimpleItem("suspension"),
+            TRANSMISSION = ITEMS.registerSimpleItem("transmission"), ECU = ITEMS.registerSimpleItem("ecu"), HEAVY_ENGINE = ITEMS.registerSimpleItem("heavy_engine"),
+            ARMORED_GLASS = ITEMS.registerSimpleItem("armored_glass"), TANK_TRACK = ITEMS.registerSimpleItem("tank_track"), ROTOR = ITEMS.registerSimpleItem("rotor"),
+            JET_ENGINE = ITEMS.registerSimpleItem("jet_engine", new Item.Properties().fireResistant());
     public static final DeferredItem<BlockItem> CONVEYOR = ITEMS.registerSimpleBlockItem(ModBlocks.CONVEYOR);
     public static final DeferredItem<BlockItem> CHECKPOINT = ITEMS.register("checkpoint", () -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.CHECKPOINT.get(), new Item.Properties()) {
         @Override

@@ -36,6 +36,11 @@ public final class ModBlocks {
             () -> new com.tycooncraft.gun.GunWorkbenchBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.WOOD)
                     .strength(2.5f).sound(net.minecraft.world.level.block.SoundType.WOOD).noOcclusion()));
 
+    // ── v0.43.63 차량 제작기 ──
+    public static final DeferredBlock<com.tycooncraft.vehicle.bench.VehicleWorkbenchBlock> VEHICLE_WORKBENCH = BLOCKS.register("vehicle_workbench",
+            () -> new com.tycooncraft.vehicle.bench.VehicleWorkbenchBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                    .strength(3.5f, 6.0f).sound(net.minecraft.world.level.block.SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
+
     // ── v0.26.0 블랙마켓 ──
     public static final DeferredBlock<com.tycooncraft.blackmarket.ManholeBlock> MANHOLE = BLOCKS.register("manhole",
             () -> new com.tycooncraft.blackmarket.ManholeBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.METAL)

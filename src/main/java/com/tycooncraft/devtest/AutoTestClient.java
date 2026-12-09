@@ -342,6 +342,7 @@ public final class AutoTestClient {
         if (System.getenv("TC_SKINONLY") != null && phaseT < 4858) phaseT = 4858;
         if (System.getenv("TC_HILLONLY") != null && phaseT < 7718) phaseT = 7718;
         if (System.getenv("TC_FURNONLY") != null && phaseT < 8164) phaseT = 8164;
+        if (System.getenv("TC_VWBONLY") != null && phaseT < 8236) phaseT = 8236;
         if (System.getenv("TC_PRICEDUMP") != null && phaseT < 9000) {   // 가격표 뽑기만 하고 끝
             if (phaseT == 0) { phaseT = 1; return; }
             try { System.out.println("[AUTOTEST] pricedump " + com.tycooncraft.blackmarket.PriceDump.dump(java.nio.file.Path.of("price_dump.tsv").toAbsolutePath()).toAbsolutePath()); }
@@ -1592,7 +1593,29 @@ public final class AutoTestClient {
             case 8234 -> shot(mc, "bank_btn_survival_book");
             case 8235 -> { mc.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING, false); mc.setScreen(null);
                 serverKeep(mc, sp -> sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE)); }
-            case 8240 -> next(12);
+            // ── v0.43.63 차량 제작기 ──
+            case 8240 -> serverKeep(mc, VehicleWorkbenchTest::run);
+            case 8244 -> com.tycooncraft.client.vehicle.VehicleWorkbenchScreen.select(0, 3);
+            case 8250 -> { mc.getToasts().clear(); shot(mc, "vwb0_tank_recipe"); }
+            case 8251 -> com.tycooncraft.client.vehicle.VehicleWorkbenchScreen.select(1, 5);
+            case 8253 -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.tycooncraft.vehicle.bench.VehicleWorkbenchPayload(5, false));
+            case 8258 -> shot(mc, "vwb1_parts_filled");
+            case 8259 -> com.tycooncraft.client.vehicle.VehicleWorkbenchScreen.select(2, -1);
+            case 8262 -> shot(mc, "vwb2_kits");
+            case 8263 -> { if (mc.player != null) mc.player.closeContainer(); }
+            case 8264 -> { o.setCameraType(CameraType.FIRST_PERSON); serverKeep(mc, VehicleWorkbenchTest::showcase); }
+            case 8276 -> { mc.getToasts().clear(); shot(mc, "vwb3_block"); }
+            case 8283 -> { mc.setScreen(null); serverKeep(mc, VehicleWorkbenchTest::cleanup); }
+            case 8284 -> { var bs = new net.minecraft.client.gui.screens.inventory.BookViewScreen(net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.tycooncraft.event.StarterKit.guideBook())); mc.setScreen(bs); bs.setPage(14); }
+            case 8286 -> shot(mc, "vwb_guide0");
+            case 8287 -> { var bs = new net.minecraft.client.gui.screens.inventory.BookViewScreen(net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.tycooncraft.event.StarterKit.guideBook())); mc.setScreen(bs); bs.setPage(15); }
+            case 8289 -> shot(mc, "vwb_guide1");
+            case 8290 -> { var bs = new net.minecraft.client.gui.screens.inventory.BookViewScreen(net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.tycooncraft.event.StarterKit.guideBook())); mc.setScreen(bs); bs.setPage(16); }
+            case 8292 -> shot(mc, "vwb_guide2");
+            case 8293 -> { var bs = new net.minecraft.client.gui.screens.inventory.BookViewScreen(net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.tycooncraft.event.StarterKit.guideBook())); mc.setScreen(bs); bs.setPage(17); }
+            case 8295 -> shot(mc, "vwb_guide3");
+            case 8296 -> mc.setScreen(null);
+            case 8298 -> next(12);
             default -> {
             }
         }

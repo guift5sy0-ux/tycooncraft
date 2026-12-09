@@ -48,6 +48,8 @@ public final class ModCreativeTabs {
                         out.accept(ModItems.CHECKPOINT.get());
                         out.accept(ModItems.WHEEL.get());
                         out.accept(ModItems.ENGINE.get());
+                        for (var v : java.util.List.of(ModItems.CHASSIS_FRAME, ModItems.SUSPENSION, ModItems.TRANSMISSION, ModItems.ECU, ModItems.HEAVY_ENGINE,
+                                ModItems.ARMORED_GLASS, ModItems.TANK_TRACK, ModItems.ROTOR, ModItems.JET_ENGINE)) out.accept(v.get());   // v0.43.63
                         out.accept(ModItems.PARACHUTE.get());
                         out.accept(ModItems.PISTOL.get());
                         out.accept(ModItems.SMG.get());
@@ -90,6 +92,7 @@ public final class ModCreativeTabs {
                         out.accept(ModItems.CCTV.get());
                         out.accept(ModItems.CCTV_SCREEN.get());
                         out.accept(ModItems.GUN_WORKBENCH.get());
+                        out.accept(ModItems.VEHICLE_WORKBENCH.get());
                         out.accept(ModItems.HDX.get());
                         out.accept(ModItems.CARTEL_FLARE.get());
                         for (var v : java.util.List.of(ModItems.GANGSTER_EGG, ModItems.MERCENARY_EGG, ModItems.OUTLAW_EGG, ModItems.SPIDER_EGG, ModItems.BOSS_EGG, ModItems.GANG_TRUCK_EGG, ModItems.GOLEM_EGG, ModItems.SCOUT_DESTROYER_EGG, ModItems.AERIAL_DESTROYER_EGG,
