@@ -53,6 +53,12 @@ public final class AutoTestClient {
         KeyMapping.set(k.getKey(), down);
     }
 
+    /** 화로·용광로 화면이 실제로 열려 있고 칸이 비었을 때만 레시피북 놓기 (늦게 열리면 인벤토리로 가서 바닐라 오류) */
+    private static void placeCooking(Minecraft mc, String id) {
+        if (mc.player == null || !(mc.player.containerMenu instanceof net.minecraft.world.inventory.AbstractFurnaceMenu fm) || !fm.getSlot(0).getItem().isEmpty()) return;
+        mc.level.getRecipeManager().byKey(com.tycooncraft.TycoonCraft.id(id)).ifPresent(h -> mc.gameMode.handlePlaceRecipe(fm.containerId, h, true));
+    }
+
     private static void shot(Minecraft mc, String name) {
         Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), msg -> {});
         Entity v = mc.player.getVehicle();
@@ -1564,7 +1570,8 @@ public final class AutoTestClient {
                         .filter(r -> r.id().getNamespace().equals(com.tycooncraft.TycoonCraft.MODID) && r.value() instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe).count()
                         + " vanillaRawIron=" + mc.level.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("iron_ingot_from_smelting_raw_iron")).map(r -> mc.player.getRecipeBook().contains(r)).orElse(false)
                         + " rubberKelp=" + mc.level.getRecipeManager().byKey(com.tycooncraft.TycoonCraft.id("rubber_kelp_from_smelting")).map(r -> mc.player.getRecipeBook().contains(r)).orElse(false));
-                if (h != null) mc.gameMode.handlePlaceRecipe(mc.player.containerMenu.containerId, h, true); }
+                placeCooking(mc, "steel_ingot_blasting"); }
+            case 8180, 8184 -> placeCooking(mc, "steel_ingot_blasting");   // 화면이 늦게 열리면 다시
             case 8190 -> { shot(mc, "furn2_blast_placed"); serverKeep(mc, sp -> {
                 if (sp.serverLevel().getBlockEntity(furnPos) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity be)
                     System.out.println("[AUTOTEST] v4352 placed input=" + be.getItem(0) + " fuel=" + be.getItem(1)); }); }
@@ -1579,8 +1586,8 @@ public final class AutoTestClient {
             case 8210 -> { shot(mc, "furn3_furnace_book");
                 var h = mc.level.getRecipeManager().byKey(com.tycooncraft.TycoonCraft.id("steel_ingot_smelting")).orElse(null);
                 System.out.println("[AUTOTEST] v4352 furnaceBook known=" + (h != null && mc.player.getRecipeBook().contains(h)));
-                if (h != null) mc.gameMode.handlePlaceRecipe(mc.player.containerMenu.containerId, h, true); }
-            case 8211 -> {}
+                placeCooking(mc, "steel_ingot_smelting"); }
+            case 8211, 8212 -> placeCooking(mc, "steel_ingot_smelting");
             case 8214 -> { shot(mc, "furn4_furnace_placed"); serverKeep(mc, sp -> {
                 if (sp.serverLevel().getBlockEntity(furnPos.above()) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity be)
                     System.out.println("[AUTOTEST] v4352 furnacePlaced input=" + be.getItem(0)); }); }

@@ -95,7 +95,7 @@ public final class VehicleWorkbenchTest {
         if (pos != null) sl.removeBlock(pos, false);
         sp.getInventory().clearContent();
         BlockPos base = BlockPos.containing(-30, sp.getY(), -60);
-        Direction[] d = {Direction.NORTH, Direction.EAST, Direction.WEST};
+        Direction[] d = {Direction.EAST, Direction.NORTH, Direction.WEST};
         for (int i = 0; i < 3; i++) {
             sl.setBlockAndUpdate(base.offset(i * 2 - 2, 0, 0), ModBlocks.VEHICLE_WORKBENCH.get().defaultBlockState().setValue(VehicleWorkbenchBlock.FACING, d[i]));
             sl.setBlockAndUpdate(base.offset(i * 2 - 2, 0, 1), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
