@@ -503,10 +503,12 @@ public final class StructureBuilder {
                 net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, p), Integer.MAX_VALUE, 0, 0f);
     }
 
-    /** v0.27.0 물가 조정: 상점은 기준가의 2배(이전 3배), 시간 기준 장비(총·기계)는 0.7배 */
-    public static final double TRADER_MARKUP = 2.0, TRADER_PAY = 0.8, HOURS_BUY = 0.7;
-    /** v0.26.2: 바로 쓰는 물건(총·탄약·수류탄·방어구·탈것·드론)은 상점에서 3배 비싸게 — 돈이 빠져나가는 곳 */
-    public static final double USABLE_MARKUP = 3.0;
+    /**
+     * v0.43.60 물가 통일: 상점은 기준가 ×2.7 하나 (하루 흔들림 평균 ×1.05 → 판매소 판매가(×0.95)의 약 3배).
+     * 예전의 "손노동 시간" 값(총·방어구 I·방패)과 바로 쓰는 물건 ×3 웃돈은 없앰 — 구매가가 판매가의 13~83배까지 벌어졌었음.
+     */
+    public static final double TRADER_MARKUP = 2.7, TRADER_PAY = 0.8, HOURS_BUY = 0.7;
+    public static final double USABLE_MARKUP = 1.0;
 
     public static boolean usable(Item it) {
         return it instanceof com.tycooncraft.gun.GunItem || it instanceof com.tycooncraft.gun.GrenadeItem || it instanceof com.tycooncraft.gear.GearItem
@@ -516,23 +518,13 @@ public final class StructureBuilder {
                 || it == ModItems.SILENCER.get() || it == ModItems.SILENCER_ADVANCED.get();
     }
 
+    /** v0.43.60: 웃돈 없음 (1배) */
     public static double usableMult(Item it) {
-        return usable(it) ? USABLE_MARKUP : 1.0;
+        return 1.0;
     }
 
-    /** 핵심 장비는 "손노동 몇 시간어치"로 값을 매김 (권총 = 1시간) */
+    /** v0.43.60: "손노동 몇 시간어치" 값 폐지 → 모든 장비가 기준가를 따름 (0 = 시간 값 없음) */
     public static double hours(Item it) {
-        if (it == ModItems.PISTOL.get()) return 1;
-        if (it == ModItems.DUAL_PISTOLS.get()) return 1.5;
-        if (it == ModItems.SMG.get() || it == ModItems.SHOTGUN.get()) return 2;
-        if (it == ModItems.RIFLE.get()) return 3;
-        if (it == ModItems.VSS.get()) return 4;
-        if (it == ModItems.SNIPER.get() || it == ModItems.RPG.get()) return 5;
-        if (it == ModItems.POLICE_SHIELD.get()) return 1;
-        if (it == ModItems.VEST_1.get()) return 0.6;
-        if (it == ModItems.HELMET_1.get() || it == ModItems.PANTS_1.get()) return 0.4;
-        if (it == ModItems.BOOTS_1.get()) return 0.3;
-        if (it == ModItems.SELL_STATION.get()) return 0.2;
         return 0;
     }
 
