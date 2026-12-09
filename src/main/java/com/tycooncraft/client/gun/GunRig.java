@@ -47,8 +47,6 @@ public final class GunRig {
     static {
         def("pistol", Part.SLIDE, "slide", "slide_top_flat", "front_sight", "rear_sight_l", "rear_sight_r", "barrel_crown", "extractor", "cover_plate");
         def("pistol", Part.MAG, "mag_base", "mag_body");
-        def("judge", Part.SLIDE, "slide", "glow_top_rib", "glow_side_l", "glow_side_r", "slide_chamfer_l", "slide_chamfer_r", "rear_sight_l", "rear_sight_r", "glow_front_sight");
-        def("judge", Part.MAG, "mag_base", "mag_body");
         def("smg", Part.CHARGE, "cocking_lever", "cocking_knob");
         def("smg", Part.MAG, "mag_upper", "mag_lower", "mag_base");
         def("rifle", Part.CHARGE, "charging_handle");

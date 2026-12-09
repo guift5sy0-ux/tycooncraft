@@ -131,7 +131,6 @@ public final class AutoTestClient {
         }
     }
 
-    private static net.minecraft.world.entity.LivingEntity judgeTarget;
     private static net.minecraft.world.entity.Entity display;
 
     /** 대상이 화면 가운데 오도록 거리 dist, 높이 up 만큼 떨어진 곳으로 이동 */
@@ -549,35 +548,6 @@ public final class AutoTestClient {
             case 900 -> KeyMapping.click(o.keyUse.getKey());
             case 953 -> shot(mc, "32_flash");
             case 958 -> System.out.println("[AUTOTEST] client flashed=" + mc.player.hasEffect(com.tycooncraft.registry.ModEffects.FLASHED));
-            // ── 이계의 심판자: 고정된 허스크에 두 발 → 표식 → 심판 ──
-            case 965 -> serverDo(mc, sp -> {
-                sp.removeAllEffects();
-                var judge = new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.JUDGE.get());
-                judge.set(com.tycooncraft.registry.ModComponents.AMMO.get(), 9);
-                sp.getInventory().setItem(6, judge);
-                sp.getInventory().selected = 6;
-                sp.teleportTo(sp.serverLevel(), 0.5, g, 100.5, 0f, 0f);
-                var h = net.minecraft.world.entity.EntityType.HUSK.create(sp.serverLevel());
-                h.moveTo(0.5, g, 106.5, 180, 0);
-                h.setNoAi(true);
-                h.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
-                h.setHealth(200);
-                sp.serverLevel().addFreshEntity(h);
-                judgeTarget = h;
-            });
-            case 975 -> mc.player.getInventory().selected = 6;
-            case 990 -> {
-                mc.player.setXRot(4);
-                shot(mc, "33_judge");
-            }
-            case 992 -> key(o.keyAttack, true);
-            case 993 -> key(o.keyAttack, false);
-            case 994 -> shot(mc, "33b_judge_fire");
-            case 1002 -> key(o.keyAttack, true);
-            case 1003 -> key(o.keyAttack, false);
-            case 1004 -> shot(mc, "33c_judgment");
-            case 1012 -> serverDo(mc, sp -> System.out.println("[AUTOTEST] judge husk hp=" + (judgeTarget == null ? -1 : judgeTarget.getHealth())
-                    + " judgments=" + com.tycooncraft.gun.JudgeItem.judgments));
             // ── v0.13: 보스 3종 관찰 ──
             case 1022 -> serverDo(mc, sp -> view(sp, AutoTest.golem, 9, 4, g));
             case 1060 -> shot(mc, "34_golem");

@@ -29,7 +29,7 @@ public class GunPartItem extends Item {
     private Component fits() {
         net.minecraft.network.chat.MutableComponent c = Component.empty();
         boolean first = true;
-        for (String g : new String[]{"pistol", "smg", "rifle", "shotgun", "sniper", "vss", "judge", "dual_pistols"}) {
+        for (String g : new String[]{"pistol", "smg", "rifle", "shotgun", "sniper", "vss", "dual_pistols"}) {
             if (!GunPart.SUPPORT.get(g).contains(part)) continue;
             if (!first) c.append(", ");
             c.append(Component.translatable("item.tycooncraft." + g));

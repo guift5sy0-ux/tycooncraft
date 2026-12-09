@@ -12,7 +12,6 @@ import org.jetbrains.annotations.Nullable;
  */
 public enum GunKind {
     PISTOL("pistol", new float[]{0.36f, -0.34f, -0.62f, 0.309f, -0.429f, -0.587f}, 0.05f, 7f, 1.6f, 3f, 0.32f, 0.2f, Casing.PISTOL, "slide", 1f, 0.62f, 0.42f),
-    JUDGE("judge", new float[]{0.36f, -0.34f, -0.62f, 0.312f, -0.417f, -0.591f}, 0.075f, 11f, 2.2f, 4.5f, 0.36f, 0.3f, Casing.RIFLE, "slide", 1f, 0.6f, 0.42f),
     SMG("smg", new float[]{0.34f, -0.33f, -0.60f, 0.308f, -0.275f, -1.062f}, 0.024f, 2.2f, 1.1f, 1.4f, 0.4f, 0.35f, Casing.PISTOL, "receiver", 1f, 0.66f, 0.3f),
     RIFLE("rifle", new float[]{0.33f, -0.32f, -0.60f, 0.296f, -0.291f, -1.083f}, 0.032f, 2.7f, 1.0f, 1.6f, 0.48f, 0.5f, Casing.RIFLE, "dust_cover", 1f, 0.5f, 0.5f),
     SHOTGUN("shotgun", new float[]{0.33f, -0.32f, -0.60f, 0.289f, -0.339f, -1.189f}, 0.11f, 9f, 2.0f, 3.5f, 0.5f, 0.55f, Casing.SHOTGUN, "receiver", 1f, 0.68f, 0.32f),
@@ -61,7 +60,7 @@ public enum GunKind {
     }
 
     public boolean pistolGrip() {
-        return this == PISTOL || this == JUDGE || this == DUAL;
+        return this == PISTOL || this == DUAL;
     }
 
     /** 쏜 뒤 탄피가 나오는 시점(초): 펌프·노리쇠는 손으로 당길 때 */
@@ -76,7 +75,6 @@ public enum GunKind {
 
     public static @Nullable GunKind of(ItemStack s) {
         if (s.is(ModItems.PISTOL.get())) return PISTOL;
-        if (s.is(ModItems.JUDGE.get())) return JUDGE;
         if (s.is(ModItems.SMG.get())) return SMG;
         if (s.is(ModItems.RIFLE.get())) return RIFLE;
         if (s.is(ModItems.SHOTGUN.get())) return SHOTGUN;

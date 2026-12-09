@@ -312,7 +312,7 @@ public final class PriceTable {
         compute(e.getServer().getRecipeManager(), e.getServer().registryAccess());
     }
 
-    /** v0.43.58 팔 수 없는 것 (값은 제작법 계산에만 씀: 드래곤 알 → 이계의 심판자) */
+    /** v0.43.58 팔 수 없는 것 (드래곤 알) */
     static boolean noSell(Item item) {
         return item == Items.DRAGON_EGG;
     }

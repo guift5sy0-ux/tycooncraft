@@ -51,7 +51,6 @@ public final class GunCrafting {
             l.add(r(ModItems.MINIGUN.get(), 1, rec, 1, bar, 6, ModItems.ADVANCED_CIRCUIT.get(), 1, ModItems.MECHANISM.get(), 1));
             l.add(r(ModItems.DMR.get(), 1, rec, 1, bar, 2, stock, 1, ModItems.ADVANCED_CIRCUIT.get(), 1, Items.SPYGLASS, 1));
             l.add(r(ModItems.FLAMETHROWER.get(), 1, rec, 1, ModItems.STEEL_ROD.get(), 1, ModItems.FUEL_CANISTER.get(), 1, Items.BLAZE_ROD, 1, Items.FLINT_AND_STEEL, 1, stock, 1));
-            l.add(r(ModItems.JUDGE.get(), 1, Items.BEACON, 2, Items.NETHERITE_INGOT, 5, Items.DRAGON_EGG, 1, ModItems.PISTOL.get(), 1));
             // 총기 파츠 (총기 제작대 전용, 한 칸 = 1개라 9칸 안에 들어가게)
             l.add(r(part(GunPart.SCOPE), 1, ModItems.IRON_PLATE.get(), 2, Items.GLASS_PANE, 2, ModItems.STEEL_ROD.get(), 1, ModItems.CIRCUIT.get(), 1));
             l.add(r(part(GunPart.RED_DOT), 1, ModItems.IRON_PLATE.get(), 1, Items.GLASS_PANE, 1, Items.REDSTONE, 2, Items.GLOWSTONE_DUST, 1, ModItems.CIRCUIT.get(), 1));

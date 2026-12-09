@@ -99,7 +99,7 @@ public final class GunPoses {
 
     public static HumanoidModel.ArmPose poseFor(ItemStack stack) {
         if (stack.is(ModItems.DUAL_PISTOLS.get())) return DUAL_PROXY.getValue();
-        if (stack.is(ModItems.PISTOL.get()) || stack.is(ModItems.JUDGE.get())) return PISTOL_PROXY.getValue();
+        if (stack.is(ModItems.PISTOL.get())) return PISTOL_PROXY.getValue();
         if (stack.is(ModItems.RPG.get())) return RPG_PROXY.getValue();
         if (stack.is(ModItems.RT20.get()) || stack.is(ModItems.MINIGUN.get()) || stack.is(ModItems.LMG.get())) return HEAVY_PROXY.getValue();
         if (stack.getItem() instanceof GunItem) return RIFLE_PROXY.getValue();

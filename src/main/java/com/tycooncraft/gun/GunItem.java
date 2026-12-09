@@ -124,7 +124,6 @@ public class GunItem extends Item {
         if (this == com.tycooncraft.registry.ModItems.SMG.get()) return 1.35f;
         if (this == com.tycooncraft.registry.ModItems.MINIGUN.get()) return 0.85f;
         if (this == com.tycooncraft.registry.ModItems.VSS.get()) return 1.3f;
-        if (this == com.tycooncraft.registry.ModItems.JUDGE.get()) return 0.9f;
         if (this == com.tycooncraft.registry.ModItems.SHOTGUN.get()) return 1.7f;
         if (this == com.tycooncraft.registry.ModItems.SNIPER.get()) return 1.5f;
         if (this == com.tycooncraft.registry.ModItems.RIFLE.get()) return 1.15f;
@@ -365,7 +364,7 @@ public class GunItem extends Item {
     }
 
     private static net.minecraft.sounds.SoundEvent farSoundFor(ItemStack s) {
-        if (s.is(ModItems.PISTOL.get()) || s.is(ModItems.DUAL_PISTOLS.get()) || s.is(ModItems.JUDGE.get())) return ModSounds.PISTOL_FAR.get();
+        if (s.is(ModItems.PISTOL.get()) || s.is(ModItems.DUAL_PISTOLS.get())) return ModSounds.PISTOL_FAR.get();
         if (s.is(ModItems.SMG.get())) return ModSounds.SMG_FAR.get();
         if (s.is(ModItems.RIFLE.get())) return ModSounds.RIFLE_FAR.get();
         if (s.is(ModItems.SHOTGUN.get())) return ModSounds.SHOTGUN_FAR.get();

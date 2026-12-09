@@ -134,7 +134,6 @@ public final class GunPartModelList {
             "gunpart/vss_base_mag_coupler",
             "gunpart/vss_base_rapid_trigger",
             "gunpart/vss_base_brass_catcher",
-            "gunpart/judge_base_rapid_trigger",
     };
 
     private GunPartModelList() {}

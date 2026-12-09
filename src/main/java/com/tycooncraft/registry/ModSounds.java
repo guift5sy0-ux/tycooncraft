@@ -99,7 +99,6 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> RPG_FIRE = sound("gun.rpg.fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> MINIGUN_SPIN = sound("mob.destroyer.minigun_spin");
     public static final DeferredHolder<SoundEvent, SoundEvent> SERVO = sound("mob.destroyer.servo");
-    public static final DeferredHolder<SoundEvent, SoundEvent> JUDGE_FIRE = sound("gun.judge.fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> GRENADE_EXPLODE = sound("gun.grenade.explode");
     public static final DeferredHolder<SoundEvent, SoundEvent> GRENADE_PIN = sound("gun.grenade.pin");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLASHBANG = sound("gun.grenade.flash");

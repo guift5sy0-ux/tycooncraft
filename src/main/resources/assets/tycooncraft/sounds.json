@@ -256,14 +256,6 @@
       }
     ]
   },
-  "gun.judge.fire": {
-    "sounds": [
-      "tycooncraft:gun/judge_fire_1",
-      "tycooncraft:gun/judge_fire_2",
-      "tycooncraft:gun/judge_fire_3",
-      "tycooncraft:gun/judge_fire_4"
-    ]
-  },
   "mob.destroyer.minigun_spin": {
     "sounds": [
       {

@@ -44,15 +44,15 @@ public final class GunCues {
         GunKind real = k;
         k = k.anim();
         switch (k) {
-            case PISTOL, JUDGE, SMG, RIFLE, VSS, SNIPER -> {
+            case PISTOL, SMG, RIFLE, VSS, SNIPER -> {
                 float p = real == GunKind.LMG || real == GunKind.MINIGUN || real == GunKind.FLAMETHROWER ? 0.78f
-                        : k == GunKind.SNIPER || k == GunKind.RIFLE ? 0.92f : k == GunKind.PISTOL || k == GunKind.JUDGE ? 1.06f : 1f;
+                        : k == GunKind.SNIPER || k == GunKind.RIFLE ? 0.92f : k == GunKind.PISTOL ? 1.06f : 1f;
                 l.add(c(Plan.at(Plan.MAG_RELEASE, dur), ModSounds.MAG_OUT, 0.8f, p));
                 l.add(c(Plan.at(Plan.PULL_END, dur) + 0.42f, ModSounds.MAG_DROP, 0.55f, p));
                 l.add(c(Plan.at(Plan.POUCH, dur), ModSounds.GUN_GRAB, 0.35f));
                 l.add(c(Plan.at(Plan.SEAT, dur), ModSounds.MAG_IN, 0.95f, p));
                 if (wasEmpty) switch (k) {
-                    case PISTOL, JUDGE -> l.add(c(Plan.at(Plan.CH_SNAP, dur), ModSounds.SLIDE_RELEASE, 0.9f));
+                    case PISTOL -> l.add(c(Plan.at(Plan.CH_SNAP, dur), ModSounds.SLIDE_RELEASE, 0.9f));
                     case SMG -> l.add(c(Plan.at(Plan.CH_SNAP, dur), ModSounds.HK_SLAP, 0.95f));
                     case RIFLE -> l.add(c(Plan.at(Plan.CH_SNAP, dur), ModSounds.CHARGE_RELEASE, 0.95f));   // 노리쇠 멈치
                     case VSS -> {

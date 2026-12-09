@@ -18,12 +18,11 @@ public final class GunAnimTestClient {
     record Step(String label, float reloadU, float shotAgo, boolean empty) {}
 
     static final GunKind[] KINDS = System.getenv("TC_NEWGUNS") != null ? new GunKind[]{GunKind.RIFLE, GunKind.LMG, GunKind.MINIGUN, GunKind.DMR, GunKind.FLAMETHROWER}
-            : System.getenv("TC_AXISTEST") != null ? new GunKind[]{GunKind.PISTOL, GunKind.RIFLE} : new GunKind[]{GunKind.PISTOL, GunKind.SMG, GunKind.RIFLE, GunKind.SHOTGUN, GunKind.SNIPER, GunKind.VSS, GunKind.RT20, GunKind.RPG, GunKind.DUAL, GunKind.JUDGE};
+            : System.getenv("TC_AXISTEST") != null ? new GunKind[]{GunKind.PISTOL, GunKind.RIFLE} : new GunKind[]{GunKind.PISTOL, GunKind.SMG, GunKind.RIFLE, GunKind.SHOTGUN, GunKind.SNIPER, GunKind.VSS, GunKind.RT20, GunKind.RPG, GunKind.DUAL};
 
     static Item item(GunKind k) {
         return switch (k) {
             case PISTOL -> ModItems.PISTOL.get();
-            case JUDGE -> ModItems.JUDGE.get();
             case SMG -> ModItems.SMG.get();
             case RIFLE -> ModItems.RIFLE.get();
             case SHOTGUN -> ModItems.SHOTGUN.get();
@@ -51,7 +50,7 @@ public final class GunAnimTestClient {
         }
         l.add(new Step("idle", -1, 9, false));
         switch (k) {
-            case PISTOL, JUDGE, DUAL -> l.add(new Step("slide", -1, 0.02f, false));
+            case PISTOL, DUAL -> l.add(new Step("slide", -1, 0.02f, false));
             case SHOTGUN -> l.add(new Step("pump", -1, 0.26f, false));
             case SNIPER -> {
                 l.add(new Step("bolt_up", -1, 0.4f, false));
@@ -2595,7 +2594,7 @@ public final class GunAnimTestClient {
     static int ctlAmmo0;
 
     /** 조준 자세 보정: 총마다 후보 오프셋을 걸고 찍음 (TC_ADSCAL) */
-    static final String[] CAL_GUNS = {"rifle", "pistol", "smg", "shotgun", "judge", "rpg", "sniper_noscope"};
+    static final String[] CAL_GUNS = {"rifle", "pistol", "smg", "shotgun", "rpg", "sniper_noscope"};
     static float[][] calVariants() {
         String v = System.getenv("TC_ADSVAR");
         java.util.List<float[]> out = new java.util.ArrayList<>();
@@ -2627,7 +2626,6 @@ public final class GunAnimTestClient {
                     case "pistol" -> ModItems.PISTOL.get();
                     case "smg" -> ModItems.SMG.get();
                     case "shotgun" -> ModItems.SHOTGUN.get();
-                    case "judge" -> ModItems.JUDGE.get();
                     case "rpg" -> ModItems.RPG.get();
                     case "sniper_noscope" -> ModItems.RT20.get();
                     default -> ModItems.RIFLE.get();

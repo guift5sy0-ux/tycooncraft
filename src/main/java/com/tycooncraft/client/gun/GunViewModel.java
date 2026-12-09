@@ -131,7 +131,6 @@ public final class GunViewModel {
         if (DEBUG_ADS != null) return DEBUG_ADS;
         return switch (k) {
             case PISTOL -> new float[]{-0.30f, 0.01f, -0.05f, 0f, 3f};
-            case JUDGE -> new float[]{-0.30f, 0.06f, -0.05f, 0f, 3f};
             case SHOTGUN -> new float[]{-0.37f, 0.20f, -0.22f, 0f, 4f};
             case RPG -> new float[]{-0.37f, 0.07f, -0.22f, 0f, 4f};
             default -> new float[]{-0.37f, 0.05f, -0.22f, 0f, 4f};   // 소총·기관단총·저격총류
@@ -140,7 +139,7 @@ public final class GunViewModel {
 
     /** v0.43.1 조준선 기준 요소 (그 윗면 가운데가 눈높이에 옴). 스코프 총은 스코프 화면이라 없음 */
     static final java.util.Map<String, String> SIGHT = java.util.Map.of(
-            "pistol", "rear_sight_l", "judge", "rear_sight_l", "smg", "rear_drum", "rifle", "optic_body", "shotgun", "receiver",
+            "pistol", "rear_sight_l", "smg", "rear_drum", "rifle", "optic_body", "shotgun", "receiver",
             "lmg", "rear_sight", "minigun", "front_handle", "flamethrower", "rear_sight");
     /** 조준선을 그 윗면보다 더 올림 (모델 블록 단위) — 산탄총은 개머리판이 높아 시야를 가리지 않게 */
     static final java.util.Map<String, Float> SIGHT_LIFT = java.util.Map.of("shotgun", 0.05f);
@@ -477,7 +476,7 @@ public final class GunViewModel {
         if (DEBUG_RELOAD_U >= 0) u = DEBUG_RELOAD_U;
         else if (rl != null) u = (float) Mth.clamp((now - rl.start) / rl.dur, 0, 1);
         // v0.43.1 탄창식은 동작을 일정 속도로 (재장전이 길면 파우치에서 기다림)
-        if (u >= 0 && DEBUG_RELOAD_U < 0 && switch (k.anim()) { case PISTOL, JUDGE, SMG, RIFLE, VSS, SNIPER -> true; default -> false; })
+        if (u >= 0 && DEBUG_RELOAD_U < 0 && switch (k.anim()) { case PISTOL, SMG, RIFLE, VSS, SNIPER -> true; default -> false; })
             u = Plan.warp(u, rl != null ? rl.dur : 2.5f);
         boolean rlEmpty = rl != null ? rl.wasEmpty : DEBUG_EMPTY;
         int rlShells = rl != null ? rl.shells : 4;
@@ -486,7 +485,7 @@ public final class GunViewModel {
 
         // ── 1. 총 전체 움직임 ──
         float tx = 0, ty = 0, tz = 0, pitch = 0, yaw = 0, roll = 0;
-        if (k == GunKind.PISTOL || k == GunKind.JUDGE) {
+        if (k == GunKind.PISTOL) {
             tx -= 0.08f;
             ty += 0.075f;
             tz += 0.02f;
@@ -527,7 +526,7 @@ public final class GunViewModel {
             int tierA = GunItem.silencerTier(stack);
             float[] o = DEBUG_ADS == null ? adsSolve(k, def, M, grip, tierA == 2 ? "_silenced2" : tierA == 1 ? "_silenced" : "") : null;
             if (o == null) o = adsOffset(k);
-            else if (k == GunKind.PISTOL || k == GunKind.JUDGE) {   // 권총 기본 위치 보정은 조준 땐 빼고
+            else if (k == GunKind.PISTOL) {   // 권총 기본 위치 보정은 조준 땐 빼고
                 tx += 0.08f * ads;
                 ty -= 0.075f * ads;
                 tz -= 0.02f * ads;
@@ -727,7 +726,7 @@ public final class GunViewModel {
     private static void actionMotion(GunKind k, Side s, float u, float ts, float dur, boolean wasEmpty, int shells, boolean leftGun, float[] o) {
         if (u >= 0) {
             switch (k) {
-                case PISTOL, JUDGE, SMG, RIFLE, VSS, SNIPER -> {
+                case PISTOL, SMG, RIFLE, VSS, SNIPER -> {
                     // 총을 화면 가운데 위로 끌어올려 탄창이 보이게 기울임
                     float c = smooth(seg(u, 0, Plan.CANT_IN)) * (1 - smooth(seg(u, Plan.CANT_OUT, 1)));
                     boolean pg = k.pistolGrip();
@@ -949,7 +948,7 @@ public final class GunViewModel {
 
         // ── 재장전 ──
         switch (k) {
-            case PISTOL, JUDGE, SMG, RIFLE, VSS, SNIPER -> {
+            case PISTOL, SMG, RIFLE, VSS, SNIPER -> {
                 if (mag == null) break;
                 Vector3f bottom = new Vector3f((mag.min().x + mag.max().x) / 2, mag.min().y, (mag.min().z + mag.max().z) / 2);
                 Vector3f top = new Vector3f(bottom.x, mag.max().y, bottom.z);
@@ -1024,7 +1023,7 @@ public final class GunViewModel {
                         if (u < Plan.CH_GRAB) f.leftHand = arc(seat, c, smooth(seg(u, Plan.SEAT + 0.01f, Plan.CH_GRAB)), new Vector3f(-0.05f, 0.04f, 0.03f));
                         else if (u < Plan.CH_SNAP + 0.02f) f.leftHand = c;
                         else f.leftHand = arc(c, support, smooth(seg(u, Plan.CH_SNAP + 0.02f, Plan.HAND_BACK)), new Vector3f(-0.06f, -0.03f, 0.02f));
-                    } else if (!(wasEmpty && (k == GunKind.PISTOL || k == GunKind.JUDGE))) {
+                    } else if (!(wasEmpty && (k == GunKind.PISTOL))) {
                         float tap = seg(u, Plan.SEAT, Plan.SEAT + 0.03f) * (1 - seg(u, Plan.SEAT + 0.03f, Plan.SEAT + 0.06f));
                         Vector3f tapPt = new Vector3f(seat).add(0, 0.012f * tap, 0);
                         f.leftHand = arc(tapPt, support, smooth(seg(u, Plan.SEAT + 0.05f, Plan.SEAT + 0.24f)), new Vector3f(-0.06f, -0.04f, 0.02f));

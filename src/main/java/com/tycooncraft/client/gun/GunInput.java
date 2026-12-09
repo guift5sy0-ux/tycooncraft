@@ -222,11 +222,6 @@ public final class GunInput {
         if (!active(p)) return;
         HitResult hr = mc.hitResult;
         if (event.isAttack()) {
-            // 이계의 심판자: 바로 앞 적은 총검으로 근접 공격
-            if (p.getMainHandItem().is(ModItems.JUDGE.get()) && hr instanceof EntityHitResult eh && eh.getEntity().distanceTo(p) < 3.2) {
-                meleeThisClick = true;
-                return;
-            }
             event.setCanceled(true);
             event.setSwingHand(false);
         } else if (event.isUseItem()) {

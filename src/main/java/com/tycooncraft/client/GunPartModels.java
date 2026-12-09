@@ -32,7 +32,7 @@ import java.util.*;
  */
 @EventBusSubscriber(modid = TycoonCraft.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class GunPartModels {
-    private static final String[] GUNS = {"pistol", "smg", "rifle", "shotgun", "sniper", "vss", "judge",
+    private static final String[] GUNS = {"pistol", "smg", "rifle", "shotgun", "sniper", "vss",
             "dmr", "lmg", "minigun", "rpg", "rt20", "flamethrower", "dual_pistols"};   // v0.43.50 도색 때문에 모든 총
 
     static ModelResourceLocation loc(String id) {

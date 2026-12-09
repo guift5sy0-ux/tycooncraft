@@ -45,7 +45,6 @@ public final class GunTpPose {
     static Cfg cfg(GunKind k) {
         return switch (k) {
             case PISTOL -> new Cfg(0.6f, new Vector3f(-0.6f, -2.0f, -10f), new Vector3f(-2.5f, 6.5f, -6.5f), 0.75f, 0.3f, 1f, "grip", null);
-            case JUDGE -> new Cfg(0.6f, new Vector3f(-0.6f, -2.0f, -10f), new Vector3f(-2.5f, 6.5f, -6.5f), 0.75f, 0.3f, 1f, "grip_frame", null);
             case SMG -> new Cfg(0.55f, new Vector3f(-2.8f, 0.2f, -6.5f), new Vector3f(-3.4f, 5.5f, -5f), 0.5f, 0.4f, 1f, "grip", "handguard");
             case RIFLE -> new Cfg(0.55f, new Vector3f(-3.0f, 0.6f, -6f), new Vector3f(-3.4f, 5.2f, -5f), 0.5f, 0.4f, 1f, "grip", "vertical_grip");
             case SHOTGUN -> new Cfg(0.52f, new Vector3f(-3.0f, -0.6f, -6.5f), new Vector3f(-3.4f, 4.4f, -5.5f), 0.5f, 0.4f, 1f, "wrist", "forend");
@@ -65,7 +64,6 @@ public final class GunTpPose {
     static float targetLength(GunKind k) {
         return switch (k) {
             case PISTOL, DUAL -> 0.27f;
-            case JUDGE -> 0.33f;
             case SMG -> 0.66f;
             case RIFLE -> 0.9f;
             case SHOTGUN -> 1.0f;
@@ -84,7 +82,6 @@ public final class GunTpPose {
     static float[] recoil(GunKind k) {
         return switch (k) {
             case PISTOL, DUAL -> new float[]{0.42f, 1.2f};
-            case JUDGE -> new float[]{0.55f, 1.6f};
             case SMG -> new float[]{0.1f, 0.9f};
             case RIFLE, VSS -> new float[]{0.14f, 1.4f};
             case DMR -> new float[]{0.22f, 2.0f};
