@@ -123,7 +123,7 @@ public final class GunWorkbenchTest {
                 + "copper_wire gold_wire insulated_cable copper_coil bolt ball_bearing gasket valve piston drive_shaft steel_pipe h_beam "
                 + "circuit advanced_circuit control_board pcb microchip capacitor resistor battery_cell silicon_wafer solar_panel transformer electric_motor "
                 + "engine gearbox mechanism hydraulic_cylinder industrial_robot_arm drill_head wheel "
-                + "coin_copper coin_iron coin_gold coin_silver coin_emerald coin_diamond bill_5k bill_50k check_100k gold_bar_1m "
+                + "coin_gold coin_silver coin_emerald coin_diamond bill_5k bill_50k check_100k gold_bar_1m "
                 + "light_ammo heavy_ammo shotgun_shell frag_grenade flash_grenade smoke_grenade gun_receiver gun_barrel gun_stock silencer "
                 + "part_scope part_red_dot part_extended_mag part_vertical_grip vest_1 vest_2 vest_3 vest_4 helmet_4 pants_2 boots_3 combat_boots "
                 + "sulfuric_acid gas_cylinder fuel_canister wooden_crate").split(" ");

@@ -27,32 +27,38 @@ public final class Bank {
     public static final long MAX_AMOUNT = 1_000_000_000_000L;
     public static final int MAX_LISTINGS = 8, MAX_AUCTIONS = 400;
     public static final long[] DURATIONS = {10 * 60_000L, 60 * 60_000L, 6 * 60 * 60_000L, 24 * 60 * 60_000L};
-    public static final long INTEREST_PERIOD = 24_000, INTEREST_CAP = 3_000;   // v0.43.57 ×10
+    public static final long INTEREST_PERIOD = 24_000, INTEREST_CAP = 120_000;   // v0.43.66 ×40
     public static final long SNIPE_GUARD = 30_000;
 
+    /** v0.43.66 입력 금액은 100원 단위로 내림 (0 이하는 그대로: '전부' 같은 뜻) */
+    static long norm(long a) {
+        return a <= 0 ? a : Math.max(Money.UNIT, Money.floor(a));
+    }
+
+    /** v0.43.66 수수료·입찰 단위도 100원 단위 */
     public static long transferFee(long amount) {
-        return Math.max(1, (amount + 99) / 100);
+        return Math.max(Money.UNIT, Money.ceil(amount / 100.0));
     }
 
     public static long listFee(long start) {
-        return Math.max(100, (start + 99) / 100);
+        return Math.max(4_000, Money.ceil(start / 100.0));
     }
 
     public static long saleCut(long price) {
-        return price * 5 / 100;
+        return Money.floor(price * 5 / 100.0);
     }
 
     public static long minBid(BankData.Auction a) {
-        return a.bid <= 0 ? a.start : a.bid + Math.max(1, a.bid * 5 / 100);
+        return a.bid <= 0 ? a.start : a.bid + Math.max(Money.UNIT, Money.ceil(a.bid * 5 / 100.0));
     }
 
     /** 결과 메시지 */
     public record Result(boolean ok, Component msg) {
-        static Result ok(String key, Object... args) {
+        public static Result ok(String key, Object... args) {
             return new Result(true, Component.translatable("bank.tycooncraft." + key, args));
         }
 
-        static Result fail(String key, Object... args) {
+        public static Result fail(String key, Object... args) {
             return new Result(false, Component.translatable("bank.tycooncraft." + key, args));
         }
     }
@@ -72,6 +78,7 @@ public final class Bank {
             case BankPayloads.OP_BUYOUT -> buyout(p.server, p.getUUID(), p.getGameProfile().getName(), act.id());
             case BankPayloads.OP_CANCEL -> cancel(p, act.id());
             case BankPayloads.OP_CLAIM -> claim(p);
+            case BankPayloads.OP_CARD -> Cards.issue(p);   // v0.43.66
             case BankPayloads.OP_ALLY_CREATE -> ally(com.tycooncraft.alliance.Alliances.create(p, act.s()));
             case BankPayloads.OP_ALLY_INVITE -> ally(com.tycooncraft.alliance.Alliances.invite(p, act.s()));
             case BankPayloads.OP_ALLY_ACCEPT -> ally(com.tycooncraft.alliance.Alliances.accept(p, act.s()));
@@ -128,6 +135,7 @@ public final class Bank {
 
     // ── 입출금 ──
     public static Result deposit(ServerPlayer p, long amount) {
+        amount = norm(amount);
         BankData d = BankData.get(p.server);
         BankData.Account acc = touch(d, p);
         long wallet = Coins.wallet(p);
@@ -142,6 +150,7 @@ public final class Bank {
     }
 
     public static Result withdraw(ServerPlayer p, long amount) {
+        amount = norm(amount);
         BankData d = BankData.get(p.server);
         BankData.Account acc = touch(d, p);
         if (acc.balance <= 0) return Result.fail("empty_account");
@@ -161,6 +170,7 @@ public final class Bank {
     }
 
     public static Result transfer(MinecraftServer server, UUID from, String to, long amount) {
+        amount = norm(amount);
         BankData d = BankData.get(server);
         to = to == null ? "" : to.trim();
         if (to.isEmpty()) return Result.fail("no_target");
@@ -187,6 +197,8 @@ public final class Bank {
 
     // ── 경매 ──
     public static Result list(ServerPlayer p, int slot, long start, long buyout, int dur) {
+        start = norm(start);
+        buyout = norm(buyout);
         BankData d = BankData.get(p.server);
         BankData.Account acc = touch(d, p);
         var inv = p.getInventory();
@@ -229,6 +241,7 @@ public final class Bank {
     }
 
     public static Result bid(MinecraftServer server, UUID who, String name, int id, long amount) {
+        amount = norm(amount);
         BankData d = BankData.get(server);
         BankData.Auction a = d.auction(id);
         long now = System.currentTimeMillis();
@@ -332,7 +345,7 @@ public final class Bank {
     public static void payInterest(MinecraftServer server) {
         BankData d = BankData.get(server);
         d.accounts.forEach((id, acc) -> {
-            long i = Math.min(INTEREST_CAP, acc.balance / 1000);
+            long i = Money.floor(Math.min(INTEREST_CAP, acc.balance / 1000));
             if (i <= 0) return;
             acc.balance += i;
             d.log(id, "interest", i, "");

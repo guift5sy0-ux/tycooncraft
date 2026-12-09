@@ -85,7 +85,7 @@ public final class TycoonEvents {
         Object[] boss = BOSS_DROPS.get(entity.getType());
         if (boss != null) {
             int count = (int) boss[1] + random.nextInt((int) boss[2] - (int) boss[1] + 1);
-            entity.spawnAtLocation(new ItemStack(Coins.coinFor((int) boss[0]), count));
+            for (ItemStack st : Coins.toStacks((int) boss[0] * count * com.tycooncraft.economy.Money.X)) entity.spawnAtLocation(st);   // v0.43.66 ×40
             return;
         }
         if (!(entity instanceof Enemy)) return;
@@ -93,12 +93,12 @@ public final class TycoonEvents {
         if (entity instanceof com.tycooncraft.mob.GunnerEntity || entity instanceof com.tycooncraft.mob.GangTruck) return;
 
         double r = random.nextDouble();
-        Item coin = null;
+        long face = 0;
         int count = 0;
-        if (r < 0.005) { coin = com.tycooncraft.economy.Coins.scaled(ModItems.COIN_GOLD.get()); count = 1; }
-        else if (r < 0.055) { coin = com.tycooncraft.economy.Coins.scaled(ModItems.COIN_IRON.get()); count = 1 + random.nextInt(2); }
-        else if (r < 0.35) { coin = com.tycooncraft.economy.Coins.scaled(ModItems.COIN_COPPER.get()); count = 1 + random.nextInt(6); }
-        if (coin != null) entity.spawnAtLocation(new ItemStack(coin, count));
+        if (r < 0.005) { face = 100; count = 1; }
+        else if (r < 0.055) { face = 10; count = 1 + random.nextInt(2); }
+        else if (r < 0.35) { face = 1; count = 1 + random.nextInt(6); }
+        if (face > 0) com.tycooncraft.economy.Coins.dropScaled(entity, face, count);   // v0.43.66 금액으로 (×4000)
     }
 
     /** 판매 가능한 아이템에 기준가 표시 */

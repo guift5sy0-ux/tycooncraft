@@ -11,7 +11,8 @@
     "LevelTicksProxyMixin",
     "PlayerReachProxyMixin",
     "FoodDataMixin",
-    "AntiDupePacketMixin"
+    "AntiDupePacketMixin",
+    "MerchantPayMixin"
   ],
   "injectors": {
     "defaultRequire": 1

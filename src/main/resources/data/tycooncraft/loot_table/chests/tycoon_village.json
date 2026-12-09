@@ -10,30 +10,15 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "tycooncraft:coin_iron",
+          "name": "tycooncraft:coin_gold",
           "weight": 10,
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
-                "min": 1,
-                "max": 5
-              }
-            }
-          ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "tycooncraft:coin_gold",
-          "weight": 5,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 1,
-                "max": 2
+                "min": 4,
+                "max": 20
               }
             }
           ]
@@ -41,7 +26,28 @@
         {
           "type": "minecraft:item",
           "name": "tycooncraft:coin_emerald",
-          "weight": 1
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 4,
+                "max": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "tycooncraft:coin_diamond",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": 4
+            }
+          ]
         }
       ],
       "conditions": [

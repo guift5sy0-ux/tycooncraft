@@ -306,7 +306,7 @@ public class GangTruck extends Monster {
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recent) {
         super.dropCustomDeathLoot(level, source, recent);
         float m = GunnerEntity.MATERIAL_CHANCE;   // 갱단 전리품: 재료 1%, 탄약 2%
-        if (random.nextFloat() < m) spawnAtLocation(new ItemStack(com.tycooncraft.economy.Coins.scaled(ModItems.COIN_GOLD.get()), 2 + random.nextInt(3)));
+        if (random.nextFloat() < m) com.tycooncraft.economy.Coins.dropScaled(this, 100, 2 + random.nextInt(3));
         if (random.nextFloat() < m) spawnAtLocation(new ItemStack(ModItems.STEEL_PLATE.get(), 2 + random.nextInt(3)));
         if (random.nextFloat() < m) spawnAtLocation(new ItemStack(ModItems.WHEEL.get(), 1 + random.nextInt(2)));
         if (random.nextFloat() < GunnerEntity.AMMO_CHANCE) spawnAtLocation(new ItemStack(ModItems.HEAVY_AMMO.get(), 16 + random.nextInt(17)));

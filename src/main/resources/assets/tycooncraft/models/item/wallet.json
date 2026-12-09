@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "tycooncraft:item/coin_iron"
+    "layer0": "tycooncraft:item/wallet"
   }
 }

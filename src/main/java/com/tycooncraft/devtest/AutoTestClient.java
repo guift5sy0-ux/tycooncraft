@@ -350,6 +350,7 @@ public final class AutoTestClient {
         if (System.getenv("TC_FURNONLY") != null && phaseT < 8164) phaseT = 8164;
         if (System.getenv("TC_VWBONLY") != null && phaseT < 8236) phaseT = 8236;
         if (System.getenv("TC_XONLY") != null && phaseT < 8294) phaseT = 8294;
+        if (System.getenv("TC_MONEYONLY") != null && phaseT < 8312) phaseT = 8312;
         if (System.getenv("TC_PRICEDUMP") != null && phaseT < 9000) {   // 가격표 뽑기만 하고 끝
             if (phaseT == 0) { phaseT = 1; return; }
             try { System.out.println("[AUTOTEST] pricedump " + com.tycooncraft.blackmarket.PriceDump.dump(java.nio.file.Path.of("price_dump.tsv").toAbsolutePath()).toAbsolutePath()); }
@@ -1632,7 +1633,14 @@ public final class AutoTestClient {
             case 8309 -> serverKeep(mc, AntiExploitTest::eyeClear);
             case 8314 -> System.out.println("[AUTOTEST] v4365 eyeClear blocked=" + com.tycooncraft.client.WallVisionGuard.blocked(mc) + " frames=" + com.tycooncraft.client.WallVisionGuard.frames
                     + " guardWorked=" + (com.tycooncraft.client.WallVisionGuard.frames > 0) + " signed=" + mc.player.getInventory().getItem(1).getItem());
-            case 8316 -> next(12);
+            // ── v0.43.66 재화 개편 ──
+            case 8316 -> serverKeep(mc, MoneyTest::run);
+            case 8323 -> serverKeep(mc, MoneyTest::shopShow);
+            case 8328 -> mc.setScreen(new com.tycooncraft.client.BankScreen(null));
+            case 8336 -> shot(mc, "money_bank");
+            case 8337 -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            case 8340 -> { mc.setScreen(null); serverKeep(mc, MoneyTest::pickupCheck); }
+            case 8346 -> next(12);
             default -> {
             }
         }

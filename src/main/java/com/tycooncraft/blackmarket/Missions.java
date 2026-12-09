@@ -171,12 +171,12 @@ public final class Missions extends SavedData {
         double mult = 1 + 0.12 * Reputation.tier(sp);
         switch (type) {
             case DELIVERY -> {
-                m.reward = Math.round((400_000 + r.nextInt(400_000)) * mult / 10_000) * 10_000;   // v0.43.57 ×10
+                m.reward = Math.round((16_000_000 + r.nextInt(16_000_000)) * mult / 100_000) * 100_000;   // v0.43.66 ×40
                 m.rep = 25 + r.nextInt(16);
                 m.target = spot(sp, r);
             }
             case RETRIEVAL -> {
-                m.reward = Math.round((600_000 + r.nextInt(600_000)) * mult / 10_000) * 10_000;
+                m.reward = Math.round((24_000_000 + r.nextInt(24_000_000)) * mult / 100_000) * 100_000;   // v0.43.66 ×40
                 m.rep = 35 + r.nextInt(26);
                 m.target = spot(sp, r);
             }
@@ -185,7 +185,7 @@ public final class Missions extends SavedData {
                 m.item = (String) e[0];
                 m.count = (int) e[1];
                 double unit = com.tycooncraft.economy.PriceTable.basePrice(m.itemType());
-                m.reward = Math.max(150_000, Math.round(unit * m.count * 2.5 * mult / 1000) * 1000);
+                m.reward = Math.max(6_000_000, Math.round(unit * m.count * 2.5 * mult / 10_000) * 10_000);   // v0.43.66 ×40
                 m.rep = 10 + r.nextInt(11);
             }
         }

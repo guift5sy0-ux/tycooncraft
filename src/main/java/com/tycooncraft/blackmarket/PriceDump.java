@@ -51,7 +51,7 @@ public final class PriceDump {
                     Item it = o.getItemCostA().item().value();
                     int n = o.getItemCostA().count();
                     double p = PriceTable.basePrice(it);
-                    double won = p > 0 ? p * n * StructureBuilder.TRADER_PAY * (2.1 - F) : Coins.valueOf(o.getResult()) * PriceTable.ECON * (2.1 - F);
+                    double won = p > 0 ? p * n * StructureBuilder.TRADER_PAY * (2.1 - F) : StructureBuilder.face(o) * PriceTable.ECON * (2.1 - F);
                     rows.computeIfAbsent(it, k -> new Row()).shopBuy.merge(t, won / n, Math::max);
                 } else {
                     ItemStack r = o.getResult();
@@ -62,7 +62,7 @@ public final class PriceDump {
                     else if (p > 0) won = p * n * StructureBuilder.TRADER_MARKUP * StructureBuilder.usableMult(it) * F;
                     else {
                         var a = o.getItemCostA();
-                        won = Coins.valueOf(new ItemStack(a.item().value(), a.count())) * PriceTable.ECON * StructureBuilder.usableMult(it) * F;
+                        won = StructureBuilder.face(o) * PriceTable.ECON * StructureBuilder.usableMult(it) * F;
                     }
                     minPut(rows.computeIfAbsent(it, k -> new Row()).shopSell, t, won / n);
                 }
@@ -122,8 +122,9 @@ public final class PriceDump {
         if (per > r.bmBuy) { r.bmBuy = per; r.bmBuyWho = who; }
     }
 
+    /** v0.43.66 1개당 값도 100원 단위로 표시 (묶음 거래 총액은 원래 100원 단위) */
     static String fmt(double v) {
-        return String.valueOf(Math.max(1, Math.round(v)));
+        return String.valueOf(com.tycooncraft.economy.Money.unit(v));
     }
 
     private PriceDump() {}

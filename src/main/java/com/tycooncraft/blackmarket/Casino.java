@@ -64,6 +64,7 @@ public final class Casino {
 
     /** 결과: {r0, r1, r2, payout} — 룰렛은 r0 = 숫자. 실패하면 null + 메시지 */
     public static long[] play(ServerPlayer sp, int game, long bet, int choice, Component[] msg) {
+        bet = com.tycooncraft.economy.Money.floor(bet);   // v0.43.66 100원 단위
         if (bet <= 0) return null;
         if (bet > maxBet(sp)) {
             msg[0] = Component.translatable("message.tycooncraft.casino.limit", Coins.format(maxBet(sp)), Reputation.tierName(Reputation.tier(sp))).withStyle(ChatFormatting.RED);
@@ -87,17 +88,17 @@ public final class Casino {
             res[0] = n;
             mult = roulettePay(n, choice);
         }
-        long win = Math.round(bet * mult);
+        long win = com.tycooncraft.economy.Money.floor(bet * mult);   // v0.43.66 100원 단위
         res[3] = win;
         if (win > 0) Coins.give(sp, win);
         wagered += bet;
         paidOut += win;
         spins++;
-        // 카지노 단골: ₩20,000 걸 때마다 평판 1
+        // 카지노 단골: ₩8,000,000 걸 때마다 평판 1 (v0.43.66)
         var pd = sp.getPersistentData();
         long acc = pd.getLong("tycooncraft_casino_acc") + bet;
-        int rep = (int) (acc / 200_000);   // v0.43.57 ×10
-        pd.putLong("tycooncraft_casino_acc", acc % 200_000);
+        int rep = (int) (acc / 8_000_000);   // v0.43.66 ×40
+        pd.putLong("tycooncraft_casino_acc", acc % 8_000_000);
         if (rep > 0) Reputation.add(sp, rep);
         if (win >= bet * 15) sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1f, 1f);
         msg[0] = win > 0 ? Component.translatable("message.tycooncraft.casino.win", Coins.format(win)).withStyle(ChatFormatting.GOLD)

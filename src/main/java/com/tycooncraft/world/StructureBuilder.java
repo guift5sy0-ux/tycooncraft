@@ -191,6 +191,46 @@ public final class StructureBuilder {
         return mob;
     }
 
+    /** v0.43.66 상인 템플릿의 "적어 둔 금액" (예전 동전 액면가). 실제 값은 traderStock 이 가격표·×ECON 으로 매김 */
+    record Face(long won) {}
+
+    private static final java.util.Map<MerchantOffer, Long> FACE = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** 템플릿에 적어 둔 금액 (동전 액면가 합) */
+    public static long face(MerchantOffer o) {
+        Long f = FACE.get(o);
+        if (f != null) return f;
+        return com.tycooncraft.economy.Coins.valueOf(o.getResult()) + com.tycooncraft.economy.Coins.valueOf(o.getCostA());
+    }
+
+    private static MerchantOffer tagged(MerchantOffer o, long won) {
+        FACE.put(o, won);
+        return o;
+    }
+
+    private static ItemCost placeholder() {
+        return new ItemCost(ModItems.COIN_GOLD.get(), 1);
+    }
+
+    private static MerchantOffer offer(Face cost, int costCount, Item result, int count) {
+        return tagged(new MerchantOffer(placeholder(), Optional.empty(), new ItemStack(result, count), Integer.MAX_VALUE, 0, 0f), cost.won() * costCount);
+    }
+
+    private static MerchantOffer offer(Item cost, int costCount, Face result, int count) {
+        return tagged(new MerchantOffer(new ItemCost(cost, costCount), Optional.empty(), new ItemStack(ModItems.COIN_GOLD.get()), Integer.MAX_VALUE, 0, 0f),
+                result.won() * count);
+    }
+
+    private static MerchantOffer offer(Face cost, int costCount, Face costB, int costBCount, Item result, int count) {
+        return tagged(new MerchantOffer(placeholder(), Optional.empty(), new ItemStack(result, count), Integer.MAX_VALUE, 0, 0f),
+                cost.won() * costCount + costB.won() * costBCount);
+    }
+
+    private static MerchantOffer potion(Face cost, int n, net.minecraft.core.Holder<net.minecraft.world.item.alchemy.Potion> p) {
+        return tagged(new MerchantOffer(placeholder(), Optional.empty(),
+                net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, p), Integer.MAX_VALUE, 0, 0f), cost.won() * n);
+    }
+
     private static MerchantOffer offer(Item cost, int costCount, Item result, int count) {
         return new MerchantOffer(new ItemCost(cost, costCount), Optional.empty(), new ItemStack(result, count), Integer.MAX_VALUE, 0, 0f);
     }
@@ -386,10 +426,10 @@ public final class StructureBuilder {
 
     /**
      * 상인별 상품 후보 전체 (v0.18: 매일 이 중에서 무작위로 골라 진열). 사는 값은 v0.17.1 기준 2배.
-     * 1동화=1원, 1철화=10원, 1금화=100원, 1에메랄드화=1000원.
+     * 금액 표시: cu=1, ir=10, go=100, em=1000 (×ECON 으로 실제 값, v0.43.66부터 동전이 아니라 숫자)
      */
     public static List<MerchantOffer> traderOffers(String key) {
-        Item cu = ModItems.COIN_COPPER.get(), ir = ModItems.COIN_IRON.get(), go = ModItems.COIN_GOLD.get(), em = ModItems.COIN_EMERALD.get();
+        Face cu = new Face(1), ir = new Face(10), go = new Face(100), em = new Face(1000);   // v0.43.66 금액 표시 (1·10원 동전 삭제)
         return switch (key) {
             case "trader.tycooncraft.food" -> List.of(
                     offer(ir, 2, Items.BREAD, 2), offer(ir, 2, Items.APPLE, 3), offer(ir, 4, Items.COOKED_BEEF, 4),
@@ -544,7 +584,7 @@ public final class StructureBuilder {
             long v = ((com.tycooncraft.economy.CoinItem) c).getValue();
             if (won >= v && won / v <= 64) return new ItemStack(c, (int) Math.max(1, Math.round((double) won / v)));
         }
-        return new ItemStack(ModItems.COIN_COPPER.get(), (int) Math.min(64, won));
+        return new ItemStack(ModItems.COIN_GOLD.get(), (int) Math.max(1, Math.min(64, won / 100)));
     }
 
     /** 오늘의 진열: 후보 중 무작위 몇 개 (값은 고정, v0.43.65). 후보 순서는 유지. */
@@ -589,11 +629,11 @@ public final class StructureBuilder {
             }
             // 가격표에 없는 것: 적어 둔 동전 금액 × 경제 배율 (v0.26.0)
             if (buyer) {   // 사 주는 값(결과 동전)이 흔들림
-                long won = Math.max(1, Math.round(com.tycooncraft.economy.Coins.valueOf(o.getResult()) * com.tycooncraft.economy.PriceTable.ECON * (2.1f - f)));
+                long won = Math.max(1, Math.round(face(o) * com.tycooncraft.economy.PriceTable.ECON * (2.1f - f)));
                 out.add(new MerchantOffer(o.getItemCostA(), o.getItemCostB(), oneStack(won), Integer.MAX_VALUE, 0, 0f));
             } else {
                 ItemCost a = o.getItemCostA();
-                long won = Math.max(1, Math.round(com.tycooncraft.economy.Coins.valueOf(new ItemStack(a.item().value(), a.count())) * com.tycooncraft.economy.PriceTable.ECON
+                long won = Math.max(1, Math.round(face(o) * com.tycooncraft.economy.PriceTable.ECON
                         * usableMult(o.getResult().getItem()) * f));
                 ItemStack[] c = com.tycooncraft.economy.VillagerCoins.coinsForTest((int) Math.min(Integer.MAX_VALUE, won));
                 out.add(new MerchantOffer(new ItemCost(c[0].getItem(), c[0].getCount()),

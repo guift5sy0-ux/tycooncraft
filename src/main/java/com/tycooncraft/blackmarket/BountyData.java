@@ -20,7 +20,8 @@ import java.util.UUID;
 
 /** v0.26.0 현상금: 건 사람은 익명, 대상을 처치한 다른 플레이어가 받음, 7일 지나면 건 사람에게 돌려줌 */
 public class BountyData extends SavedData {
-    public static final long MIN = 10_000, EXPIRE_MS = 7L * 24 * 60 * 60 * 1000;
+    public static final long MIN = 400_000,   // v0.43.66 ×40
+            EXPIRE_MS = 7L * 24 * 60 * 60 * 1000;
 
     public static final class Bounty {
         public UUID target, placer;

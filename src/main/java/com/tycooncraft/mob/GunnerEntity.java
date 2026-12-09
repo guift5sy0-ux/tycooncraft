@@ -265,15 +265,15 @@ public class GunnerEntity extends Monster implements RangedAttackMob {
         if (kind == Kind.BOSS) return;   // 보스는 자기 전리품(확정 총)을 따로 떨어뜨림
         if (random.nextFloat() < 0.03f) spawnAtLocation(new ItemStack(ModItems.BLACK_MARKET_PASS.get()));   // v0.26.0 암시장 출입증 3%
         // 갱단원 전리품은 아주 드물게: 재료(동전 포함) 1%, 탄약 2%, 총은 0.1% (장비 드롭 확률)
-        if (random.nextFloat() < MATERIAL_CHANCE) spawnAtLocation(new ItemStack(com.tycooncraft.economy.Coins.scaled(ModItems.COIN_IRON.get()), 1 + random.nextInt(kind == Kind.MERCENARY ? 4 : 3)));
-        if (random.nextFloat() < MATERIAL_CHANCE) spawnAtLocation(new ItemStack(com.tycooncraft.economy.Coins.scaled(ModItems.COIN_COPPER.get()), 2 + random.nextInt(8)));
+        if (random.nextFloat() < MATERIAL_CHANCE) com.tycooncraft.economy.Coins.dropScaled(this, 10, 1 + random.nextInt(kind == Kind.MERCENARY ? 4 : 3));
+        if (random.nextFloat() < MATERIAL_CHANCE) com.tycooncraft.economy.Coins.dropScaled(this, 1, 2 + random.nextInt(8));
         Item ammo = kind == Kind.OUTLAW || kind == Kind.BRUTE ? ModItems.SHOTGUN_SHELL.get() : kind == Kind.GANGSTER ? ModItems.LIGHT_AMMO.get() : ModItems.HEAVY_AMMO.get();
         boolean variant = variant();
         if (random.nextFloat() < (variant ? 0.25f : AMMO_CHANCE)) spawnAtLocation(new ItemStack(ammo, 2 + random.nextInt(6)));
         // v0.29 언더시티: 갱단원이 금고 열쇠를 지니고 다님 (일반 20%, 변종 60%) · 변종은 현금도
         if (com.tycooncraft.blackmarket.BlackMarket.isBM(level)) {
             if (random.nextFloat() < (variant ? 0.6f : 0.2f)) spawnAtLocation(new ItemStack(ModItems.UNDERCITY_KEY.get()));
-            if (variant) for (ItemStack c : com.tycooncraft.economy.Coins.toStacks(2000 + random.nextInt(6000))) spawnAtLocation(c);
+            if (variant) for (ItemStack c : com.tycooncraft.economy.Coins.toStacks((2000 + random.nextInt(6000)) * com.tycooncraft.economy.Money.X)) spawnAtLocation(c);
             com.tycooncraft.blackmarket.Undercity.kills++;
         }
     }

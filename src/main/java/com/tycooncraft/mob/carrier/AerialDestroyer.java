@@ -342,7 +342,7 @@ public class AerialDestroyer extends Monster {
         super.dropCustomDeathLoot(level, src, hit);
         var core = spawnAtLocation(new ItemStack(ModItems.FLIGHT_CORE.get()));
         if (core != null) core.setInvulnerable(true);   // 추락 폭발에 휘말려도 남게
-        spawnAtLocation(new ItemStack(com.tycooncraft.economy.Coins.scaled(ModItems.COIN_GOLD.get()), 2 + random.nextInt(3)));
+        com.tycooncraft.economy.Coins.dropScaled(this, 100, 2 + random.nextInt(3));
         spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 6 + random.nextInt(8)));
     }
 

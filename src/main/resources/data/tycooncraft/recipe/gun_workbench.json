@@ -4,7 +4,7 @@
   "pattern": [
     "PPP",
     "GCG",
-    "LML"
+    "MLM"
   ],
   "key": {
     "P": {
@@ -20,7 +20,7 @@
       "tag": "minecraft:logs"
     },
     "M": {
-      "item": "tycooncraft:bill_5k"
+      "item": "tycooncraft:check_100k"
     }
   },
   "result": {

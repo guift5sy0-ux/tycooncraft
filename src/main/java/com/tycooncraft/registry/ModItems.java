@@ -23,8 +23,6 @@ public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TycoonCraft.MODID);
 
     // ── 화폐 (₩) ──
-    public static final DeferredItem<CoinItem> COIN_COPPER = coin("coin_copper", 1);
-    public static final DeferredItem<CoinItem> COIN_IRON = coin("coin_iron", 10);
     public static final DeferredItem<CoinItem> COIN_GOLD = coin("coin_gold", 100);
     public static final DeferredItem<CoinItem> COIN_EMERALD = coin("coin_emerald", 1_000);
     public static final DeferredItem<CoinItem> COIN_SILVER = coin("coin_silver", 500);
@@ -33,6 +31,11 @@ public final class ModItems {
     public static final DeferredItem<CoinItem> BILL_50K = coin("bill_50k", 50_000);
     public static final DeferredItem<CoinItem> CHECK_100K = coin("check_100k", 100_000);
     public static final DeferredItem<CoinItem> GOLD_BAR_1M = coin("gold_bar_1m", 1_000_000);
+    // v0.43.66 지갑·은행 카드
+    public static final DeferredItem<com.tycooncraft.economy.WalletItem> WALLET = ITEMS.register("wallet",
+            () -> new com.tycooncraft.economy.WalletItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<com.tycooncraft.economy.BankCardItem> BANK_CARD = ITEMS.register("bank_card",
+            () -> new com.tycooncraft.economy.BankCardItem(new Item.Properties().stacksTo(1)));
 
     // ── 1차: 가루 ──
     // ── 2차: 합금 ──

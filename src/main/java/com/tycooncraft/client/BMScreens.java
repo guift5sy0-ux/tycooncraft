@@ -167,9 +167,9 @@ public final class BMScreens {
             int cx = width / 2, y = top() + 134;
             bet = new EditBox(font, cx - 60, y, 70, 18, Component.literal("bet"));
             bet.setFilter(s -> s.matches("\\d{0,9}"));
-            bet.setValue("10000");
+            bet.setValue("400000");   // v0.43.66 ×40
             addRenderableWidget(bet);
-            addRenderableWidget(Button.builder(Component.literal("+10만"), b -> add(100_000)).bounds(cx + 14, y, 34, 18).build());
+            addRenderableWidget(Button.builder(Component.literal("+100만"), b -> add(1_000_000)).bounds(cx + 14, y, 34, 18).build());
             addRenderableWidget(Button.builder(Component.literal("×2"), b -> mul()).bounds(cx + 50, y, 26, 18).build());
             addRenderableWidget(Button.builder(Component.literal("MAX"), b -> bet.setValue(String.valueOf(d.nums().get(1)))).bounds(cx + 78, y, 34, 18).build());
             if (game == BMPayloads.ROULETTE) {

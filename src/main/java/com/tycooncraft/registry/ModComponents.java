@@ -13,6 +13,13 @@ public final class ModComponents {
     public static final DeferredRegister<DataComponentType<?>> COMPONENTS =
             DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, TycoonCraft.MODID);
 
+    /** v0.43.66 지갑 안의 현금 */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> WALLET_MONEY =
+            COMPONENTS.register("wallet_money", () -> DataComponentType.<Long>builder()
+                    .persistent(Codec.LONG)
+                    .networkSynchronized(ByteBufCodecs.VAR_LONG)
+                    .build());
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> AMMO =
             COMPONENTS.register("ammo", () -> DataComponentType.<Integer>builder()
                     .persistent(Codec.INT)

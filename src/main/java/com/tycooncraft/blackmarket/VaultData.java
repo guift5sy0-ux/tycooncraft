@@ -15,7 +15,7 @@ import java.util.UUID;
 /** v0.26.0 개인 금고: 사람마다 27칸, 칸당 100,000원에 영구 해금. 죽어도 그대로 */
 public class VaultData extends SavedData {
     public static final int SIZE = 27;
-    public static final long SLOT_PRICE = 100_000;   // v0.43.57 ×10
+    public static final long SLOT_PRICE = 4_000_000;   // v0.43.66 ×40
 
     public static final class Box {
         public int unlocked;

@@ -26,14 +26,14 @@ import java.util.Optional;
  * 상인 마을의 상인은 원래 코인 목록으로 되돌린다(불러올 때 바닐라 거래로 바뀌는 문제 방지).
  */
 public final class VillagerCoins {
-    public static final int PAY_PER_EMERALD = 10_000, GET_PER_EMERALD = 800;   // v0.26.0 경제 10배, v0.43.57 다시 10배
+    public static final int PAY_PER_EMERALD = 400_000, GET_PER_EMERALD = 32_000;   // v0.26.0 ×10, v0.43.57 ×10, v0.43.66 ×40
     public static int CONVERTED, RESTORED, RESTOCKED;
 
     // ── 금액 → 코인 (한 칸 64개 이하가 되는 가장 큰 단위) ──
     static Item[] coinItems() {
         return Coins.denominations().toArray(new Item[0]);
     }
-    static final int[] VALUE = {1_000_000, 100_000, 50_000, 10_000, 5_000, 1_000, 500, 100, 10, 1};
+    static final int[] VALUE = {1_000_000, 100_000, 50_000, 10_000, 5_000, 1_000, 500, 100};   // v0.43.66 1·10원 삭제
 
     public static ItemStack[] coinsForTest(int won) {
         return coins(won);
@@ -41,6 +41,7 @@ public final class VillagerCoins {
 
     /** 금액을 (주 동전, 보조 동전) 두 칸 이하로 */
     static ItemStack[] coins(int won) {
+        won = (int) Money.unit(won);   // v0.43.66 100원 단위
         Item[] COINS = coinItems();
         for (int i = 0; i < VALUE.length; i++) {
             int n = won / VALUE[i];
@@ -54,7 +55,7 @@ public final class VillagerCoins {
             }
             return new ItemStack[]{new ItemStack(COINS[i], n)};
         }
-        return new ItemStack[]{new ItemStack(COINS[VALUE.length - 1], Math.max(1, Math.min(64, won)))};
+        return new ItemStack[]{new ItemStack(COINS[VALUE.length - 1], Math.max(1, Math.min(64, won / 100)))};
     }
 
     static boolean emerald(ItemCost c) {
@@ -137,7 +138,8 @@ public final class VillagerCoins {
         outer:
         for (MerchantOffer o : a) {
             for (MerchantOffer p : pool)
-                if (ItemStack.isSameItem(o.getResult(), p.getResult()) && o.getItemCostA().item() == p.getItemCostA().item()) continue outer;
+                if (ItemStack.isSameItem(o.getResult(), p.getResult()) && (o.getItemCostA().item() == p.getItemCostA().item()
+                        || Coins.isCoin(o.getCostA()) && Coins.isCoin(p.getCostA()))) continue outer;   // v0.43.66 동전끼리는 같은 것으로
             return false;
         }
         return true;

@@ -19,9 +19,9 @@ public final class PriceTable {
     /** v0.23.2: 동력 비용 보정 — 기계 가공 1회마다 (필요 동력 × 가공 시간 ÷ 1000)원을 원가에 더함 */
     public static final double ENERGY_DIV = 1000;
     /** v0.26.0: 경제 규모 10배, v0.43.57: 다시 10배 → 100 (판매가·상점가·보상 전부 이 배율을 따름, 소수점 없음) */
-    public static final double ECON = 100;
+    public static final double ECON = 100 * Money.X;   // v0.43.66 ×40 → 4000
     /** v0.43.57 고정 금액(보상·수수료·암상인 정가·카지노 한도 등)에 곱하는 배율 */
-    public static final long WON_X = 10;
+    public static final long WON_X = 10 * Money.X;   // v0.43.66 ×40 → 400
     public static final double MACHINE_MARKUP = 1.5, CRAFT_MARKUP = 1.15, GUN_MARKUP = 1.25;
     /** v0.43.62 차량(세단·화물차·전차·헬기·전투기·기관차)은 재료값에 웃돈을 더 얹음 */
     public static final double VEHICLE_MARKUP = 2.3;   // v0.43.63 1.6 → 2.3 (차량 제작기 레시피 기준)
@@ -119,11 +119,10 @@ public final class PriceTable {
                 && it != ModItems.SCOUT_CORE.get() && it != ModItems.FLIGHT_CORE.get() && it != ModItems.PROTO_SCOUT.get();
     }
 
-    /** v0.43.57 소수점 없음: 1원 단위(최소 1원), 1,000원부터 10원 단위 */
+    /** v0.43.66 100원 단위 (최소 100원) */
     static double round(double v) {
         if (v <= 0) return v;
-        if (v < 1000) return Math.max(1, Math.round(v));
-        return Math.round(v / 10) * 10.0;
+        return Money.unit(v);
     }
 
     private static Map<Item, Double> table() {

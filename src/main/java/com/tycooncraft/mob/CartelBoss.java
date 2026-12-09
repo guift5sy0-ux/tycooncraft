@@ -470,8 +470,8 @@ public class CartelBoss extends GunnerEntity {
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, source, recentlyHit);
         // v0.43.25: 보상 강화 — 동전 상향, 고급 파츠 2~3개, 카르텔 금고 열쇠
-        spawnAtLocation(new ItemStack(com.tycooncraft.economy.Coins.scaled(ModItems.COIN_EMERALD.get()), 10 + random.nextInt(6)));
-        spawnAtLocation(new ItemStack(com.tycooncraft.economy.Coins.scaled(ModItems.COIN_GOLD.get()), 20 + random.nextInt(13)));
+        com.tycooncraft.economy.Coins.dropScaled(this, 1000, 10 + random.nextInt(6));
+        com.tycooncraft.economy.Coins.dropScaled(this, 100, 20 + random.nextInt(13));
         for (com.tycooncraft.gun.GunPart part : randomParts(random, 2 + random.nextInt(2)))
             spawnAtLocation(new ItemStack(ModItems.GUN_PART_ITEMS.get(part).get()));
         var key = spawnAtLocation(new ItemStack(ModItems.CARTEL_KEY.get()));

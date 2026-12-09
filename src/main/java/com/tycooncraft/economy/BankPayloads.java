@@ -18,7 +18,7 @@ import java.util.List;
 /** 은행 창 ↔ 서버 통신 */
 public final class BankPayloads {
     public static final int OP_REFRESH = 0, OP_DEPOSIT = 1, OP_WITHDRAW = 2, OP_TRANSFER = 3, OP_LIST = 4,
-            OP_BID = 5, OP_BUYOUT = 6, OP_CANCEL = 7, OP_CLAIM = 8,
+            OP_BID = 5, OP_BUYOUT = 6, OP_CANCEL = 7, OP_CLAIM = 8, OP_CARD = 9,
             OP_ALLY_CREATE = 20, OP_ALLY_INVITE = 21, OP_ALLY_ACCEPT = 22, OP_ALLY_DECLINE = 23, OP_ALLY_LEAVE = 24, OP_ALLY_KICK = 25, OP_ALLY_DISBAND = 26;
 
     /** 동맹 정보 (보는 사람 기준). name 이 비어 있으면 소속 없음 */

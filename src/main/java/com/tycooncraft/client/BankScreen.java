@@ -176,13 +176,13 @@ public class BankScreen extends Screen {
         BankClient.send(new BankPayloads.Action(op, id, x, a, b, s));
     }
 
-    /** +1만 +10만 +100만 C 한 줄 */
+    /** +100만 +1000만 +1억 C 한 줄 (v0.43.66) */
     private void chips(int x, int y, int w, EditBox target, List<AbstractWidget> group) {
         int c = w - 6 - 16;   // C 는 16
         int a = c * 29 / 100, b = c * 32 / 100, d = c - a - b;
-        button("gui.tycooncraft.bank.p10k", x, y, a, 14, Style.GHOST, group, p -> add(target, 100_000));   // v0.43.57 금액 ×10
-        button("gui.tycooncraft.bank.p100k", x + a + 2, y, b, 14, Style.GHOST, group, p -> add(target, 1_000_000));
-        button("gui.tycooncraft.bank.p1m", x + a + b + 4, y, d, 14, Style.GHOST, group, p -> add(target, 10_000_000));
+        button("gui.tycooncraft.bank.p10k", x, y, a, 14, Style.GHOST, group, p -> add(target, 1_000_000));   // v0.43.66 +100만
+        button("gui.tycooncraft.bank.p100k", x + a + 2, y, b, 14, Style.GHOST, group, p -> add(target, 10_000_000));
+        button("gui.tycooncraft.bank.p1m", x + a + b + 4, y, d, 14, Style.GHOST, group, p -> add(target, 100_000_000));
         button("gui.tycooncraft.bank.clear", x + w - 16, y, 16, 14, Style.GHOST, group, p -> target.setValue(""));
     }
 
@@ -232,6 +232,7 @@ public class BankScreen extends Screen {
         });
         button("gui.tycooncraft.bank.deposit_all", cx, cy + 73, 59, 14, Style.GHOST, accountW, b -> send(BankPayloads.OP_DEPOSIT, 0, 0, 0, 0, ""));
         button("gui.tycooncraft.bank.withdraw_all", cx + 61, cy + 73, 59, 14, Style.GHOST, accountW, b -> send(BankPayloads.OP_WITHDRAW, 0, 0, 0, 0, ""));
+        button("gui.tycooncraft.bank.card", cx, cy + 89, lw, 13, Style.SECONDARY, accountW, b -> send(BankPayloads.OP_CARD, 0, 0, 0, 0, ""));   // v0.43.66
 
         // ── 송금 ──
         nameBox = field(cx, cy + 10, lw, transferW, "gui.tycooncraft.bank.name_hint", 16, false);
@@ -452,7 +453,7 @@ public class BankScreen extends Screen {
         int lw = 120, rx = cx + lw + 10, rw = cw - lw - 10;
         switch (tab) {
             case 0 -> {
-                card(g, cx, cy + 94, lw, 64, null);
+                card(g, cx, cy + 104, lw, 52, null);   // v0.43.66 카드 버튼 아래로
                 card(g, rx, cy - 2, rw, 160, Component.translatable("gui.tycooncraft.bank.history"));
             }
             case 1 -> {
@@ -540,13 +541,13 @@ public class BankScreen extends Screen {
         int lw = 120, rx = cx + lw + 10, rw = cw - lw - 10;
         label(g, "gui.tycooncraft.bank.amount_hint", cx, cy);
         // 이자·화폐 카드
-        g.drawString(font, Component.translatable("gui.tycooncraft.bank.interest"), cx + 6, cy + 100, TEXT, false);
-        g.drawString(font, Component.translatable("gui.tycooncraft.bank.interest_cap", Coins.format(Bank.INTEREST_CAP)), cx + 6, cy + 111, DIM, false);
-        g.drawString(font, Component.translatable("gui.tycooncraft.bank.denoms"), cx + 6, cy + 122, DIM, false);
+        g.drawString(font, Component.translatable("gui.tycooncraft.bank.interest"), cx + 6, cy + 109, TEXT, false);
+        g.drawString(font, Component.translatable("gui.tycooncraft.bank.interest_cap", Coins.format(Bank.INTEREST_CAP)), cx + 6, cy + 119, DIM, false);
+        g.drawString(font, Component.translatable("gui.tycooncraft.bank.denoms"), cx + 6, cy + 129, DIM, false);
         var dn = Coins.denominations();
         for (int i = 0; i < dn.size(); i++) {
             g.pose().pushPose();
-            g.pose().translate(cx + 4 + (dn.size() - 1 - i) * 11.2f, cy + 134, 0);
+            g.pose().translate(cx + 4 + (dn.size() - 1 - i) * 13.5f, cy + 139, 0);
             g.pose().scale(0.75f, 0.75f, 1);
             g.renderItem(new ItemStack(dn.get(i)), 0, 0);
             g.pose().popPose();
@@ -557,7 +558,7 @@ public class BankScreen extends Screen {
         for (int k = 0; k < Math.min(11, log.size()); k++) {
             BankData.LogEntry e = log.get(k);
             boolean in = switch (e.type()) {
-                case "deposit", "recv", "interest", "refund", "sold" -> true;
+                case "deposit", "recv", "interest", "refund", "sold", "card_in" -> true;
                 default -> false;
             };
             int ly = cy + 15 + k * 12;

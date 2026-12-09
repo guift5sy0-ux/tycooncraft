@@ -90,7 +90,7 @@ public class SellStationBlockEntity extends BlockEntity implements MenuProvider 
     }
 
     public void withdraw(Player player) {
-        long whole = (long) Math.floor(balance + 1e-9);
+        long whole = com.tycooncraft.economy.Money.floor(balance);   // v0.43.66 100원 단위
         if (whole <= 0) {
             player.displayClientMessage(Component.translatable("message.tycooncraft.empty"), true);
             return;
@@ -107,6 +107,8 @@ public class SellStationBlockEntity extends BlockEntity implements MenuProvider 
     }
 
     /** 판매소 창의 판매 칸을 모두 판매 */
+    public static int CARD_DEPOSITS;
+
     public void sellContainer(Container container, Player player) {
         double earned = 0;
         int count = 0;
@@ -116,6 +118,20 @@ public class SellStationBlockEntity extends BlockEntity implements MenuProvider 
             count += stack.getCount();
             earned += accept(stack.copy());
             container.setItem(i, ItemStack.EMPTY);
+        }
+        // v0.43.66 본인 카드가 있으면 대금은 계좌로 바로
+        if (count > 0 && earned > 0 && player instanceof net.minecraft.server.level.ServerPlayer sp
+                && !com.tycooncraft.economy.Cards.ownCard(sp.server, sp).isEmpty()) {
+            balance -= earned;
+            setChanged();
+            var bd = com.tycooncraft.economy.BankData.get(sp.server);
+            bd.account(sp.getUUID()).balance += Math.round(earned);
+            bd.log(sp.getUUID(), "card_in", Math.round(earned), "");
+            bd.setDirty();
+            CARD_DEPOSITS++;
+            player.displayClientMessage(Component.translatable("message.tycooncraft.sold_card", count, Coins.format(earned)).withStyle(net.minecraft.ChatFormatting.AQUA), true);
+            level.playSound(null, worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.5f, 1.4f);
+            return;
         }
         if (count > 0) {
             player.displayClientMessage(Component.translatable("message.tycooncraft.sold_gui", count, Coins.format(earned)), true);
@@ -140,7 +156,7 @@ public class SellStationBlockEntity extends BlockEntity implements MenuProvider 
 
     public void dropBalance() {
         if (level == null) return;
-        for (ItemStack stack : Coins.toStacks((long) Math.floor(balance + 1e-9))) {
+        for (ItemStack stack : Coins.toStacks(com.tycooncraft.economy.Money.floor(balance))) {
             Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
         }
         balance = 0;

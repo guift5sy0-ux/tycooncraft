@@ -23,6 +23,9 @@ public class BankData extends SavedData {
     public static final class Account {
         public String name = "";
         public long balance;
+        /** v0.43.66 카드: 유효한 카드 번호(0 = 없음), 남이 쓴 날·금액(하루 한도) */
+        public int cardSerial;
+        public long cardDay, cardSpentByOthers;
         public final ArrayDeque<LogEntry> log = new ArrayDeque<>();
     }
 
@@ -92,6 +95,9 @@ public class BankData extends SavedData {
             Account account = new Account();
             account.name = a.getString("name");
             account.balance = a.getLong("balance");
+            account.cardSerial = a.getInt("cardSerial");
+            account.cardDay = a.getLong("cardDay");
+            account.cardSpentByOthers = a.getLong("cardOthers");
             for (Tag t : a.getList("log", Tag.TAG_COMPOUND)) {
                 CompoundTag l = (CompoundTag) t;
                 account.log.addLast(new LogEntry(l.getString("t"), l.getLong("a"), l.getString("o"), l.getLong("w")));
@@ -134,6 +140,9 @@ public class BankData extends SavedData {
             CompoundTag c = new CompoundTag();
             c.putString("name", a.name);
             c.putLong("balance", a.balance);
+            c.putInt("cardSerial", a.cardSerial);
+            c.putLong("cardDay", a.cardDay);
+            c.putLong("cardOthers", a.cardSpentByOthers);
             ListTag log = new ListTag();
             for (LogEntry l : a.log) {
                 CompoundTag e = new CompoundTag();

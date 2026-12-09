@@ -47,7 +47,7 @@ public class MarketData extends SavedData {
 
     /** v0.43.57 1개 값은 정수 (최소 1원): 소수점 없음 */
     static long unit(double base, double sat) {
-        return base <= 0 ? 0 : Math.max(1, Math.round(base * multiplier(sat) * (1 - SELL_FEE)));
+        return base <= 0 ? 0 : Money.unit(base * multiplier(sat) * (1 - SELL_FEE));   // v0.43.66 100원 단위
     }
 
     public static boolean canSell(ItemStack stack) {
