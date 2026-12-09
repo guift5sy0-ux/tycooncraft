@@ -325,7 +325,8 @@ public final class PriceTable {
 
     /** v0.43.58 팔 수 없는 것 (드래곤 알) */
     static boolean noSell(Item item) {
-        return item == Items.DRAGON_EGG;
+        // v0.43.65 모루: 엔드 포탈 중력 블록 복사로 무한히 늘릴 수 있어 판매 불가 (값은 제작 계산용으로만)
+        return item == Items.DRAGON_EGG || item == Items.ANVIL || item == Items.CHIPPED_ANVIL || item == Items.DAMAGED_ANVIL;
     }
 
     /** 0이면 판매 불가 */

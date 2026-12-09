@@ -17,12 +17,12 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * 개발용: 모든 아이템의 값을 CSV로 (1개당, 흔들림 없는 중간값 f=1.05 / 암상인 1.025).
+ * 개발용: 모든 아이템의 값을 CSV로 (1개당, v0.43.65부터 고정가: 상점 f=1.05 / 암상인 1.0).
  * 이름은 클라이언트 언어로 (클라이언트 스레드에서 부를 것).
  */
 public final class PriceDump {
     static final String[] TRADERS = {"food", "builder", "gear", "gun", "machines", "engineer", "miner", "chemist", "vehicle", "pharmacist", "buyer", "scrap_buyer"};
-    static final double F = 1.05, BM_F = 1.025;
+    static final double F = 1.05, BM_F = 1.0;
 
     static final class Row {
         double base;
@@ -80,8 +80,8 @@ public final class PriceDump {
             bmSell(rows, e, (e.won() > 0 ? e.won() : DealerTrades.base(e) * DealerTrades.BROKER_MARKUP) * DealerTrades.PRICE_CUT * BM_F, "희귀품 브로커");
         for (DealerTrades.E e : DealerTrades.fenceSalePool())
             bmSell(rows, e, (e.won() > 0 ? e.won() : DealerTrades.base(e) * DealerTrades.FENCE_SALE) * DealerTrades.PRICE_CUT * BM_F, "장물아비(특가)");
-        for (DealerTrades.E e : DealerTrades.fenceBuyPool()) bmBuy(rows, e, DealerTrades.base(e) * DealerTrades.FENCE_PAY, "장물아비");
-        for (DealerTrades.E e : DealerTrades.bossLoot()) bmBuy(rows, e, DealerTrades.base(e) * DealerTrades.BOSS_PAY, "장물아비(보스 전리품)");
+        for (DealerTrades.E e : DealerTrades.fenceBuyPool()) bmBuy(rows, e, payOf(e, DealerTrades.FENCE_PAY), "장물아비");
+        for (DealerTrades.E e : DealerTrades.bossLoot()) bmBuy(rows, e, payOf(e, DealerTrades.BOSS_PAY), "장물아비(보스 전리품)");
 
         Files.createDirectories(out.getParent());
         try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(out, StandardCharsets.UTF_8))) {
@@ -127,4 +127,12 @@ public final class PriceDump {
     }
 
     private PriceDump() {}
+
+    /** 실제 거래와 같은 계산 (브로커 판매가 80% 상한 포함) */
+    static double payOf(DealerTrades.E e, double rate) {
+        long won = Math.max(1, Math.round(DealerTrades.base(e) * rate));
+        long cap = DealerTrades.brokerPrice(e.item(), e.count());
+        if (cap > 0) won = Math.min(won, cap * 8 / 10);
+        return won;
+    }
 }

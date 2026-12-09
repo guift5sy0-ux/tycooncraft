@@ -547,7 +547,7 @@ public final class StructureBuilder {
         return new ItemStack(ModItems.COIN_COPPER.get(), (int) Math.min(64, won));
     }
 
-    /** 오늘의 진열: 후보 중 무작위 몇 개, 값은 ±(0.85~1.25배) 흔들림. 후보 순서는 유지. */
+    /** 오늘의 진열: 후보 중 무작위 몇 개 (값은 고정, v0.43.65). 후보 순서는 유지. */
     public static List<MerchantOffer> traderStock(String key, net.minecraft.util.RandomSource rnd) {
         List<MerchantOffer> pool = traderOffers(key);
         if (pool == null) return null;
@@ -562,7 +562,7 @@ public final class StructureBuilder {
         List<MerchantOffer> out = new java.util.ArrayList<>();
         for (int i : idx) {
             MerchantOffer o = pool.get(i);
-            float f = 0.85f + rnd.nextFloat() * 0.4f;
+            float f = 1.05f;   // v0.43.65 시세 흔들림 삭제: 예전 평균값(×1.05)으로 고정
             double price = buyer ? com.tycooncraft.economy.PriceTable.basePrice(o.getItemCostA().item().value())
                     : com.tycooncraft.economy.PriceTable.basePrice(o.getResult().getItem());
             double hrs = buyer ? 0 : hours(o.getResult().getItem());

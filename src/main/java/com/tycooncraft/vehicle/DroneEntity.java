@@ -273,13 +273,20 @@ public class DroneEntity extends Entity {
     }
 
     /** 서버: 조종자 클라이언트가 보낸 위치·방향 반영 */
+    public static int WALL_STOPS;
+
     public void applyPilotUpdate(ServerPlayer from, double x, double y, double z, float yaw, float pitch) {
         if (!isPiloted() || !from.getUUID().equals(ownerId())) return;
         Vec3 to = new Vec3(x, y, z);
         if (to.distanceToSqr(position()) > 25 * 25) return;   // 말도 안 되는 순간이동 무시
         Vec3 from0 = position();
-        setPos(x, y, z);
-        setDeltaMovement(to.subtract(from0));
+        // v0.43.65 벽 통과 막기: 서버에서도 바닐라 충돌로 이동 (변조 클라이언트가 벽 너머 좌표를 보내도 벽 앞에서 멈춤)
+        Vec3 want = to.subtract(from0);
+        Vec3 ok = net.minecraft.world.entity.Entity.collideBoundingBox(this, want, getBoundingBox(), level(), java.util.List.of());
+        if (ok.distanceToSqr(want) > 1e-4) WALL_STOPS++;
+        to = from0.add(ok);
+        setPos(to.x, to.y, to.z);
+        setDeltaMovement(ok);
         setYRot(yaw);
         setXRot(pitch);
         if (from.distanceTo(this) > maxRange()) {

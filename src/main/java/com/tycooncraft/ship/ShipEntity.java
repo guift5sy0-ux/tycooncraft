@@ -1261,6 +1261,33 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
         return c.state.getBlock() instanceof ShipMotorBlock;   // 부스터 포함. 부유체·선체는 부서지지 않음
     }
 
+    public static int CELL_DROPS;
+
+    /**
+     * v0.43.65 칸이 부서지거나 정박할 자리가 막혔을 때의 드롭.
+     * 블록 자체는 맨손으로 캔 것처럼 그 블록의 드롭 표대로 (예전엔 블록 아이템을 그대로 줘서 스포너 같은 걸 얻을 수 있었음),
+     * 블록 데이터(격납고 드론 수 등)는 드롭 표가 옮겨 주고, 상자 내용물·탄약·판매소 잔액은 따로 쏟는다.
+     */
+    public void dropCell(BlockPos bp, Cell c, boolean block) {
+        if (!(level() instanceof ServerLevel sl)) return;
+        CELL_DROPS++;
+        BlockEntity be = null;
+        if (c.be != null && c.state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock eb) {
+            be = eb.newBlockEntity(bp, c.state);
+            if (be != null) {
+                be.setLevel(sl);
+                be.loadWithComponents(c.be, sl.registryAccess());
+            }
+        }
+        if (block) for (ItemStack st : Block.getDrops(c.state, sl, bp, be, null, ItemStack.EMPTY)) Block.popResource(sl, bp, st);
+        boolean keepsItems = c.state.getBlock() instanceof net.minecraft.world.level.block.ShulkerBoxBlock;   // 셜커 상자는 내용물째 떨어짐
+        if (c.be != null && !(keepsItems && block))
+            for (String list : new String[]{"Items", "Ammo"})
+                for (Tag t : c.be.getList(list, Tag.TAG_COMPOUND))
+                    Block.popResource(sl, bp, ItemStack.parseOptional(sl.registryAccess(), (CompoundTag) t));
+        if (be instanceof com.tycooncraft.blockentity.SellStationBlockEntity station) station.dropBalance();
+    }
+
     /** 셀 제거 (서버): 드롭·연료 손실·동기화 */
     void removeCells(List<Integer> idx, float power) {
         flushProxyBes();
@@ -1271,11 +1298,7 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
             Cell c = cells.get(i);
             Vec3 w = cellCenter(c);
             BlockPos bp = BlockPos.containing(w);
-            if (random.nextFloat() < 1f / Math.max(1f, power)) Block.popResource(level(), bp, new ItemStack(c.state.getBlock().asItem()));
-            if (c.be != null)
-                for (String list : new String[]{"Items", "Ammo"})
-                    for (Tag t : c.be.getList(list, Tag.TAG_COMPOUND))
-                        Block.popResource(level(), bp, ItemStack.parseOptional(level().registryAccess(), (CompoundTag) t));
+            dropCell(bp, c, random.nextFloat() < 1f / Math.max(1f, power));
             if (level() instanceof ServerLevel sl)
                 sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, c.state), w.x, w.y, w.z, 8, 0.3, 0.3, 0.3, 0.1);
             keys.add(key(c.x, c.y, c.z));
@@ -1561,7 +1584,7 @@ public class ShipEntity extends Entity implements IEntityWithComplexSpawn {
                 }
                 placed.add(bp);
             } else {
-                Block.popResource(lv, bp, new ItemStack(c.state.getBlock().asItem()));
+                dropCell(bp, c, true);
                 dropped++;
             }
         }

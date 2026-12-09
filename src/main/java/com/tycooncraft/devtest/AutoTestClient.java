@@ -349,6 +349,7 @@ public final class AutoTestClient {
         if (System.getenv("TC_HILLONLY") != null && phaseT < 7718) phaseT = 7718;
         if (System.getenv("TC_FURNONLY") != null && phaseT < 8164) phaseT = 8164;
         if (System.getenv("TC_VWBONLY") != null && phaseT < 8236) phaseT = 8236;
+        if (System.getenv("TC_XONLY") != null && phaseT < 8294) phaseT = 8294;
         if (System.getenv("TC_PRICEDUMP") != null && phaseT < 9000) {   // 가격표 뽑기만 하고 끝
             if (phaseT == 0) { phaseT = 1; return; }
             try { System.out.println("[AUTOTEST] pricedump " + com.tycooncraft.blackmarket.PriceDump.dump(java.nio.file.Path.of("price_dump.tsv").toAbsolutePath()).toAbsolutePath()); }
@@ -1622,7 +1623,16 @@ public final class AutoTestClient {
             case 8293 -> { var bs = new net.minecraft.client.gui.screens.inventory.BookViewScreen(net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.tycooncraft.event.StarterKit.guideBook())); mc.setScreen(bs); bs.setPage(17); }
             case 8295 -> shot(mc, "vwb_guide3");
             case 8296 -> mc.setScreen(null);
-            case 8298 -> next(12);
+            // ── v0.43.65 바닐라 복사·엑스레이 막기, 모드 구멍, 시세 고정 ──
+            case 8298 -> serverKeep(mc, AntiExploitTest::run);
+            case 8302 -> { o.setCameraType(CameraType.FIRST_PERSON); serverKeep(mc, AntiExploitTest::eyeInStone); }
+            case 8304 -> { System.out.println("[AUTOTEST] v4365 eyeInStone blocked=" + com.tycooncraft.client.WallVisionGuard.blocked(mc)
+                    + " cam=" + net.minecraft.core.BlockPos.containing(mc.gameRenderer.getMainCamera().getPosition()) + " camType=" + o.getCameraType() + " camEnt=" + (mc.getCameraEntity() == mc.player)
+                    + " signed=" + mc.player.getInventory().getItem(1).getItem()); shot(mc, "x_eye_in_stone"); }
+            case 8309 -> serverKeep(mc, AntiExploitTest::eyeClear);
+            case 8314 -> System.out.println("[AUTOTEST] v4365 eyeClear blocked=" + com.tycooncraft.client.WallVisionGuard.blocked(mc) + " frames=" + com.tycooncraft.client.WallVisionGuard.frames
+                    + " guardWorked=" + (com.tycooncraft.client.WallVisionGuard.frames > 0) + " signed=" + mc.player.getInventory().getItem(1).getItem());
+            case 8316 -> next(12);
             default -> {
             }
         }

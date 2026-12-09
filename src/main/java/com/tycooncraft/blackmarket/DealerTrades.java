@@ -144,14 +144,27 @@ public final class DealerTrades {
     public static final double PRICE_CUT = 0.7;
 
     static MerchantOffer sell(long won, ItemStack res, int uses, RandomSource r) {
-        won = Math.max(1, Math.round(won * PRICE_CUT * (0.9 + r.nextFloat() * 0.25)));
+        won = Math.max(1, Math.round(won * PRICE_CUT));   // v0.43.65 시세 흔들림 없음 (고정가)
         ItemStack[] c = VillagerCoins.coinsForTest((int) Math.min(Integer.MAX_VALUE, won));
         return new MerchantOffer(new ItemCost(c[0].getItem(), c[0].getCount()),
                 c.length > 1 ? Optional.of(new ItemCost(c[1].getItem(), c[1].getCount())) : Optional.empty(), res, uses, 0, 0f);
     }
 
+    /** 브로커 판매가 (count 개 기준), 브로커가 안 파는 물건이면 0 */
+    static long brokerPrice(Item item, int count) {
+        for (E b : brokerPool()) {
+            if (b.item() != item) continue;
+            long won = b.won() > 0 ? b.won() : Math.round(base(b) * BROKER_MARKUP);
+            return Math.max(1, Math.round(won * PRICE_CUT * count / (double) b.count()));
+        }
+        return 0;
+    }
+
     static MerchantOffer buy(E e, double rate, int uses, RandomSource r) {
-        long won = Math.max(1, Math.round(base(e) * rate * (0.95 + r.nextFloat() * 0.1)));
+        long won = Math.max(1, Math.round(base(e) * rate));   // v0.43.65 고정가
+        // v0.43.65 되팔기 막기: 브로커가 파는 물건은 브로커 판매가의 80% 이하로만 사 줌 (드래곤의 숨결 등)
+        long cap = brokerPrice(e.item(), e.count());
+        if (cap > 0) won = Math.min(won, cap * 8 / 10);
         return new MerchantOffer(new ItemCost(e.item(), e.count()), Optional.empty(), oneStack(won), uses, 0, 0f);
     }
 

@@ -68,6 +68,7 @@ public class VaultBlock extends Block {
     }
 
     public static void open(ServerPlayer sp) {
+        final net.minecraft.world.phys.Vec3 at = sp.position();   // v0.43.65 연 자리에서 멀어지면 닫힘
         VaultData d = VaultData.get(sp.server);
         VaultData.Box b = d.box(sp.getUUID());
         Container c = new Container() {
@@ -112,7 +113,7 @@ public class VaultBlock extends Block {
             @Override public boolean canPlaceItem(int i, ItemStack s) { return !locked(i); }
             @Override public boolean canTakeItem(Container target, int i, ItemStack s) { return !locked(i); }
             @Override public void setChanged() { d.setDirty(); }
-            @Override public boolean stillValid(Player p) { return p.isAlive(); }
+            @Override public boolean stillValid(Player p) { return p.isAlive() && p.position().distanceToSqr(at) < 64; }
             @Override public void clearContent() {}
         };
         sp.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3, id, inv, c, 3) {

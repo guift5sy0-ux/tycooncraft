@@ -29,8 +29,9 @@ public class MarketData extends SavedData {
                 new SavedData.Factory<>(MarketData::new, MarketData::load, null), NAME);
     }
 
+    /** v0.43.65 시세 변동 삭제: 많이 팔아도 값이 떨어지지 않음 (항상 기준가) */
     private static double multiplier(double sat) {
-        return Math.max(MIN_MULTIPLIER, 1.0 / (1.0 + sat / HALF_PRICE_SATURATION));
+        return 1.0;
     }
 
     private double saturationOf(Item item) {
@@ -54,6 +55,8 @@ public class MarketData extends SavedData {
     }
 
     /** 스택 전체를 판매(동전은 액면가 입금)하고 금액을 돌려준다. 팔 수 없으면 -1 */
+    public static long sold;
+
     public double sell(ItemStack stack) {
         if (stack.isEmpty()) return -1;
         if (Coins.isCoin(stack)) return Coins.valueOf(stack);
@@ -63,8 +66,7 @@ public class MarketData extends SavedData {
         int count = stack.getCount();
         double before = saturationOf(item);
         double total = unit(base, before + count / 2.0) * (double) count;
-        saturation.put(BuiltInRegistries.ITEM.getKey(item), before + count);
-        setDirty();
+        sold += count;
         return total;
     }
 

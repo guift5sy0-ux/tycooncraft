@@ -35,6 +35,9 @@ public final class ShipAssembler {
     /** 자연 지형·물풀 등은 배에 붙지 않는다 (해저·해안과 붙어도 조립 가능) */
     public static boolean partOfShip(BlockState s) {
         if (s.isAir() || s.getBlock() instanceof LiquidBlock || s.is(Blocks.BUBBLE_COLUMN) || s.canBeReplaced()) return false;
+        // v0.43.65 캐서 옮길 수 없는 블록(스포너·시련 금고·싹트는 자수정 등)은 배에 붙지 않음 (배로 옮기거나 꺼내는 것 방지)
+        if (s.is(Blocks.SPAWNER) || s.is(Blocks.TRIAL_SPAWNER) || s.is(Blocks.VAULT) || s.is(Blocks.BUDDING_AMETHYST)
+                || s.is(Blocks.SUSPICIOUS_SAND) || s.is(Blocks.SUSPICIOUS_GRAVEL)) return false;
         return !(s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.BASE_STONE_NETHER)
                 || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY) || s.is(Blocks.KELP) || s.is(Blocks.KELP_PLANT) || s.is(Blocks.SEAGRASS)
                 || s.is(Blocks.TALL_SEAGRASS) || s.is(Blocks.SEA_PICKLE) || s.is(BlockTags.CORAL_BLOCKS) || s.is(BlockTags.CORALS)
