@@ -343,6 +343,7 @@ public final class AutoTestClient {
         if (System.getenv("TC_SKINONLY") != null && phaseT < 4858) phaseT = 4858;
         if (System.getenv("TC_HILLONLY") != null && phaseT < 7718) phaseT = 7718;
         if (System.getenv("TC_FURNONLY") != null && phaseT < 8164) phaseT = 8164;
+        if (System.getenv("TC_BANKONLY") != null) { if (phaseT < 2668) phaseT = 2668; else if (phaseT > 2730 && phaseT < 2959) phaseT = 2959; }
         if (System.getenv("TC_SAWONLY") != null && phaseT > 4212 && phaseT < 4556) phaseT = 4556;
         if (System.getenv("TC_POWONLY") != null && phaseT < 4078) phaseT = 4078;
         if (phaseT >= 7728 && phaseT < 8163 && hill != null) {   // v0.43.51 언덕 주행 중: 기록·장면 (판마다 110틱)
