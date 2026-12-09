@@ -188,6 +188,7 @@ public final class AutoTestClient {
     // v0.43.51 언덕 코스 (출발점, +Z 방향)
     static net.minecraft.core.BlockPos hill;
     static int hillVeh = -1;
+    static net.minecraft.core.BlockPos furnPos;
 
     static void hillCourse(net.minecraft.server.level.ServerPlayer sp) {
         var sl = sp.serverLevel();
@@ -341,6 +342,7 @@ public final class AutoTestClient {
         if (System.getenv("TC_TRUCKONLY") != null && phaseT < 4706) phaseT = 4706;
         if (System.getenv("TC_SKINONLY") != null && phaseT < 4858) phaseT = 4858;
         if (System.getenv("TC_HILLONLY") != null && phaseT < 7718) phaseT = 7718;
+        if (System.getenv("TC_FURNONLY") != null && phaseT < 8164) phaseT = 8164;
         if (System.getenv("TC_SAWONLY") != null && phaseT > 4212 && phaseT < 4556) phaseT = 4556;
         if (System.getenv("TC_POWONLY") != null && phaseT < 4078) phaseT = 4078;
         if (phaseT >= 7728 && phaseT < 8163 && hill != null) {   // v0.43.51 언덕 주행 중: 기록·장면 (판마다 110틱)
@@ -1562,7 +1564,41 @@ public final class AutoTestClient {
             case 7727, 7837, 7947, 8057 -> { o.setCameraType(CameraType.FIRST_PERSON); mc.player.setYRot(0); mc.player.setXRot(phaseT == 7837 ? 8 : 0); key(o.keyUp, true); }
             case 7827, 7937, 8047, 8157 -> { key(o.keyUp, false); sideCam(mc, false, 0); System.out.println("[AUTOTEST] v4351 run" + (phaseT - 7827) / 110 + " snaps=" + com.tycooncraft.vehicle.VehicleEntity.snaps + " stepSlows=" + com.tycooncraft.vehicle.VehicleEntity.stepSlows); }
             case 8160 -> serverKeep(mc, sp -> { if (sp.getVehicle() != null) { var old = sp.getVehicle(); sp.stopRiding(); old.discard(); } sp.setInvulnerable(false); });
-            case 8166 -> next(12);
+            // v0.43.52 화로 옆 [넣기]: 용광로(강철) 넣기 → 연료까지 채워 굽기 시작, 화로에선 "용광로에서" 안내
+            case 8168 -> serverKeep(mc, sp -> {
+                var pos = sp.blockPosition().relative(sp.getDirection(), 2);
+                sp.serverLevel().setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.BLAST_FURNACE.defaultBlockState());
+                sp.serverLevel().setBlockAndUpdate(pos.above(), net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState());
+                furnPos = pos;
+                sp.getInventory().clearContent();
+                sp.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 40));
+                sp.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 16));
+                sp.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 16));
+                if (sp.serverLevel().getBlockEntity(pos) instanceof net.minecraft.world.MenuProvider mp) sp.openMenu(mp); });
+            case 8172 -> { mc.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.BLAST_FURNACE, true);
+                if (mc.screen != null) mc.screen.init(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight()); }
+            case 8176 -> { shot(mc, "furn1_blast_book");
+                var h = mc.level.getRecipeManager().byKey(com.tycooncraft.TycoonCraft.id("steel_ingot_blasting")).orElse(null);
+                System.out.println("[AUTOTEST] v4352 book known=" + (h != null && mc.player.getRecipeBook().contains(h)) + " modCooking=" + mc.level.getRecipeManager().getRecipes().stream()
+                        .filter(r -> r.id().getNamespace().equals(com.tycooncraft.TycoonCraft.MODID) && r.value() instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe).map(r -> r.id().getPath()).toList());
+                if (h != null) mc.gameMode.handlePlaceRecipe(mc.player.containerMenu.containerId, h, true); }
+            case 8190 -> { shot(mc, "furn2_blast_placed"); serverKeep(mc, sp -> {
+                if (sp.serverLevel().getBlockEntity(furnPos) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity be)
+                    System.out.println("[AUTOTEST] v4352 placed input=" + be.getItem(0) + " fuel=" + be.getItem(1)); }); }
+            case 8202 -> serverKeep(mc, sp -> { sp.closeContainer(); if (sp.serverLevel().getBlockEntity(furnPos.above()) instanceof net.minecraft.world.MenuProvider mp) sp.openMenu(mp); });
+            case 8206 -> { mc.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.FURNACE, true);
+                if (mc.screen != null) mc.screen.init(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight()); }
+            case 8209 -> serverKeep(mc, sp -> sp.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 20)));
+            case 8210 -> { shot(mc, "furn3_furnace_book");
+                var h = mc.level.getRecipeManager().byKey(com.tycooncraft.TycoonCraft.id("steel_ingot_smelting")).orElse(null);
+                System.out.println("[AUTOTEST] v4352 furnaceBook known=" + (h != null && mc.player.getRecipeBook().contains(h)));
+                if (h != null) mc.gameMode.handlePlaceRecipe(mc.player.containerMenu.containerId, h, true); }
+            case 8211 -> {}
+            case 8214 -> { shot(mc, "furn4_furnace_placed"); serverKeep(mc, sp -> {
+                if (sp.serverLevel().getBlockEntity(furnPos.above()) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity be)
+                    System.out.println("[AUTOTEST] v4352 furnacePlaced input=" + be.getItem(0)); }); }
+            case 8215 -> serverKeep(mc, sp -> { sp.closeContainer(); sp.serverLevel().removeBlock(furnPos, false); sp.serverLevel().removeBlock(furnPos.above(), false); sp.getInventory().clearContent(); });
+            case 8218 -> next(12);
             default -> {
             }
         }
