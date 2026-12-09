@@ -106,7 +106,7 @@ public final class TycoonCommands {
     private static int price(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
         ItemStack stack = p.getMainHandItem();
-        double base = PriceTable.sellPrice(stack.getItem());
+        double base = PriceTable.basePrice(stack.getItem());
         if (stack.isEmpty() || base <= 0) {
             p.sendSystemMessage(Component.translatable("message.tycooncraft.price.hint").withStyle(ChatFormatting.GOLD));
             return 0;

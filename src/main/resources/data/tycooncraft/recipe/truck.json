@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "PGE",
-    "PCP",
+    "SGE",
+    "SCE",
     "WWW"
   ],
   "key": {
-    "P": {
-      "item": "tycooncraft:iron_plate"
+    "S": {
+      "item": "tycooncraft:steel_plate"
     },
     "G": {
-      "item": "minecraft:glass_pane"
+      "item": "minecraft:glass"
     },
     "E": {
       "item": "tycooncraft:engine"

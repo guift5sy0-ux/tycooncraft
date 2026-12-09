@@ -23,6 +23,8 @@ public final class PriceTable {
     /** v0.43.57 고정 금액(보상·수수료·암상인 정가·카지노 한도 등)에 곱하는 배율 */
     public static final long WON_X = 10;
     public static final double MACHINE_MARKUP = 1.5, CRAFT_MARKUP = 1.15, GUN_MARKUP = 1.25;
+    /** v0.43.62 차량(세단·화물차·전차·헬기·전투기·기관차)은 재료값에 웃돈을 더 얹음 */
+    public static final double VEHICLE_MARKUP = 1.6;
     /** 손으로 캐고 파는 원자재·바닐라 값 배율 (v0.18.6: 손노동 수입 ≈ 시간당 500원) */
     public static final double RAW_SCALE = 0.25;
     /** 기준: 공장 없이 손으로 1시간 벌면 이 정도 */
@@ -86,7 +88,8 @@ public final class PriceTable {
                     if (b == Double.MAX_VALUE) { ok = false; break; }
                     sum += b;
                 }
-                if (ok) best.merge(out, sum / c.getValue().getCount() * CRAFT_MARKUP, Math::min);
+                double mk = out instanceof com.tycooncraft.vehicle.VehicleItem ? CRAFT_MARKUP * VEHICLE_MARKUP : CRAFT_MARKUP;   // v0.43.62 차량은 더 비쌈
+                if (ok) best.merge(out, sum / c.getValue().getCount() * mk, Math::min);
             }
             boolean changed = false;
             for (var e : best.entrySet()) {
@@ -99,7 +102,6 @@ public final class PriceTable {
         for (Item c : Coins.denominations()) p.remove(c);
         p.replaceAll((k, v) -> round(v));
         computed = p;
-        sellOverride = null;
         SOURCE_RECIPES = rs.size() + crafts.size();
     }
 
@@ -146,6 +148,7 @@ public final class PriceTable {
             // 2차: 주괴
             p.put(Items.COPPER_INGOT, 4.0);
             p.put(Items.IRON_INGOT, 8.0);
+            p.put(Items.IRON_BLOCK, 72.0);   // v0.43.62 철 주괴 9개 (차량 장갑판·전차 값 계산)
             p.put(Items.GOLD_INGOT, 20.0);
             p.put(ModItems.STEEL_INGOT.get(), 22.0);
             p.put(Items.GLASS, 1.0);
@@ -318,48 +321,9 @@ public final class PriceTable {
         return item == Items.DRAGON_EGG;
     }
 
-    /** 0이면 판매 불가 (상점가·제작법 계산의 기준) */
+    /** 0이면 판매 불가 */
     public static double basePrice(Item item) {
         return noSell(item) ? 0.0 : all().getOrDefault(item, 0.0);
-    }
-
-    // ── v0.43.61 판매가는 구매가 기준: 상점 구매가가 판매소 판매가의 3배를 넘으면 판매가를 "구매가 ÷ 3"으로 올림 ──
-    static final String[] TRADERS = {"food", "builder", "gear", "gun", "machines", "engineer", "miner", "chemist", "vehicle", "pharmacist"};
-    public static final double BUY_SELL_RATIO = 3.0;
-    private static Map<Item, Double> sellOverride;
-
-    /** 판매소·/가격·툴팁에 쓰는 기준 판매가 (수수료 5% 빼기 전) */
-    public static double sellPrice(Item item) {
-        double b = basePrice(item);
-        if (b <= 0) return b;
-        if (sellOverride == null) sellOverride = buildSellOverride();
-        return sellOverride.getOrDefault(item, b);
-    }
-
-    /** 상점 구매가(하루 흔들림 평균 ×1.05) ÷ 3 이 지금 판매가보다 크면 그 값으로 */
-    private static synchronized Map<Item, Double> buildSellOverride() {
-        Map<Item, Double> buy = new java.util.HashMap<>();
-        for (String t : TRADERS) {
-            var pool = com.tycooncraft.world.StructureBuilder.traderOffers("trader.tycooncraft." + t);
-            if (pool == null) continue;
-            for (var o : pool) {
-                Item it = o.getResult().getItem();
-                int n = o.getResult().getCount();
-                double p = basePrice(it);
-                if (p <= 0 || n <= 0) continue;
-                double h = com.tycooncraft.world.StructureBuilder.hours(it), mult = com.tycooncraft.world.StructureBuilder.usableMult(it);
-                double won = h > 0 ? h * MANUAL_HOUR * com.tycooncraft.world.StructureBuilder.HOURS_BUY * mult * n * 1.05
-                        : p * n * com.tycooncraft.world.StructureBuilder.TRADER_MARKUP * mult * 1.05;
-                buy.merge(it, won / n, Math::min);
-            }
-        }
-        Map<Item, Double> out = new java.util.HashMap<>();
-        for (var e : buy.entrySet()) {
-            double base = basePrice(e.getKey());
-            double want = e.getValue() / BUY_SELL_RATIO / (1 - MarketData.SELL_FEE);   // 수수료 뗀 뒤 = 구매가 ÷ 3
-            if (want > base * 1.0001) out.put(e.getKey(), round(want));
-        }
-        return out;
     }
 
     private PriceTable() {}

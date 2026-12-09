@@ -41,7 +41,7 @@ public class MarketData extends SavedData {
     public static final double SELL_FEE = 0.05;
 
     public double currentPrice(Item item) {
-        return unit(PriceTable.sellPrice(item), saturationOf(item));
+        return unit(PriceTable.basePrice(item), saturationOf(item));
     }
 
     /** v0.43.57 1개 값은 정수 (최소 1원): 소수점 없음 */
@@ -50,7 +50,7 @@ public class MarketData extends SavedData {
     }
 
     public static boolean canSell(ItemStack stack) {
-        return !stack.isEmpty() && (Coins.isCoin(stack) || PriceTable.sellPrice(stack.getItem()) > 0);
+        return !stack.isEmpty() && (Coins.isCoin(stack) || PriceTable.basePrice(stack.getItem()) > 0);
     }
 
     /** 스택 전체를 판매(동전은 액면가 입금)하고 금액을 돌려준다. 팔 수 없으면 -1 */
@@ -58,7 +58,7 @@ public class MarketData extends SavedData {
         if (stack.isEmpty()) return -1;
         if (Coins.isCoin(stack)) return Coins.valueOf(stack);
         Item item = stack.getItem();
-        double base = PriceTable.sellPrice(item);
+        double base = PriceTable.basePrice(item);
         if (base <= 0) return -1;
         int count = stack.getCount();
         double before = saturationOf(item);

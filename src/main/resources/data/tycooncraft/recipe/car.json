@@ -2,22 +2,25 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    " G ",
-    "PEP",
-    "W W"
+    "WGW",
+    "SES",
+    "WCW"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:glass_pane"
+    "W": {
+      "item": "tycooncraft:wheel"
     },
-    "P": {
-      "item": "tycooncraft:iron_plate"
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "S": {
+      "item": "tycooncraft:steel_plate"
     },
     "E": {
       "item": "tycooncraft:engine"
     },
-    "W": {
-      "item": "tycooncraft:wheel"
+    "C": {
+      "item": "tycooncraft:circuit"
     }
   },
   "result": {

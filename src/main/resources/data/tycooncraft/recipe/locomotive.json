@@ -3,8 +3,8 @@
   "category": "misc",
   "pattern": [
     "SGS",
-    "CEM",
-    "WWW"
+    "EME",
+    "WCW"
   ],
   "key": {
     "S": {
@@ -12,9 +12,6 @@
     },
     "G": {
       "item": "minecraft:glass"
-    },
-    "C": {
-      "item": "tycooncraft:circuit"
     },
     "E": {
       "item": "tycooncraft:engine"
@@ -24,6 +21,9 @@
     },
     "W": {
       "item": "tycooncraft:wheel"
+    },
+    "C": {
+      "item": "tycooncraft:circuit"
     }
   },
   "result": {

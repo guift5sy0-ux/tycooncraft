@@ -103,7 +103,7 @@ public final class PriceDump {
                     sbw = String.join("/", r.shopBuy.keySet());
                 }
                 w.println(String.join("\t", id, name.replace('\t', ' '), id.startsWith("tycooncraft:") ? "모드" : "바닐라",
-                        r.base > 0 ? fmt(r.base) : "", r.base > 0 && !Coins.isCoin(new ItemStack(it)) ? fmt(Math.max(1, Math.round(PriceTable.sellPrice(it) * (1 - MarketData.SELL_FEE)))) : "",
+                        r.base > 0 ? fmt(r.base) : "", r.base > 0 && !Coins.isCoin(new ItemStack(it)) ? fmt(Math.max(1, Math.round(r.base * (1 - MarketData.SELL_FEE)))) : "",
                         ss, ssw, sb, sbw, r.bmSell > 0 ? fmt(r.bmSell) : "", r.bmSellWho, r.bmBuy > 0 ? fmt(r.bmBuy) : "", r.bmBuyWho));
             }
         }

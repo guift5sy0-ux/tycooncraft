@@ -2,13 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "GAG",
+    "SAS",
     "EBE",
-    "S S"
+    "SAS"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:glass"
+    "S": {
+      "item": "tycooncraft:steel_plate"
     },
     "A": {
       "item": "tycooncraft:advanced_circuit"
@@ -18,9 +18,6 @@
     },
     "B": {
       "item": "tycooncraft:gun_barrel"
-    },
-    "S": {
-      "item": "tycooncraft:steel_plate"
     }
   },
   "result": {
