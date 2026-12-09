@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "minecraft:dried_kelp_block"
+  },
+  "result": {
+    "id": "tycooncraft:rubber",
+    "count": 2
+  },
+  "experience": 0.15,
+  "cookingtime": 300
+}

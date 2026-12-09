@@ -1581,15 +1581,21 @@ public final class AutoTestClient {
                 var h = mc.level.getRecipeManager().byKey(com.tycooncraft.TycoonCraft.id("steel_ingot_blasting")).orElse(null);
                 System.out.println("[AUTOTEST] v4353 filtering blast=" + mc.player.getRecipeBook().isFiltering(net.minecraft.world.inventory.RecipeBookType.BLAST_FURNACE));
                 System.out.println("[AUTOTEST] v4352 book known=" + (h != null && mc.player.getRecipeBook().contains(h)) + " modCooking=" + mc.level.getRecipeManager().getRecipes().stream()
-                        .filter(r -> r.id().getNamespace().equals(com.tycooncraft.TycoonCraft.MODID) && r.value() instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe).map(r -> r.id().getPath()).toList());
+                        .filter(r -> r.id().getNamespace().equals(com.tycooncraft.TycoonCraft.MODID) && r.value() instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe).count()
+                        + " vanillaRawIron=" + mc.level.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("iron_ingot_from_smelting_raw_iron")).map(r -> mc.player.getRecipeBook().contains(r)).orElse(false)
+                        + " rubberKelp=" + mc.level.getRecipeManager().byKey(com.tycooncraft.TycoonCraft.id("rubber_kelp_from_smelting")).map(r -> mc.player.getRecipeBook().contains(r)).orElse(false));
                 if (h != null) mc.gameMode.handlePlaceRecipe(mc.player.containerMenu.containerId, h, true); }
             case 8190 -> { shot(mc, "furn2_blast_placed"); serverKeep(mc, sp -> {
                 if (sp.serverLevel().getBlockEntity(furnPos) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity be)
                     System.out.println("[AUTOTEST] v4352 placed input=" + be.getItem(0) + " fuel=" + be.getItem(1)); }); }
             case 8202 -> serverKeep(mc, sp -> { sp.closeContainer(); if (sp.serverLevel().getBlockEntity(furnPos.above()) instanceof net.minecraft.world.MenuProvider mp) sp.openMenu(mp); });
-            case 8206 -> { mc.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.FURNACE, true);
+            case 8207 -> { mc.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.FURNACE, true);
                 if (mc.screen != null) mc.screen.init(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight()); }
-            case 8209 -> serverKeep(mc, sp -> sp.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 20)));
+            case 8204 -> serverKeep(mc, sp -> { sp.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 20));
+                sp.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RAW_IRON, 8));
+                sp.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DRIED_KELP_BLOCK, 4));
+                sp.getInventory().add(new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.VEST_1.get()));
+                sp.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BEEF, 3)); });
             case 8210 -> { shot(mc, "furn3_furnace_book");
                 var h = mc.level.getRecipeManager().byKey(com.tycooncraft.TycoonCraft.id("steel_ingot_smelting")).orElse(null);
                 System.out.println("[AUTOTEST] v4352 furnaceBook known=" + (h != null && mc.player.getRecipeBook().contains(h)));

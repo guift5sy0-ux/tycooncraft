@@ -41,7 +41,10 @@ public final class TycoonEvents {
     /** 모드 제작법은 처음부터 전부 레시피 북에 표시 (헷갈림 방지) */
     public static int unlockRecipes(net.minecraft.server.level.ServerPlayer sp) {
         var list = sp.server.getRecipeManager().getRecipes().stream()
-                .filter(h -> h.id().getNamespace().equals(com.tycooncraft.TycoonCraft.MODID))
+                .filter(h -> h.id().getNamespace().equals(com.tycooncraft.TycoonCraft.MODID)
+                        // v0.43.54 바닐라는 화로·용광로 레시피만 (레시피북에 바로 뜨게)
+                        || h.value().getType() == net.minecraft.world.item.crafting.RecipeType.SMELTING
+                        || h.value().getType() == net.minecraft.world.item.crafting.RecipeType.BLASTING)
                 .filter(h -> !sp.getRecipeBook().contains(h))
                 .toList();
         return list.isEmpty() ? 0 : sp.awardRecipes(list);
