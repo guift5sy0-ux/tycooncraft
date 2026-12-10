@@ -42,6 +42,11 @@ public class PassengerCarRenderer extends EntityRenderer<CarEntity> {
         ps.mulPose(Axis.ZP.rotationDegrees(lean));
         ps.translate(0, -0.45f, 0);
         VehicleModels.body(ps, vc, skin.body(), K, light);
+        var cock = CarCockpit.layout(skin);
+        if (cock != null && car.ignition() != 0) {           // v0.43.77 등은 시동을 켜야 들어옴 (거는 중엔 흐리게)
+            float g = car.ignition() == 2 ? 1f : 0.45f;
+            VehicleModels.bodyTint(ps, vc, cock.glowModel(), K, light, g);
+        }
         TruckRenderer.kits(ps, vc, car, light, skin.spikes(), skin.plates(), skin.bullbar(), skin.kitShift());
         CarCockpit.render(car, skin, pt, ps, buffers, light);   // v0.43.76 운전대 · 손 · 계기판 (다른 버퍼를 쓰므로 아래에서 vc 다시 받음)
         ps.popPose();

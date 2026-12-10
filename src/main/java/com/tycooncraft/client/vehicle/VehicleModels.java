@@ -78,6 +78,17 @@ public final class VehicleModels {
         draw(ps, vc, id, k, false, light);
     }
 
+    /** 차체 틀에 색 배율을 곱해 그림 (v0.43.77 시동 거는 중 흐린 등) */
+    public static void bodyTint(PoseStack ps, VertexConsumer vc, ModelResourceLocation id, float k, int light, float tint) {
+        BakedModel model = Minecraft.getInstance().getModelManager().getModel(id);
+        ps.pushPose();
+        ps.scale(k, k, k);
+        ps.translate(-0.5f, 0f, -0.5f);
+        Minecraft.getInstance().getBlockRenderer().getModelRenderer()
+                .renderModel(ps.last(), vc, null, model, tint, tint, tint, light, OverlayTexture.NO_OVERLAY);
+        ps.popPose();
+    }
+
     /** 부품: 모델 중심(8,8,8)이 현재 위치 */
     public static void part(PoseStack ps, VertexConsumer vc, ModelResourceLocation id, float k, int light) {
         draw(ps, vc, id, k, true, light);

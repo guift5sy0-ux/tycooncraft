@@ -1690,33 +1690,56 @@ public final class AutoTestClient {
             case 8796, 8816, 8836, 8856 -> shot(mc, "skin" + (phaseT - 8780) / 20 + "_d_low");
             case 8797, 8798, 8817, 8818, 8837, 8838, 8857, 8858 -> camAt(mc, hillVeh, 3.4, 3.6, -4.4);
             case 8799, 8819, 8839, 8859 -> { shot(mc, "skin" + (phaseT - 8780) / 20 + "_e_top"); sideCam(mc, false, 0); mc.options.hideGui = false; }
-            case 8861 -> serverKeep(mc, sp -> { CarSkinTest.spawn(sp, 2); var c = sp.serverLevel().getEntity(hillVeh); if (c != null) { sp.startRiding(c, true); if (c instanceof com.tycooncraft.vehicle.VehicleEntity ve) ve.setFuel(ve.maxFuel()); } });
+            case 8861 -> { manualIgnition = true; com.tycooncraft.vehicle.VehicleEntity.autoIgnition = false; } 
+            case 8862 -> serverKeep(mc, sp -> { CarSkinTest.spawn(sp, 2); var c = sp.serverLevel().getEntity(hillVeh); if (c != null) { sp.startRiding(c, true); if (c instanceof com.tycooncraft.vehicle.VehicleEntity ve) ve.setFuel(ve.maxFuel()); } });
             case 8865 -> { o.setCameraType(CameraType.FIRST_PERSON); mc.player.setYRot(0); mc.player.setXRot(6); }
             case 8868 -> { shot(mc, "skin_fp_gt"); var v = mc.player.getVehicle(); if (v != null) System.out.printf("[AUTOTEST] v4371 eye=%.3f (units %.2f)%n", mc.player.getEyeY() - v.getY(), (mc.player.getEyeY() - v.getY()) * 8); }
             case 8869 -> { mc.player.setYRot(-70); }
             // v0.43.76 달리면서 1인칭: 손 · 운전대 · 바늘 · 화면 · 머리 쏠림
             case 8871 -> { shot(mc, "skin_fp_gt_side"); for (int i = 0; i < 9; i++) if (mc.player.getInventory().getItem(i).isEmpty()) { mc.player.getInventory().selected = i; break; } }
+            case 8866 -> { var v = mc.player.getVehicle(); System.out.println("[AUTOTEST] v4377 ign before=" + (v instanceof com.tycooncraft.vehicle.VehicleEntity ve ? ve.ignition() : -1)); }
             case 8872 -> { mc.player.setYRot(mc.player.getVehicle() != null ? mc.player.getVehicle().getYRot() + 0f : 0f); mc.player.setXRot(14); o.hideGui = true; }
-            case 8874 -> { o.keyLeft.setDown(true); }
-            case 8882 -> { shot(mc, "fp_steer_left_still"); o.keyLeft.setDown(false); }
-            case 8884 -> o.keyUp.setDown(true);
-            case 8905, 8925 -> { shot(mc, "fp_accel_" + phaseT); logDrive(mc, "accel"); }
-            case 8930 -> o.keyRight.setDown(true);
-            case 8942 -> { shot(mc, "fp_turn_right"); logDrive(mc, "turn"); }
-            case 8946 -> { o.keyRight.setDown(false); o.keyUp.setDown(false); o.keyDown.setDown(true); }
-            case 8952 -> { shot(mc, "fp_brake"); logDrive(mc, "brake"); }
-            case 8956 -> { o.keyDown.setDown(false); mc.player.setXRot(4); }
-            case 8960 -> { o.hideGui = false; shot(mc, "fp_hud"); }
-            case 8962 -> serverKeep(mc, sp -> { if (sp.getVehicle() != null) { var v = sp.getVehicle(); sp.stopRiding(); v.discard(); } });
-            case 8966 -> serverKeep(mc, CarSkinTest::logic);
-            case 8972 -> next(12);
+            case 8874 -> { shot(mc, "fp_engine_off"); o.keyUp.setDown(true); }
+            case 8876 -> { o.keyUp.setDown(false); var v = mc.player.getVehicle();
+                System.out.printf("[AUTOTEST] v4377 offMoved=%.3f%n", v == null ? -1 : v.getDeltaMovement().horizontalDistance());
+                if (v instanceof com.tycooncraft.vehicle.VehicleEntity ve) com.tycooncraft.client.vehicle.VehicleKeys.ignitionPressed(ve); }
+            case 8879 -> shot(mc, "fp_press_button");
+            case 8888 -> shot(mc, "fp_cranking");
+            case 8902 -> { var v = mc.player.getVehicle(); System.out.println("[AUTOTEST] v4377 ign after=" + (v instanceof com.tycooncraft.vehicle.VehicleEntity ve ? ve.ignition() + " running=" + ve.engineRunning() : "none"));
+                shot(mc, "fp_engine_on"); o.keyLeft.setDown(true); }
+            case 8910 -> { shot(mc, "fp_steer_left_still"); o.keyLeft.setDown(false); }
+            case 8912 -> o.keyUp.setDown(true);
+            case 8930, 8945 -> { shot(mc, "fp_accel_" + phaseT); logDrive(mc, "accel"); }
+            case 8950 -> o.keyRight.setDown(true);
+            case 8962 -> { shot(mc, "fp_turn_right"); logDrive(mc, "turn"); }
+            case 8966 -> { o.keyRight.setDown(false); o.keyUp.setDown(false); o.keyDown.setDown(true); }
+            case 8972 -> { shot(mc, "fp_brake"); logDrive(mc, "brake"); }
+            case 8976 -> { o.keyDown.setDown(false); mc.player.setXRot(4); }
+            case 8980 -> { o.hideGui = false; shot(mc, "fp_hud"); }
+            case 8982 -> serverKeep(mc, sp -> { if (sp.getVehicle() != null) { var v = sp.getVehicle(); sp.stopRiding(); v.discard(); } });
+            // v0.43.77 나머지 스킨 운전석 (시동 걸고 앞 보기)
+            case 8993, 9013, 9033 -> { int k = new int[]{0, 1, 3}[(phaseT - 8993) / 20];
+                serverKeep(mc, sp -> { CarSkinTest.spawn(sp, k); var c = sp.serverLevel().getEntity(hillVeh); if (c != null) { sp.startRiding(c, true); if (c instanceof com.tycooncraft.vehicle.VehicleEntity ve) ve.setFuel(ve.maxFuel()); } }); }
+            case 8997, 9017, 9037 -> { o.setCameraType(CameraType.FIRST_PERSON); o.hideGui = true; var v = mc.player.getVehicle(); mc.player.setYRot(v != null ? v.getYRot() : 0); mc.player.setXRot(12);
+                if (v instanceof com.tycooncraft.vehicle.VehicleEntity ve) com.tycooncraft.client.vehicle.VehicleKeys.ignitionPressed(ve); }
+            case 9001, 9021, 9041 -> shot(mc, "fp_skin" + new int[]{0, 1, 3}[(phaseT - 9001) / 20] + "_press");
+            case 9009, 9029, 9049 -> shot(mc, "fp_skin" + new int[]{0, 1, 3}[(phaseT - 9009) / 20] + "_crank");
+            case 9010, 9030, 9050 -> { var v = mc.player.getVehicle(); if (v != null) System.out.printf("[AUTOTEST] v4377 skin eye=%.2f units%n", (mc.player.getEyeY() - v.getY()) * 8); }
+            case 9011, 9031, 9051 -> serverKeep(mc, sp -> { if (sp.getVehicle() != null) { var v = sp.getVehicle(); sp.stopRiding(); v.discard(); } });
+            case 9054 -> { o.hideGui = false; manualIgnition = false; }
+            case 9056 -> serverKeep(mc, CarSkinTest::logic);
+            case 9062 -> next(12);
             default -> {
             }
         }
     }
 
+    /** v0.43.77 시동 검사 구간에서만 손으로 시동 (나머지 검사는 타면 바로 시동) */
+    static boolean manualIgnition;
+
     private static void step(Minecraft mc) {
         var o = mc.options;
+        com.tycooncraft.vehicle.VehicleEntity.autoIgnition = !manualIgnition;
         if (System.getenv("TC_ANIMONLY") != null) {
             if (t >= 60) phases(mc);
             return;

@@ -158,7 +158,7 @@ class Cross(Spec):
     fold_front, fold_back, nose_center = 0.9, 1.0, 0.45
     item_scale = 0.34
     rim_color, rim_face, caliper, spokes, split, spoke_w, tread_mud, rim_ratio = (54, 56, 62), (196, 198, 204), None, 5, False, 0.07, True, 0.66
-    cab = dict(floor=2.4, seat_x=3.4, seat_z=4.6, rear_z=11.4, dash_z=-0.2, dash_y=9.0, dash_h=7.4)
+    cab = dict(floor=4.0, seat_x=3.4, seat_z=6.1, rear_z=12.4, dash_z=1.7, dash_y=8.7, dash_h=7.4)    # 눈 높이 11.6 기준
     kit = {'x0': 8 - 8.3, 'x1': 8 + 8.3, 'front_z': -8.8, 'bumper_y': 3.8, 'spikes': 5, 'panels': [(0.6, 9.2, 4.6, 8.8), (9.8, 17.8, 4.6, 8.8)],
            'windshield': (0.2, 9.6, 14.0), 'bar_y0': 2.8, 'bar_y1': 8.2}
 
@@ -273,7 +273,7 @@ class Wagon(Spec):
     fold_front, fold_back, nose_center = 0.7, 1.2, 0.4
     item_scale = 0.3
     rim_color, rim_face, caliper, spokes, split, spoke_w, tread_mud, rim_ratio = (190, 194, 200), (222, 224, 228), (40, 40, 44), 5, True, 0.06, False, 0.72
-    cab = dict(floor=1.9, seat_x=3.6, seat_z=6.2, rear_z=13.4, dash_z=1.6, dash_y=8.6, dash_h=8.0)
+    cab = dict(floor=3.3, seat_x=3.6, seat_z=7.35, rear_z=13.8, dash_z=2.95, dash_y=8.0, dash_h=8.0)  # 눈 높이 10.9 기준
     kit = {'x0': 8 - 8.7, 'x1': 8 + 8.7, 'front_z': -10.4, 'bumper_y': 3.2, 'spikes': 6, 'panels': [(1.8, 12.4, 3.0, 7.8), (13.0, 23.4, 3.0, 7.8)],
            'windshield': (1.0, 8.8, 12.6), 'bar_y0': 2.0, 'bar_y1': 6.2}
 
@@ -382,7 +382,7 @@ class Pick(Spec):
     fold_front, fold_back, nose_center = 0.12, 0.15, 0.5
     item_scale = 0.27
     rim_color, rim_face, caliper, spokes, split, spoke_w, tread_mud, rim_ratio = (86, 90, 96), (120, 124, 130), None, 6, False, 0.09, True, 0.68
-    cab = dict(floor=3.8, seat_x=3.8, seat_z=3.2, rear_z=8.8, dash_z=-1.0, dash_y=10.4, dash_h=8.4)
+    cab = dict(floor=5.4, seat_x=3.8, seat_z=5.0, rear_z=9.0, dash_z=0.6, dash_y=10.1, dash_h=8.4)    # 눈 높이 13.0 기준
     kit = {'x0': 8 - 9.6, 'x1': 8 + 9.6, 'front_z': -14.6, 'bumper_y': 5.0, 'spikes': 6, 'panels': [(-0.8, 6.2, 5.0, 10.2), (6.6, 12.6, 5.0, 10.2)],
            'windshield': (0.0, 11.2, 15.4), 'bar_y0': 4.0, 'bar_y1': 9.0}
 

@@ -1,0 +1,10 @@
+{
+ "loader": "neoforge:obj",
+ "model": "tycooncraft:models/vehicle/car_wagon_glow.obj",
+ "flip_v": true,
+ "automatic_culling": false,
+ "emissive_ambient": true,
+ "textures": {
+  "particle": "tycooncraft:item/vehicle/car_wagon_glowtex"
+ }
+}

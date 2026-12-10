@@ -174,7 +174,8 @@ public final class VehicleClientHooks implements VehicleHooks.Client {
                     : v instanceof HelicopterEntity ? ModSounds.HELI_ROTOR.get()
                     : v instanceof DroneEntity ? ModSounds.DRONE_BUZZ.get()
                     : v instanceof com.tycooncraft.vehicle.JetEntity ? ModSounds.JET_ENGINE.get() : ModSounds.TRAIN_ENGINE.get();
-            if (!(v instanceof HelicopterEntity) && !(v instanceof DroneEntity) && !(v instanceof com.tycooncraft.vehicle.JetEntity)) {
+            boolean ign = v instanceof com.tycooncraft.vehicle.VehicleEntity ve && ve.usesIgnition();   // v0.43.77 시동 소리는 스타터 돌 때 이미 남
+            if (!ign && !(v instanceof HelicopterEntity) && !(v instanceof DroneEntity) && !(v instanceof com.tycooncraft.vehicle.JetEntity)) {
                 v.level().playLocalSound(v.getX(), v.getY(), v.getZ(), hell ? ModSounds.HELL_BIKE_START.get() : ModSounds.ENGINE_START.get(), SoundSource.NEUTRAL, hell ? 1.4f : 1.0f, 1.0f, false);
             }
             s = new VehicleSound(v, ev);

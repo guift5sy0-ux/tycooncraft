@@ -37,6 +37,12 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> HURT = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> EMP = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);
+    /** v0.43.77 시동: 0 꺼짐 · 1 시동 거는 중 (스타터) · 2 켜짐 */
+    private static final EntityDataAccessor<Byte> IGN = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BYTE);
+    public static final int CRANK_TICKS = 22;
+    /** 자동 검사용: 운전석에 앉으면 바로 시동 (기존 검사들이 그대로 돌게) */
+    public static boolean autoIgnition;
+    private int crankT;
     /** v0.43.49 보호구 (비트): 1 스파이크, 2 장갑판, 4 불바 */
     private static final EntityDataAccessor<Byte> KITS = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BYTE);
     public static final int KIT_SPIKES = 1, KIT_PLATES = 2, KIT_BULLBAR = 4;
@@ -93,6 +99,49 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
         builder.define(HURT, 0);
         builder.define(EMP, 0);
         builder.define(KITS, (byte) 0);
+        builder.define(IGN, (byte) 0);
+    }
+
+    // ── v0.43.77 시동 ─────────────────────────────────────────────
+    /** 시동을 따로 거는 탈것 (승용차 · 화물차) */
+    public boolean usesIgnition() {
+        return false;
+    }
+
+    public int ignition() {
+        return entityData.get(IGN);
+    }
+
+    public void setIgnition(int v) {
+        entityData.set(IGN, (byte) v);
+        crankT = 0;
+    }
+
+    /** 운전자가 시동 키 (X): 꺼져 있으면 스타터를 돌리고, 켜져 있으면 끔 */
+    public void toggleIgnition(Player p) {
+        if (!usesIgnition() || getControllingPassenger() != p) return;
+        if (ignition() == 0) {
+            if (getFuel() <= 0) {
+                p.displayClientMessage(net.minecraft.network.chat.Component.translatable("hud.tycooncraft.no_fuel"), true);
+                return;
+            }
+            if (empTicks() > 0) return;
+            setIgnition(1);
+        } else {
+            setIgnition(0);
+        }
+    }
+
+    private void ignitionTick() {
+        if (!usesIgnition()) return;
+        int ign = ignition();
+        boolean driver = getControllingPassenger() instanceof Player;
+        if (!driver || getFuel() <= 0 || empTicks() > 0) {
+            if (ign != 0) setIgnition(0);
+            return;
+        }
+        if (ign == 0 && autoIgnition) setIgnition(2);
+        if (ign == 1 && ++crankT >= CRANK_TICKS) setIgnition(2);
     }
 
     public int kits() {
@@ -156,7 +205,7 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
 
     /** 운전자가 있고 연료가 있으면 시동이 걸린 상태 (양쪽에서 같게 계산됨) */
     public boolean engineRunning() {
-        return getFirstPassenger() instanceof Player && getFuel() > 0;
+        return getFirstPassenger() instanceof Player && getFuel() > 0 && (!usesIgnition() || ignition() == 2);
     }
 
     // ── 좌표 ──────────────────────────────────────────────────────
@@ -212,7 +261,7 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
             boolean manned = getControllingPassenger() != null;
             boolean dead = empTicks() > 0;
             VehicleHooks.Input in = manned && level().isClientSide && !dead ? VehicleHooks.client.input() : VehicleHooks.Input.NONE;
-            drive(in, getFuel() > 0 && !dead);
+            drive(in, getFuel() > 0 && !dead && (!usesIgnition() || ignition() == 2));   // v0.43.77 시동이 걸려야 감
             Vec3 before = getDeltaMovement();
             boolean wasGround = onGround();
             double y0 = getY();
@@ -246,6 +295,7 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
             VehicleHooks.client.tick(this);
         } else {
             if (getControllingPassenger() != null && getFuel() > 0 && burning(moved)) setFuel(getFuel() - fuelPerTick());
+            ignitionTick();
             serverTick(moved);
             waterTick();
         }

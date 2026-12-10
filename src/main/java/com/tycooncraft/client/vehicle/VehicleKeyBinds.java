@@ -14,6 +14,8 @@ public final class VehicleKeyBinds {
     public static final KeyMapping CAM_TILT = new KeyMapping("key.tycooncraft.vehicle_tilt", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
 
     /** v0.43.71 승용차 스킨 바꾸기 (타고 있을 때 H) */
+    /** v0.43.77 시동 (X) */
+    public static final KeyMapping IGNITION = new KeyMapping("key.tycooncraft.ignition", IN_VEHICLE(), InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
     public static final KeyMapping CAR_SKIN = new KeyMapping("key.tycooncraft.car_skin", IN_VEHICLE(), InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
 
     /** 탈것에 타고 있을 때만 (총 파츠 Z 와 같은 키여도 충돌 아님) */

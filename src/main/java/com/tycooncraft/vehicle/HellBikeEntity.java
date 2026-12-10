@@ -56,6 +56,11 @@ public class HellBikeEntity extends CarEntity {
     }
 
     @Override
+    public boolean usesIgnition() {
+        return false;
+    }
+
+    @Override
     public boolean engineRunning() {
         return super.engineRunning() || (demo && getFirstPassenger() != null && getFuel() > 0);
     }

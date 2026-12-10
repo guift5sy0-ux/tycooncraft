@@ -52,33 +52,44 @@ class Mesh:
                 idx = list(idx)[::-1]
         self.groups.setdefault(mat, []).append(idx)
 
-    def write(self, name, mats, subdir='vehicle'):
-        """mats: 재질 → (텍스처 이름, 발광 여부)"""
+    def write(self, name, mats, subdir='vehicle', only=None):
+        """mats: 재질 → (텍스처 이름, 발광 여부). only = 이 재질 면만 (쓰는 정점만 골라 번호를 다시 매김)"""
         d = os.path.join(ROOT, 'models', subdir)
+        groups = {k: v for k, v in self.groups.items() if only is None or k in only}
+        mats = {k: v for k, v in mats.items() if k in groups}
         with open(os.path.join(d, name + '.mtl'), 'w') as f:
             for m, (tex, glow) in mats.items():
                 f.write('newmtl %s\nKd 1 1 1\n' % m)
                 if glow:
                     f.write('Ka 1 1 1\n')
                 f.write('map_Kd tycooncraft:item/vehicle/%s\n\n' % tex)
+        used = [set(), set(), set()]
+        for faces in groups.values():
+            for fc in faces:
+                for x in fc:
+                    for k in range(3):
+                        used[k].add(x[k])
+        remap = [{o: i + 1 for i, o in enumerate(sorted(u))} for u in used]
         with open(os.path.join(d, name + '.obj'), 'w') as f:
             f.write('mtllib %s.mtl\n' % name)
-            for p in self.v:
+            for o in sorted(used[0]):
+                p = self.v[o - 1]
                 f.write('v %.5f %.5f %.5f\n' % (p[0] / 16, p[1] / 16, p[2] / 16))
-            for t in self.vt:
+            for o in sorted(used[1]):
+                t = self.vt[o - 1]
                 f.write('vt %.5f %.5f\n' % (t[0], t[1]))
-            for n in self.vn:
-                f.write('vn %.4f %.4f %.4f\n' % tuple(n))
-            for m, faces in self.groups.items():
+            for o in sorted(used[2]):
+                f.write('vn %.4f %.4f %.4f\n' % tuple(self.vn[o - 1]))
+            for m, faces in groups.items():
                 f.write('usemtl %s\ns 1\n' % m)
                 for fc in faces:
-                    f.write('f ' + ' '.join('%d/%d/%d' % x for x in fc) + '\n')
+                    f.write('f ' + ' '.join('%d/%d/%d' % (remap[0][x[0]], remap[1][x[1]], remap[2][x[2]]) for x in fc) + '\n')
         json.dump({'loader': 'neoforge:obj', 'model': 'tycooncraft:models/%s/%s.obj' % (subdir, name), 'flip_v': True,
                    'automatic_culling': False, 'emissive_ambient': True,
                    'textures': {'particle': 'tycooncraft:item/vehicle/%s' % list(mats.values())[0][0]}},
                   open(os.path.join(d, name + '.json'), 'w'), indent=1)
-        nf = sum(len(x) for x in self.groups.values())
-        print(name, len(self.v), 'verts', nf, 'faces')
+        nf = sum(len(x) for x in groups.values())
+        print(name, len(used[0]), 'verts', nf, 'faces')
 
 
 def norm(a):

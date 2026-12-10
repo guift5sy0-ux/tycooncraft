@@ -1,0 +1,5 @@
+newmtl g
+Kd 1 1 1
+Ka 1 1 1
+map_Kd tycooncraft:item/vehicle/car_wagon_glowtex
+

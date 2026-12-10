@@ -49,6 +49,7 @@ public final class VehicleClient {
         event.register(VehicleKeyBinds.DESCEND);
         event.register(VehicleKeyBinds.CAM_TILT);
         event.register(VehicleKeyBinds.CAR_SKIN);
+        event.register(VehicleKeyBinds.IGNITION);
         event.register(com.tycooncraft.client.gun.GunInput.RELOAD);
         event.register(com.tycooncraft.client.gun.GunInput.FIRE_MODE);
         event.register(com.tycooncraft.client.gun.GunInput.ATTACH);
@@ -175,6 +176,11 @@ public final class VehicleClient {
         if (fv.getFuel() <= 0) {
             Component warn = Component.translatable("hud.tycooncraft.no_fuel");
             g.drawString(font, warn, x + (w - font.width(warn)) / 2, y - 11, 0xFFFF5040, true);
+        } else if (v instanceof com.tycooncraft.vehicle.VehicleEntity ve && ve.usesIgnition() && ve.getControllingPassenger() == mc.player && ve.ignition() != 2) {
+            Component warn = ve.ignition() == 1 ? Component.translatable("hud.tycooncraft.cranking")
+                    : Component.translatable("hud.tycooncraft.engine_off", VehicleKeyBinds.IGNITION.getTranslatedKeyMessage());
+            int col = ve.ignition() == 1 ? 0xFFFFC040 : ((mc.player.tickCount / 10) % 2 == 0 ? 0xFFFFFFFF : 0xFFB0B4BC);
+            g.drawString(font, warn, x + (w - font.width(warn)) / 2, y - 11, col, true);
         }
     }
 

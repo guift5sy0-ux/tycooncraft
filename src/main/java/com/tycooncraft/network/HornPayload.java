@@ -29,6 +29,7 @@ public record HornPayload() implements CustomPacketPayload {
         registrar.playToServer(TYPE, STREAM_CODEC, HornPayload::handle);
         DronePayloads.register(registrar);
         registrar.playToServer(CarSkinPayload.TYPE, CarSkinPayload.CODEC, CarSkinPayload::handle);   // v0.43.71
+        registrar.playToServer(IgnitionPayload.TYPE, IgnitionPayload.CODEC, IgnitionPayload::handle);   // v0.43.77
         registrar.playToServer(VehicleActionPayload.TYPE, VehicleActionPayload.CODEC, VehicleActionPayload::handle);
         com.tycooncraft.ship.ShipPayloads.register(registrar);
         com.tycooncraft.economy.BankPayloads.register(registrar);

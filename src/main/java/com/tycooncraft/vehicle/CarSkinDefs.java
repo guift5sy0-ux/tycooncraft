@@ -19,9 +19,9 @@ public final class CarSkinDefs {
     }
 
     static final Map<String, List<Def>> BY_TYPE = Map.of(
-            "car_mini", List.of(new Def("mini", 1f, 1f, 0f), new Def("mini_cross", 1f, 1f, 0f)),
-            "car", List.of(new Def("car", 1f, 1f, 0f), new Def("car_wagon", 1f, 1f, -0.22f)),
-            "car_lux", List.of(new Def("lux", 1f, 1f, 0f), new Def("lux_sport", 1.15f, 0.7f, -0.14f), new Def("lux_wedge", 1f, 1f, 0f)));
+            "car_mini", List.of(new Def("mini", 1f, 1f, 0f), new Def("mini_cross", 1f, 1f, 0.23f)),
+            "car", List.of(new Def("car", 1f, 1f, 0f), new Def("car_wagon", 1f, 1f, -0.095f)),
+            "car_lux", List.of(new Def("lux", 1f, 1f, 0f), new Def("lux_sport", 1.15f, 0.7f, -0.14f), new Def("lux_wedge", 1f, 1f, 0.33f)));
 
     public static final Def NONE = new Def("", 1f, 1f, 0f);
 

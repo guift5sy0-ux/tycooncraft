@@ -247,7 +247,9 @@ class Spec:
         self.wells(m)
         self.interior(m)
         self.extras(m)
-        m.write(self.NAME + '_body', {'b': (self.NAME + '_bodytex', False), 'g': (self.NAME + '_glowtex', True)})
+        mats = {'b': (self.NAME + '_bodytex', False), 'g': (self.NAME + '_glowtex', True)}
+        m.write(self.NAME + '_body', mats, only={'b'})
+        m.write(self.NAME + '_glow', mats, only={'g'})      # 등: 시동이 걸려야 켜짐 (게임 안에서 따로 그림)
 
     def wells(self, m):
         """휠하우스: 아치 안쪽 반원통 (안을 봄, 높이는 보닛 아래로 제한) + 가운데 쪽 벽"""
@@ -297,8 +299,14 @@ class Spec:
         ts, ta = self.swatch('screen'), self.swatch('alu')
         cx = 8 - sx
         # 계기판 후드 (문자판 · 바늘은 게임 안에서 움직이게 그림: CarCockpit)
-        boxmesh(m, 'b', (cx - 1.8, dy - 0.05, dz + 0.2), (cx + 1.8, dy + 1.45, dz + 1.3), uv=tb)            # 계기판 후드 (대시 위로 솟음)
-        boxmesh(m, 'b', (cx - 1.85, dy + 1.4, dz + 0.2), (cx + 1.85, dy + 1.58, dz + 1.8), uv=tb)            # 차양
+        # 계기판: 운전대 바로 앞에 넓게 (운전대 림 위로 보이게), 높이는 앞유리 아래로 제한
+        zf = dz + 2.05
+        lim = min(self.surf_top(sx + 1.9, z) for z in (dz + 1.5, dz + 1.8, zf)) - 0.18
+        ctop = min(dy + 2.05, lim)
+        cbot = dy + 0.85
+        boxmesh(m, 'b', (cx - 1.8, dy - 0.05, dz + 1.45), (cx + 1.8, ctop, zf - 0.02), uv=tb)              # 계기판 몸통
+        boxmesh(m, 'b', (cx - 1.85, ctop - 0.12, zf - 0.6), (cx + 1.85, ctop + 0.05, zf + 0.32), uv=tb)    # 차양
+        self.cluster_box = (cbot, ctop - 0.14, zf)
         boxmesh(m, 'b', (8 - 1.25, dy - 1.5, dz + 1.75), (8 + 1.25, dy - 0.1, dz + 1.85), uv=tb)            # 가운데 화면 테
         boxmesh(m, 'b', (8 - dh + 0.4, dy - 1.72, dz + 1.8), (8 + dh - 0.4, dy - 1.6, dz + 1.9), uv=ta)    # 알루미늄 띠 (화면 아래)
         # 운전대 기둥 (운전대 자체는 따로: NAME_steer.obj, 게임 안에서 조향에 따라 돎)
@@ -308,7 +316,11 @@ class Spec:
             zc = dz + 1.0 + (wc[2] - 0.35 - dz - 1.0) * t
             yc = wc[1] - 0.15 - (1 - t) * 0.5
             boxmesh(m, 'b', (cx - 0.26, yc - 0.26, zc), (cx + 0.26, yc + 0.26, zc + (wc[2] - 0.35 - dz - 1.0) / 4 + 0.05), uv=tb)
-        self.cockpit = dict(steer=wc, cluster=(cx, dy + 0.7, dz + 1.31), cluster_w=3.3, cluster_h=1.4,
+        # 시동 버튼 (운전대 왼쪽 대시): 테두리만 모델, 불빛은 게임 안에서 상태에 따라
+        bx, by = cx - self.STEER_R - 0.85, dy - 0.4      # 운전대 왼쪽 (왼손으로 누름)
+        self.prism_z(m, bx, by, dz + 1.75, dz + 1.9, 0.36, ta, 20)
+        self.prism_z(m, bx, by, dz + 1.75, dz + 1.93, 0.27, tb, 20)
+        self.cockpit = dict(steer=wc, button=(bx, by, dz + 1.94), cluster=(cx, (self.cluster_box[0] + self.cluster_box[1]) / 2, self.cluster_box[2] + 0.01), cluster_w=3.3, cluster_h=self.cluster_box[1] - self.cluster_box[0],
                             screen=(8.0, dy - 0.8, dz + 1.86), screen_w=2.3, screen_h=1.25)
         for x in (-sx, sx):                                                                             # 앞좌석 (버킷)
             boxmesh(m, 'b', (8 + x - 1.9, f + 0.4, sz), (8 + x + 1.9, f + 1.5, sz + 3.0), uv=tl)
@@ -321,12 +333,22 @@ class Spec:
             boxmesh(m, 'b', (8 - sx - 2.0, f + 0.4, rz), (8 + sx + 2.0, f + 1.5, rz + 2.8), uv=tl)
             boxmesh(m, 'b', (8 - sx - 2.0, f + 1.3, rz + 2.6), (8 + sx + 2.0, f + 5.0, rz + 3.4), uv=tl)
 
-    STEER_R = 1.2
-    STEER_TILT = 22.0      # 윗부분이 운전자 쪽으로 기움 (도)
+    STEER_R = 1.55
+    STEER_TILT = 24.0      # 윗부분이 운전자 쪽으로 기움 (도)
+
+    def surf_top(self, ax, z):
+        """단면 윗면 높이 (가운데로부터 ax 거리에서)"""
+        pts = self.section(z)[14:]
+        best = None
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            if min(x0, x1) - 1e-6 <= ax <= max(x0, x1) + 1e-6 and abs(x1 - x0) > 1e-6:
+                y = y0 + (y1 - y0) * (ax - x0) / (x1 - x0)
+                best = y if best is None else max(best, y)
+        return best if best is not None else self.top(z)
 
     def steer_center(self):
         c = self.cab
-        return (8 - c['seat_x'], c['dash_y'] + 0.1, c['dash_z'] + 2.4)
+        return (8 - c['seat_x'], c['dash_y'] + 0.2, c['dash_z'] + 3.0)
 
     def build_steer(self):
         """운전대 (가운데 (8,8,8), 축 = z, 운전자 = +z 쪽): 가죽 림 · 12시 표시 · 3스포크 · 허브 · 엠블럼 · 패들"""
@@ -334,10 +356,10 @@ class Spec:
         m = Mesh()
         S = self.swatch
         R = self.STEER_R
-        self.ring(m, 8, 8, 8, R, 0.21, S('black'), n=40, k=10)
-        self.ring(m, 8, 8, 8, R, 0.222, self.swatch_paint, n=40, k=10, a0=math.pi / 2 - 0.13, a1=math.pi / 2 + 0.13)   # 12시 표시
+        self.ring(m, 8, 8, 8, R, 0.24, S('black'), n=48, k=10)
+        self.ring(m, 8, 8, 8, R, 0.252, self.swatch_paint, n=40, k=10, a0=math.pi / 2 - 0.13, a1=math.pi / 2 + 0.13)   # 12시 표시
         for sg in (-1, 1):                                                       # 엄지 받침 (림 안쪽 볼록)
-            self.ring(m, 8, 8, 8, R - 0.05, 0.24, S('black'), n=12, k=10, a0=(math.pi if sg < 0 else 0) - 0.35 * sg + (0.12 if sg < 0 else 0), a1=(math.pi if sg < 0 else 0) + 0.12 * sg + (0.35 if sg < 0 else 0))
+            self.ring(m, 8, 8, 8, R - 0.05, 0.28, S('black'), n=12, k=10, a0=(math.pi if sg < 0 else 0) - 0.35 * sg + (0.12 if sg < 0 else 0), a1=(math.pi if sg < 0 else 0) + 0.12 * sg + (0.35 if sg < 0 else 0))
         # 스포크: 좌우 (알루미늄 띠 + 검은 버튼판) · 아래
         for sg in (-1, 1):
             boxmesh(m, 'b', (8 + sg * 0.45 - (0.6 if sg > 0 else 0) * 0 + min(0, sg) * 0.6, 7.62, 7.86), (8 + sg * 0.45 + max(0, sg) * 0.6, 8.16, 8.14), uv=S('carbon'))
@@ -353,7 +375,7 @@ class Spec:
         self.prism_z(m, 8, 7.92, 8.22, 8.26, 0.2, S('alu'), 16)
         # 패들 시프트 (림 뒤)
         for sg in (-1, 1):
-            x0, x1 = sorted((8 + sg * 0.75, 8 + sg * 1.55))
+            x0, x1 = sorted((8 + sg * 0.95, 8 + sg * (R + 0.3)))
             boxmesh(m, 'b', (x0, 8.05, 7.5), (x1, 8.65, 7.6), uv=S('alu'))
         m.write(self.NAME + '_steer', {'b': (self.NAME + '_bodytex', False)})
 
@@ -621,7 +643,8 @@ class Spec:
         kits(self.NAME, k, zs=4.0)
         item_obj(self.ITEM, self.NAME + '_body', self.NAME + '_wheel', wh, display(self.item_scale))
         ck = self.cockpit
-        print('COCKPIT %s steer=%s R=%.2f tilt=%.1f cluster=%s %.2fx%.2f screen=%s %.2fx%.2f' % (self.NAME, tuple(round(v, 3) for v in ck['steer']), self.STEER_R, self.STEER_TILT,
+        print('BUTTON %s %s' % (self.NAME, tuple(round(v, 3) for v in ck['button'])))
+        print('COCKPIT %s steer=%s R=%.2f tilt=%.1f cluster=%s %.2fx%.3f screen=%s %.2fx%.2f' % (self.NAME, tuple(round(v, 3) for v in ck['steer']), self.STEER_R, self.STEER_TILT,
               tuple(round(v, 3) for v in ck['cluster']), ck['cluster_w'], ck['cluster_h'], tuple(round(v, 3) for v in ck['screen']), ck['screen_w'], ck['screen_h']))
         return wh
 

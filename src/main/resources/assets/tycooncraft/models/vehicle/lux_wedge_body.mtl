@@ -2,8 +2,3 @@ newmtl b
 Kd 1 1 1
 map_Kd tycooncraft:item/vehicle/lux_wedge_bodytex
 
-newmtl g
-Kd 1 1 1
-Ka 1 1 1
-map_Kd tycooncraft:item/vehicle/lux_wedge_glowtex
-

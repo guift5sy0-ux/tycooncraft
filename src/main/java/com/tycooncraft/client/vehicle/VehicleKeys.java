@@ -17,6 +17,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** 운전 중 스페이스: 자동차 경적 / 기관차 기적, 3인칭 카메라 거리 */
 @EventBusSubscriber(modid = TycoonCraft.MODID, value = Dist.CLIENT)
 public final class VehicleKeys {
+    /** 시동 버튼: 서버에 알리고, 1인칭이면 오른손이 버튼을 누르는 동작 */
+    public static void ignitionPressed(com.tycooncraft.vehicle.VehicleEntity ve) {
+        PacketDistributor.sendToServer(com.tycooncraft.network.IgnitionPayload.INSTANCE);
+        if (ve instanceof CarEntity car) CarCockpit.pressButton(car);
+    }
+
     private static boolean wasDown;
     private static int cooldown;
 
@@ -32,6 +38,8 @@ public final class VehicleKeys {
             wasDown = false;
             return;
         }
+        while (VehicleKeyBinds.IGNITION.consumeClick())   // v0.43.77 X: 시동
+            if (mc.player.getVehicle() instanceof com.tycooncraft.vehicle.VehicleEntity ve && ve.usesIgnition()) ignitionPressed(ve);
         while (VehicleKeyBinds.CAR_SKIN.consumeClick())   // v0.43.71 H: 다음 스킨
             if (mc.player.getVehicle() instanceof CarEntity) PacketDistributor.sendToServer(com.tycooncraft.network.CarSkinPayload.INSTANCE);
         Entity v = mc.player.getVehicle();

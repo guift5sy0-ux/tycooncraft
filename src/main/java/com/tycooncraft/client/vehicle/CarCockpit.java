@@ -30,21 +30,21 @@ import java.util.WeakHashMap;
  */
 public final class CarCockpit {
     /** @param steer 운전대 중심 · @param cluster 계기판 면 중심 · @param screen 가운데 화면 중심 · @param vmax 속도계 기준 최고 속도 (km/h) */
-    public record Layout(ModelResourceLocation steerModel, float[] steer, float radius, float tilt, float[] cluster, float cw, float ch,
-                         float[] screen, float sw, float sh, float vmax) {}
+    public record Layout(ModelResourceLocation steerModel, ModelResourceLocation glowModel, float[] steer, float radius, float tilt, float[] cluster, float cw, float ch,
+                         float[] screen, float sw, float sh, float[] button, float vmax) {}
 
     static final Map<String, Layout> BY_SKIN = new HashMap<>();
     static final ResourceLocation GAUGES = TycoonCraft.id("textures/vehicle/gauges.png");
 
-    static void add(String skin, float[] steer, float[] cluster, float[] screen, float vmax) {
-        BY_SKIN.put(skin, new Layout(CarSkins.id(skin + "_steer"), steer, 1.2f, 22f, cluster, 3.3f, 1.4f, screen, 2.3f, 1.25f, vmax));
+    static void add(String skin, float[] steer, float[] cluster, float ch, float[] screen, float[] button, float vmax) {
+        BY_SKIN.put(skin, new Layout(CarSkins.id(skin + "_steer"), CarSkins.id(skin + "_glow"), steer, 1.55f, 24f, cluster, 3.3f, ch, screen, 2.3f, 1.25f, button, vmax));
     }
 
-    static {
-        add("lux_sport", new float[]{4.4f, 6.3f, 3.0f}, new float[]{4.4f, 6.9f, 1.91f}, new float[]{8f, 5.4f, 2.46f}, 96f);
-        add("mini_cross", new float[]{4.6f, 9.1f, 2.2f}, new float[]{4.6f, 9.7f, 1.11f}, new float[]{8f, 8.2f, 1.66f}, 58f);
-        add("car_wagon", new float[]{4.4f, 8.7f, 4.0f}, new float[]{4.4f, 9.3f, 2.91f}, new float[]{8f, 7.8f, 3.46f}, 69f);
-        add("lux_wedge", new float[]{4.2f, 10.5f, 1.4f}, new float[]{4.2f, 11.1f, 0.31f}, new float[]{8f, 9.6f, 0.86f}, 83f);
+    static {   // tools/meshbody.py 의 COCKPIT · BUTTON 출력
+        add("lux_sport", new float[]{4.4f, 6.4f, 3.6f}, new float[]{4.4f, 7.423f, 2.66f}, 0.745f, new float[]{8f, 5.4f, 2.46f}, new float[]{2.0f, 5.8f, 2.54f}, 96f);
+        add("mini_cross", new float[]{4.6f, 8.9f, 4.7f}, new float[]{4.6f, 10.08f, 3.76f}, 1.06f, new float[]{8f, 7.9f, 3.56f}, new float[]{2.2f, 8.3f, 3.64f}, 58f);
+        add("car_wagon", new float[]{4.4f, 8.2f, 5.95f}, new float[]{4.4f, 9.275f, 5.01f}, 0.851f, new float[]{8f, 7.2f, 4.81f}, new float[]{2.0f, 7.6f, 4.89f}, 69f);
+        add("lux_wedge", new float[]{4.2f, 10.3f, 3.6f}, new float[]{4.2f, 11.48f, 2.66f}, 1.06f, new float[]{8f, 9.3f, 2.46f}, new float[]{1.8f, 9.7f, 2.54f}, 83f);
     }
 
     public static Layout layout(CarSkins.Skin skin) {
@@ -60,6 +60,15 @@ public final class CarCockpit {
         float latV, lonV, lastSpeed;
         int shiftT;
         public boolean reverse;
+        public float pressT, pressTO;          // 시동 버튼 누르는 손 (12 → 0)
+        public int ign, crankT, bootT;         // 시동 상태 (차에서 받음) · 스타터 돈 시간 · 켜진 뒤 화면 켜지는 시간
+    }
+
+    /** X 를 눌렀을 때 (클라이언트): 왼손이 운전대 왼쪽 시동 버튼을 누름 */
+    public static void pressButton(CarEntity car) {
+        Drive d = drive(car);
+        d.pressT = 12;
+        d.pressTO = 12;
     }
 
     static final Map<CarEntity, Drive> DRIVES = new WeakHashMap<>();
@@ -80,6 +89,18 @@ public final class CarCockpit {
         d.wheelDegO = d.wheelDeg;
         d.latGO = d.latG;
         d.lonGO = d.lonG;
+        d.pressTO = d.pressT;
+        if (d.pressT > 0) d.pressT--;
+        int ign = car.ignition();
+        if (ign == 1 && d.ign != 1) {               // 스타터 소리
+            car.level().playLocalSound(car.getX(), car.getY(), car.getZ(), com.tycooncraft.registry.ModSounds.ENGINE_START.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 1f, false);
+            d.crankT = 0;
+        }
+        if (ign == 1) d.crankT++;
+        if (ign == 2 && d.ign != 2) d.bootT = 0;
+        if (ign == 2) d.bootT++;
+        if (ign == 0) d.bootT = 0;
+        d.ign = ign;
         float v = car.forwardSpeed;
         d.kmh = Math.abs(v) * 72f;
         d.reverse = v < -0.01f;
@@ -90,7 +111,7 @@ public final class CarCockpit {
         // 기어: 회전이 높으면 올리고 낮으면 내림 (바꾸는 순간 회전이 뚝 떨어짐)
         float target;
         if (!running) {
-            target = 0;
+            target = d.ign == 1 ? 250f + 120f * Mth.sin(d.crankT * 2.1f) : 0;   // 스타터가 돌리는 낮은 회전
             d.gear = 1;
         } else if (d.reverse) {
             d.gear = 1;
@@ -150,6 +171,7 @@ public final class CarCockpit {
         if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(car.position()) < 100) {
             gauges(L, d, pt, ps, buffers);
             screen(car, L, d, pt, ps, buffers);
+            button(L, d, pt, ps, buffers);
         }
     }
 
@@ -176,36 +198,97 @@ public final class CarCockpit {
         Vector3f eye = new Vector3f((float) (ex * cs - ez * sn), (float) ey, (float) (ex * sn + ez * cs));
         Vector3f c = new Vector3f((L.steer()[0] - 8f) / 8f, L.steer()[1] / 8f, (L.steer()[2] - 8f) / 8f);
         float R = L.radius() / 8f;
-        float handDeg = Mth.clamp(wheelDeg, -155f, 155f);
+        float tilt = L.tilt() * Mth.DEG_TO_RAD;
+        float handDeg = Mth.clamp(wheelDeg, -150f, 150f);
         boolean slim = "slim".equals(pl.getSkin().model().id());
+        Vector3f axis = new Vector3f(0, 0, 1).rotateX(tilt);                       // 운전대 축 (운전자 쪽)
+        Drive d = drive(car);
+        float press = pressCurve(Mth.lerp(pt, d.pressTO, d.pressT));
+        Vector3f btn = L.button() == null ? null : new Vector3f((L.button()[0] - 8f) / 8f, L.button()[1] / 8f, (L.button()[2] - 8f) / 8f);
+        ResourceLocation skinTex = pl.getSkin().texture();
         for (int side = -1; side <= 1; side += 2) {
             boolean right = side > 0;
-            // 림 위 잡는 곳 (운전대 좌표: 9시/3시에서 살짝 위), 운전대 회전 · 기울기 적용
-            float ang = (right ? 12f : 180f - 12f) - handDeg;
-            Vector3f g = new Vector3f(Mth.cos(ang * Mth.DEG_TO_RAD) * R, Mth.sin(ang * Mth.DEG_TO_RAD) * R, 0.02f);
-            g.rotateX(L.tilt() * Mth.DEG_TO_RAD);
-            g.add(c);
-            Vector3f sh = new Vector3f(eye).add(side * 0.36f, -0.5f, 0.06f);    // 어깨 (화면 아래 모서리 밖)
-            Vector3f dir = new Vector3f(g).sub(sh);
+            // 잡는 곳: 림 중심선 위 9시·3시에서 살짝 위 (운전대와 같이 돎)
+            float phi = ((right ? 14f : 180f - 14f) - handDeg) * Mth.DEG_TO_RAD;
+            Vector3f radial = new Vector3f(Mth.cos(phi), Mth.sin(phi), 0).rotateX(tilt);
+            Vector3f tang = new Vector3f(-Mth.sin(phi), Mth.cos(phi), 0).rotateX(tilt);
+            Vector3f grip = new Vector3f(radial).mul(R).add(c);
+            if (!right && btn != null && press > 0) {                               // 왼손이 시동 버튼을 누르러 감
+                Vector3f to = new Vector3f(btn).add(0, 0, 0.035f - press * 0.012f);
+                grip.lerp(to, Math.min(1f, press * 1.6f));
+                radial.lerp(new Vector3f(0, -1, 0), press).normalize();
+                tang.lerp(new Vector3f(-1, 0, 0), press).normalize();
+            }
+            // 주먹: 림을 감싸 쥔 상자 (림 둘레 방향으로 길쭉, 피부 손 부분 텍스처)
+            Vector3f zAx = new Vector3f(tang).cross(radial).normalize();          // 대략 운전대 축
+            fist(ps, buffers.getBuffer(RenderType.entitySolid(skinTex)), light, new Vector3f(grip).add(new Vector3f(zAx).mul(0.006f)), radial, tang, zAx, right, slim);
+            // 아랫팔: 어깨 → 손목 (주먹 뒤, 운전자 쪽)
+            Vector3f wrist = new Vector3f(grip).add(new Vector3f(axis).mul(0.05f)).add(new Vector3f(radial).mul(0.012f));
+            Vector3f sh = new Vector3f(eye).add(side * 0.34f, -0.56f, 0.12f);   // 어깨 (화면 아래 모서리 밖)
+            Vector3f dir = new Vector3f(wrist).sub(sh);
             float len = dir.length();
             dir.normalize();
-            // 팔 좌표: +Y = 어깨→손, +Z = 위쪽을 팔에 수직으로
             Vector3f up = new Vector3f(0, 1, 0);
-            Vector3f zAx = new Vector3f(up).sub(new Vector3f(dir).mul(up.dot(dir))).normalize();
-            Vector3f xAx = new Vector3f(dir).cross(zAx).normalize();
-            Matrix3f rot = new Matrix3f(xAx, dir, zAx);
+            Vector3f zA = new Vector3f(up).sub(new Vector3f(dir).mul(up.dot(dir))).normalize();
+            Vector3f xA = new Vector3f(dir).cross(zA).normalize();
+            Matrix3f rot = new Matrix3f(xA, dir, zA);
             ps.pushPose();
             ps.translate(sh.x, sh.y, sh.z);
             ps.last().pose().mul(new Matrix4f(rot));
             ps.last().normal().mul(rot);
-            float s = len / 0.62f;
-            ps.scale(0.5f, s, 0.5f);        // 1인칭에선 팔이 눈앞이라 굵게 보이므로 절반 굵기
-            // renderHand 가 팔을 (∓5, 2(슬림 2.5), 0)/16 에 두므로 되돌림
-            ps.translate((right ? 5f : -5f) / 16f, -(slim ? 2.5f : 2f) / 16f, 0);
+            ps.scale(0.42f, len / (10f / 16f), 0.42f);       // 끝 (y = 10px) 이 손목에 딱 닿게 · 1인칭이라 가늘게
+            float cx = (slim ? 0.5f : 1f) * (right ? 1f : -1f);   // 팔 상자가 회전축에서 1px 비켜 있는 것 보정
+            ps.translate(((right ? 5f : -5f) + cx) / 16f, -(slim ? 2.5f : 2f) / 16f, 0);
             if (right) pr.renderRightHand(ps, buffers, light, pl);
             else pr.renderLeftHand(ps, buffers, light, pl);
             ps.popPose();
             handFrames++;
+        }
+    }
+
+    /** 누르기 곡선 0..1..0 (12틱: 뻗기 4 · 누름 3 · 돌아오기 5) */
+    static float pressCurve(float t) {
+        float u = 12f - t;                     // 지난 시간
+        if (t <= 0) return 0;
+        if (u < 4) return smooth(u / 4f);
+        if (u < 7) return 1f;
+        return smooth(1f - (u - 7f) / 5f);
+    }
+
+    static float smooth(float x) {
+        x = Mth.clamp(x, 0f, 1f);
+        return x * x * (3 - 2 * x);
+    }
+
+    /** 주먹 상자: 가운데 p, 축 (x = 바깥, y = 림 둘레, z = 운전대 축), 크기는 블록 */
+    static void fist(PoseStack ps, VertexConsumer vc, int light, Vector3f p, Vector3f ax, Vector3f ay, Vector3f az, boolean right, boolean slim) {
+        float hx = 0.034f, hy = 0.044f, hz = 0.036f;
+        float u0, v0 = 28f / 64f, v1 = 32f / 64f;
+        if (right) u0 = (slim ? 43f : 44f) / 64f;
+        else u0 = (slim ? 36f : 36f) / 64f;
+        float u1 = u0 + (slim ? 3f : 4f) / 64f;
+        if (!right) { v0 = 60f / 64f; v1 = 64f / 64f; }
+        var pose = ps.last();
+        Vector3f[] axes = {ax, ay, az};
+        float[] h = {hx, hy, hz};
+        for (int f = 0; f < 6; f++) {
+            int k = f / 2;
+            float sg = (f % 2 == 0) ? 1f : -1f;
+            Vector3f n = new Vector3f(axes[k]).mul(sg);
+            Vector3f a1 = axes[(k + 1) % 3], a2 = axes[(k + 2) % 3];
+            float h1 = h[(k + 1) % 3], h2 = h[(k + 2) % 3];
+            Vector3f cen = new Vector3f(p).add(new Vector3f(n).mul(h[k]));
+            Vector3f[] q = {
+                    new Vector3f(cen).sub(new Vector3f(a1).mul(h1)).sub(new Vector3f(a2).mul(h2)),
+                    new Vector3f(cen).add(new Vector3f(a1).mul(h1)).sub(new Vector3f(a2).mul(h2)),
+                    new Vector3f(cen).add(new Vector3f(a1).mul(h1)).add(new Vector3f(a2).mul(h2)),
+                    new Vector3f(cen).sub(new Vector3f(a1).mul(h1)).add(new Vector3f(a2).mul(h2))};
+            // 바깥에서 볼 때 반시계가 되게
+            Vector3f cr = new Vector3f(q[1]).sub(q[0]).cross(new Vector3f(q[2]).sub(q[0]));
+            if (cr.dot(n) < 0) { Vector3f t = q[1]; q[1] = q[3]; q[3] = t; }
+            float[][] uv = {{u0, v1}, {u1, v1}, {u1, v0}, {u0, v0}};
+            for (int i = 0; i < 4; i++)
+                vc.addVertex(pose, q[i].x, q[i].y, q[i].z).setColor(255, 255, 255, 255).setUv(uv[i][0], uv[i][1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, n.x, n.y, n.z);
         }
     }
 
@@ -251,19 +334,38 @@ public final class CarCockpit {
         float r = Math.min(L.ch() * 0.47f, L.cw() * 0.235f);
         float lx = -L.cw() * 0.25f, rx = L.cw() * 0.25f;
         float vTop = 0f, vBot = 256f / 272f;
-        quad(vc, p, lx - r, -r, lx + r, r, 0.012f, 0f, vTop, 0.5f, vBot, 255, 255, 255, 255);
-        quad(vc, p, rx - r, -r, rx + r, r, 0.012f, 0.5f, vTop, 1f, vBot, 255, 255, 255, 255);
+        // 시동 꺼짐: 계기판 불 꺼짐 (어둡게) · 시동 거는 중: 바늘이 끝까지 쓸고 돌아옴 · 경고등 켜짐
+        boolean lit = d.ign != 0;
+        int bl = lit ? 255 : 46;
+        quad(vc, p, lx - r, -r, lx + r, r, 0.012f, 0f, vTop, 0.5f, vBot, bl, bl, bl, 255);
+        quad(vc, p, rx - r, -r, rx + r, r, 0.012f, 0.5f, vTop, 1f, vBot, bl, bl, bl, 255);
         float kmh = Mth.lerp(pt, d.kmhO, d.kmh), rpm = Mth.lerp(pt, d.rpmO, d.rpm);
-        needle(vc, p, lx, 0, r, kmh / 120f, 0.03f, 0xFF4A1E);
-        needle(vc, p, rx, 0, r, rpm / 8000f, 0.03f, 0xFF4A1E);
+        float ts = kmh / 120f, tr = rpm / 8000f;
+        if (d.ign == 1) {
+            float sweep = Mth.sin(Mth.PI * Mth.clamp((d.crankT + pt) / (float) com.tycooncraft.vehicle.VehicleEntity.CRANK_TICKS, 0f, 1f));
+            ts = Math.max(ts, sweep);
+            tr = Math.max(tr, sweep);
+        }
+        int nc = lit ? 0xFF4A1E : 0x5A2A1E;
+        needle(vc, p, lx, 0, r, ts, 0.03f, nc);
+        needle(vc, p, rx, 0, r, tr, 0.03f, nc);
         // 바늘 축 덮개
         float hc = r * 0.09f;
         quad(vc, p, lx - hc, -hc, lx + hc, hc, 0.04f, 0.5f, 262f / 272f, 0.51f, 270f / 272f, 30, 30, 34, 255);
         quad(vc, p, rx - hc, -hc, rx + hc, hc, 0.04f, 0.5f, 262f / 272f, 0.51f, 270f / 272f, 30, 30, 34, 255);
-        // 변속 표시등 (회전계 위): 6500 넘으면 켜짐
-        boolean shift = rpm > 6300f;
+        // 변속 표시등 (회전계 위): 6300 넘으면 켜짐
+        boolean shift = lit && rpm > 6300f;
         float sw = r * 0.5f;
         quad(vc, p, rx - sw, r * 1.0f, rx + sw, r * 1.12f, 0.03f, 0.5f, 262f / 272f, 0.51f, 270f / 272f, shift ? 255 : 50, shift ? 60 : 20, shift ? 40 : 20, 255);
+        // 경고등 줄 (두 계기 사이 아래): 시동 거는 동안 · 켜진 직후 잠깐
+        boolean warn = d.ign == 1 || (d.ign == 2 && d.bootT < 14);
+        int[] wc = {0xE83A30, 0xF0A020, 0xE83A30, 0xF0A020};
+        float wsz = r * 0.13f;
+        for (int i = 0; i < 4; i++) {
+            float x = -wsz * 3.3f + i * wsz * 2.2f;
+            int col = warn ? wc[i] : 0x2A2A2E;
+            quad(vc, p, x - wsz * 0.8f, -r * 0.92f, x + wsz * 0.8f, -r * 0.92f + wsz * 1.6f, 0.03f, 0.5f, 262f / 272f, 0.51f, 270f / 272f, (col >> 16) & 255, (col >> 8) & 255, col & 255, 255);
+        }
         ps.popPose();
     }
 
@@ -274,7 +376,30 @@ public final class CarCockpit {
         var p = ps.last();
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(GAUGES));
         float w = L.sw() / 2, h = L.sh() / 2;
-        quad(vc, p, -w, -h, w, h, 0.01f, 0.5f, 262f / 272f, 0.51f, 270f / 272f, 8, 12, 18, 255);
+        Font font = Minecraft.getInstance().font;
+        quad(vc, p, -w, -h, w, h, 0.01f, 0.5f, 262f / 272f, 0.51f, 270f / 272f, d.ign == 0 ? 4 : 8, d.ign == 0 ? 5 : 12, d.ign == 0 ? 7 : 18, 255);
+        if (d.ign == 0) {                                  // 꺼짐: 시동 안내만 희미하게
+            String k = "[" + VehicleKeyBinds.IGNITION.getTranslatedKeyMessage().getString() + "] START";
+            ps.pushPose();
+            ps.translate(0, 0, 0.03f);
+            ps.scale(0.028f, -0.028f, 0.028f);
+            font.drawInBatch(k, -font.width(k) / 2f, -4, 0xFF3A4450, false, ps.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, FULL);
+            ps.popPose();
+            ps.popPose();
+            return;
+        }
+        if (d.ign == 1 || d.bootT < 20) {                  // 켜지는 화면: 로고 + 진행 막대
+            float prog = d.ign == 1 ? Mth.clamp((d.crankT + pt) / (float) com.tycooncraft.vehicle.VehicleEntity.CRANK_TICKS, 0f, 1f) * 0.8f : 0.8f + 0.2f * Math.min(1f, (d.bootT + pt) / 20f);
+            quad(vc, p, -w * 0.7f, -h * 0.45f, -w * 0.7f + w * 1.4f * prog, -h * 0.35f, 0.02f, 0.5f, 262f / 272f, 0.51f, 270f / 272f, 212, 166, 58, 255);
+            ps.pushPose();                                 // 글자는 다른 버퍼라 사각형을 다 그린 뒤에
+            ps.translate(0, h * 0.2f, 0.03f);
+            ps.scale(0.05f, -0.05f, 0.05f);
+            String logo = "TYCOON";
+            font.drawInBatch(logo, -font.width(logo) / 2f, -4, 0xFFD4A63A, false, ps.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, FULL);
+            ps.popPose();
+            ps.popPose();
+            return;
+        }
         // 회전 막대 (아래쪽 띠, 초록 → 노랑 → 빨강)
         float rpm = Mth.lerp(pt, d.rpmO, d.rpm);
         int segs = 16;
@@ -287,9 +412,8 @@ public final class CarCockpit {
                     on ? (col >> 16) & 255 : 30, on ? (col >> 8) & 255 : 34, on ? col & 255 : 40, 255);
         }
         // 글자: 속도 (크게) · 기어
-        Font font = Minecraft.getInstance().font;
         String sp = String.valueOf(Math.round(Mth.lerp(pt, d.kmhO, d.kmh)));
-        String gear = !car.engineRunning() ? "P" : d.reverse ? "R" : d.kmh < 0.5f ? "N" : String.valueOf(d.gear);
+        String gear = d.reverse ? "R" : d.kmh < 0.5f ? "N" : String.valueOf(d.gear);
         ps.pushPose();
         ps.translate(-w * 0.15f, h * 0.05f, 0.03f);
         ps.scale(0.042f, -0.042f, 0.042f);
@@ -301,6 +425,38 @@ public final class CarCockpit {
         ps.translate(w * 0.62f, h * 0.05f, 0.03f);
         ps.scale(0.05f, -0.05f, 0.05f);
         font.drawInBatch(gear, -font.width(gear) / 2f, -8, gear.equals("R") ? 0xFFFF5040 : 0xFFFFC040, false, ps.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, FULL);
+        ps.popPose();
+        ps.popPose();
+    }
+
+    /** 시동 버튼 불빛: 꺼짐 = 호박색 (깜빡임 없이) · 거는 중 = 깜빡임 · 켜짐 = 초록. 누르면 살짝 들어감 */
+    static void button(Layout L, Drive d, float pt, PoseStack ps, MultiBufferSource buffers) {
+        if (L.button() == null) return;
+        ps.pushPose();
+        units(ps, L.button());
+        ps.scale(1 / 8f, 1 / 8f, 1 / 8f);
+        float push = pressCurve(Mth.lerp(pt, d.pressTO, d.pressT));
+        ps.translate(0, 0, -0.05f * (push > 0.9f ? 1f : 0f));
+        var p = ps.last();
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(GAUGES));
+        int col = d.ign == 2 ? 0x46E070 : d.ign == 1 ? (((d.crankT / 3) % 2 == 0) ? 0xFFC040 : 0x503010) : 0xE89A30;
+        int n = 20;
+        float r0 = 0.2f, r1 = 0.25f;
+        for (int i = 0; i < n; i++) {                       // 고리 불빛
+            float a0 = Mth.TWO_PI * i / n, a1 = Mth.TWO_PI * (i + 1) / n;
+            float[] xs = {Mth.cos(a0) * r0, Mth.cos(a0) * r1, Mth.cos(a1) * r1, Mth.cos(a1) * r0};
+            float[] ys = {Mth.sin(a0) * r0, Mth.sin(a0) * r1, Mth.sin(a1) * r1, Mth.sin(a1) * r0};
+            for (int k = 0; k < 4; k++)
+                vc.addVertex(p, xs[k], ys[k], 0.0f).setColor((col >> 16) & 255, (col >> 8) & 255, col & 255, 255).setUv(0.5f, 265f / 272f)
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL).setNormal(p, 0, 0, 1);
+        }
+        Font font = Minecraft.getInstance().font;
+        ps.pushPose();
+        ps.translate(0, 0, 0.01f);
+        ps.scale(0.0105f, -0.0105f, 0.0105f);
+        int tc = 0xFF000000 | col;
+        font.drawInBatch("ENGINE", -font.width("ENGINE") / 2f, -9, tc, false, ps.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, FULL);
+        font.drawInBatch("START", -font.width("START") / 2f, 1, tc, false, ps.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, FULL);
         ps.popPose();
         ps.popPose();
     }

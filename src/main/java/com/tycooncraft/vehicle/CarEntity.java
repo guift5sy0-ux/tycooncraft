@@ -148,6 +148,12 @@ public class CarEntity extends VehicleEntity {
         return 4;
     }
 
+    /** v0.43.77 승용차 · 화물차는 X 로 시동을 걸어야 달림 */
+    @Override
+    public boolean usesIgnition() {
+        return true;
+    }
+
     @Override
     protected Vec3 seatLocal(int index) {
         return SEATS[Math.min(index, SEATS.length - 1)].add(0, skinDef().seatDy(), 0);   // v0.43.72 스킨마다 좌석 높이
