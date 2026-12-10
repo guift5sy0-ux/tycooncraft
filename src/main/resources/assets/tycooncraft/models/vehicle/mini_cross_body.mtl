@@ -2,3 +2,8 @@ newmtl b
 Kd 1 1 1
 map_Kd tycooncraft:item/vehicle/mini_cross_bodytex
 
+newmtl g
+Kd 1 1 1
+Ka 1 1 1
+map_Kd tycooncraft:item/vehicle/mini_cross_glowtex
+

@@ -20,7 +20,9 @@ class Mesh:
         return len(self.v)
 
     def add_vt(self, uv):
-        self.vt.append(uv)
+        # 텍스처 가장자리(정확히 0/1)를 찍으면 반대쪽 끝 텍셀이 샘플링되는 문제 → 끝 텍셀 중심으로 당김
+        e = 0.0012
+        self.vt.append((min(max(uv[0], e), 1 - e), min(max(uv[1], e), 1 - e)))
         return len(self.vt)
 
     def add_vn(self, n):
@@ -86,7 +88,7 @@ class Loft:
     def paint_texture(self, name, W, H, fn, sx=1, sy=1):
         """펼친 UV 텍스처를 칠함: (u, v) 텍셀 → 격자 보간 → 월드 (X, Y, Z) + 법선 → fn → 색"""
         nz, npt, _ = self.g.shape
-        img = np.zeros((H, W, 3), dtype=np.uint8)
+        img = np.zeros((H, W, 4), dtype=np.uint8)
         # 각 텍셀의 격자 좌표
         us = (np.arange(W) + 0.5) / W * (nz - 1)
         vs = (np.arange(H) + 0.5) / H * (npt - 1)
@@ -109,8 +111,10 @@ class Loft:
             NN = (n00 * (1 - a) + n10 * a) * (1 - b) + (n01 * (1 - a) + n11 * a) * b
             for xx in range(W):
                 h, y, z = P[xx]
-                img[H - 1 - yy, xx] = fn(8 - h, y, z, (-NN[xx][0], NN[xx][1], NN[xx][2]))
-        Image.fromarray(img).save(os.path.join(ROOT, 'textures', 'item', 'vehicle', name + '.png'))
+                c = fn(8 - h, y, z, (-NN[xx][0], NN[xx][1], NN[xx][2]))
+                img[H - 1 - yy, xx] = (c[0], c[1], c[2], c[3] if len(c) > 3 else 255)
+        self.img = img
+        Image.fromarray(img, 'RGBA').save(os.path.join(ROOT, 'textures', 'item', 'vehicle', name + '.png'))
 
     def normals(self):
         """격자 정점 법선: 둘레 사각형 면 법선(넓이 가중)의 합 → 매끈한 음영 (왼쪽 (h,y,z) 기준, 바깥 = +h)"""
@@ -181,12 +185,12 @@ class Loft:
 
 
 # ───────────────────────── 회전체 (바퀴) ─────────────────────────
-def lathe(mesh, mat, profile, n=36, cx=8, cy=8, cz=8, uvv=(0, 1)):
+def lathe(mesh, mat, profile, n=36, cx=8, cy=8, cz=8, uvv=(0, 1), a0=0.0, a1=2 * math.pi):
     """profile = [(x, r), ...] (x = 축 방향, r = 반지름). 축은 X. UV u = 각도, v = 단면 매개"""
     m = len(profile)
     rows = []
     for k in range(n + 1):
-        a = 2 * math.pi * k / n
+        a = a0 + (a1 - a0) * k / n
         ca, sa = math.cos(a), math.sin(a)
         row = []
         for j, (x, r) in enumerate(profile):
