@@ -58,6 +58,9 @@ public final class VehicleClientHooks implements VehicleHooks.Client {
             car.steerO = car.steer;
             float target = Mth.clamp(car.yawRate * 7f * (car.forwardSpeed >= 0 ? 1 : -1), -28f, 28f);
             car.steer += (target - car.steer) * 0.35f;
+            var mcl = net.minecraft.client.Minecraft.getInstance();
+            boolean me = mcl.player != null && car.getControllingPassenger() == mcl.player;
+            CarCockpit.tick(car, me, me ? mcl.player.input.forwardImpulse : 0f, me ? mcl.player.input.leftImpulse : 0f);   // v0.43.76 계기판 · 운전대 · 머리 쏠림
             if (car instanceof com.tycooncraft.vehicle.HellBikeEntity) HellBikeRenderer.fx(car, r);
             else if (car.engineRunning() && r.nextInt(3) == 0) {
                 for (int s = -1; s <= 1; s += 2) {

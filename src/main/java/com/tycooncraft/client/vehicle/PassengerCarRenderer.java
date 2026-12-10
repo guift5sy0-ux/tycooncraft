@@ -30,7 +30,7 @@ public class PassengerCarRenderer extends EntityRenderer<CarEntity> {
         VehicleModels.hurtWobble(ps, car.getHurtTime(), pt);
         var susp = car.susp();
         VehicleModels.suspension(ps, car, susp, pt);
-        VertexConsumer vc = VehicleModels.buffer(buffers);
+        VertexConsumer vc = CarShaders.buffer(buffers);   // v0.43.76 시점에 따라 변하는 반사
         float steer = Mth.lerp(pt, car.steerO, car.steer);
         float wheel = Mth.lerp(pt, car.wheelAngleO, car.wheelAngle);
         ps.pushPose();
@@ -43,7 +43,9 @@ public class PassengerCarRenderer extends EntityRenderer<CarEntity> {
         ps.translate(0, -0.45f, 0);
         VehicleModels.body(ps, vc, skin.body(), K, light);
         TruckRenderer.kits(ps, vc, car, light, skin.spikes(), skin.plates(), skin.bullbar(), skin.kitShift());
+        CarCockpit.render(car, skin, pt, ps, buffers, light);   // v0.43.76 운전대 · 손 · 계기판 (다른 버퍼를 쓰므로 아래에서 vc 다시 받음)
         ps.popPose();
+        vc = CarShaders.buffer(buffers);
         float[][] W = skin.wheels();
         for (int i = 0; i < W.length; i++) {
             float[] w = W[i];

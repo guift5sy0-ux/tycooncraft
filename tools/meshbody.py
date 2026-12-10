@@ -131,47 +131,26 @@ class Spec:
         strip = math.exp(-((n[1] - 0.30) / 0.05) ** 2)          # 옆 어깨를 따라 흐르는 가는 반사 줄
         return min(1.0, d ** 600 * 0.8 + d ** 40 * 0.12 + strip * 0.3)
 
+    # 재질 코드 (텍스처 알파): 게임 안 반사 셰이더가 읽음 (tycooncraft:car_paint). 255 무광 · 254 도장 · 253 금속 · 252 반광 · 251 렌즈 · <250 유리
+    CODE = {'paint': 254, 'chrome': 253, 'trim': 252, 'lens': 251}
+    SWCODE = {'paint': 254, 'chrome': 253, 'alu': 253, 'metal': 253, 'mirror': 253, 'carbon': 252, 'black': 252, 'smoke': 251, 'leather': 252, 'screen': 251}
+
     def finish(self, kind, rgb, X, Y, Z, n):
-        """재질별 최종 색 (RGBA)"""
+        """재질별 바탕색 + 가림(AO) + 재질 코드 (RGBA). 반사 · 하이라이트는 게임 안 셰이더가 시점에 따라 계산"""
         rgb = np.array(rgb, dtype=float)
         ao = self.ao(X, Y, Z, n)
         if kind == 'paint':
-            # 옆면 반사 지평선을 차 옆선과 나란히 곧게 (법선의 작은 출렁임으로 얼룩지지 않게)
-            hz = self.yb(Z) + (self.belt(Z) - self.yb(Z)) * 0.5
-            w = 1 - smoothstep(0.35, 0.75, abs(n[1]))
-            ny_e = n[1] * (1 - w) + (0.25 * n[1] + 0.75 * float(np.clip((Y - hz) / 2.2, -1, 1)) * 0.45) * w
-            e = self.env((n[0], ny_e, n[2]))
-            fr = 0.14 + 0.24 * (1 - abs(n[1])) ** 2.5         # 프레넬: 옆면일수록 반사 강함 (클리어코트)
-            base = rgb * 0.86
-            c = base * (1 - fr) + e * fr
-            c = c * ao
-            h = self.spec(n) * ao
-            c = c * (1 - h) + np.array([255, 255, 255]) * h
-            return (*np.clip(c, 0, 255).astype(int), 255)
+            return (*np.clip(rgb * 0.92 * ao, 0, 255).astype(int), 254)
         if kind == 'glass':
-            e = self.env(n)
-            fr = 0.30 + 0.30 * (1 - abs(n[1])) ** 2
-            c = rgb * (1 - fr) + e * fr
-            h = self.spec(n)
-            c = c * (1 - h) + np.array([255, 255, 255]) * h
-            return (*np.clip(c, 0, 255).astype(int), 150 + int(60 * h))
+            return (*np.clip(rgb, 0, 255).astype(int), 150)
         if kind == 'chrome':
-            e = self.env(n)
-            h = self.spec(n)
-            c = e * 0.9 + 18
-            c = c * (1 - h) + np.array([255, 255, 255]) * h
-            return (*np.clip(c, 0, 255).astype(int), 255)
+            return (*np.clip(np.array([206, 210, 216]) * (0.6 + 0.4 * ao), 0, 255).astype(int), 253)
         if kind == 'trim':        # 반광 검정
-            e = self.env(n)
-            c = rgb * 0.8 + e * 0.2
-            h = self.spec(n) * 0.5
-            c = c * (1 - h) + np.array([255, 255, 255]) * h
-            return (*np.clip(c * ao, 0, 255).astype(int), 255)
+            return (*np.clip(rgb * ao, 0, 255).astype(int), 252)
         if kind in self.GLOW:
             return (*np.clip(rgb, 0, 255).astype(int), 255)
         if kind == 'lens':        # 등 렌즈 속 (반사경)
-            e = self.env(n)
-            return (*np.clip(rgb * 0.7 + e * 0.3, 0, 255).astype(int), 255)
+            return (*np.clip(rgb, 0, 255).astype(int), 251)
         # matte (고무 · 그릴 속 · 아래)
         return (*np.clip(rgb * ao, 0, 255).astype(int), 255)
 
@@ -219,7 +198,7 @@ class Spec:
         for k, nm in enumerate(names):
             r0 = int(TH_ * (k / len(names)))
             r1 = int(TH_ * ((k + 1) / len(names))) - 1
-            img[r0:r1 + 1, 0:7] = (*self.SW[nm], 255)
+            img[r0:r1 + 1, 0:7] = (*self.SW[nm], self.SWCODE.get(nm, 255))
             if nm in self.GLOWSW:
                 glow[r0:r1 + 1, 0:7] = (*self.SW[nm], 255)
         Image.fromarray(img, 'RGBA').save(os.path.join(TEX, self.NAME + '_bodytex.png'))
@@ -316,12 +295,21 @@ class Spec:
         boxmesh(m, 'b', (8 - dh + 0.4, dy - 0.25, dz - 0.4), (8 + dh - 0.4, dy + 0.05, dz + 1.0), uv=td)
         boxmesh(m, 'b', (8 - 1.0, f, dz + 1.2), (8 + 1.0, f + 1.9, sz + 2.8), uv=td)                 # 센터콘솔
         ts, ta = self.swatch('screen'), self.swatch('alu')
-        boxmesh(m, 'b', (8 - sx - 1.2, dy - 0.1, dz + 0.4), (8 - sx + 1.2, dy + 0.75, dz + 1.3), uv=tb)        # 계기판 후드
-        boxmesh(m, 'b', (8 - sx - 1.0, dy - 0.05, dz + 1.3), (8 - sx + 1.0, dy + 0.6, dz + 1.34), uv=ts)       # 계기판 화면
-        boxmesh(m, 'b', (8 - 1.1, dy - 1.4, dz + 1.8), (8 + 1.1, dy - 0.2, dz + 1.86), uv=ts)                  # 가운데 화면
-        boxmesh(m, 'b', (8 - dh + 0.4, dy - 0.75, dz + 1.8), (8 + dh - 0.4, dy - 0.6, dz + 1.9), uv=ta)        # 알루미늄 띠
-        self.ring(m, 8 - sx, dy + 0.05, dz + 2.3, 1.15, 0.17, tb)                                     # 운전대
-        boxmesh(m, 'b', (8 - sx - 0.15, dy - 0.15, dz + 1.6), (8 - sx + 0.15, dy + 0.15, dz + 2.3), uv=tm)
+        cx = 8 - sx
+        # 계기판 후드 (문자판 · 바늘은 게임 안에서 움직이게 그림: CarCockpit)
+        boxmesh(m, 'b', (cx - 1.8, dy - 0.05, dz + 0.2), (cx + 1.8, dy + 1.45, dz + 1.3), uv=tb)            # 계기판 후드 (대시 위로 솟음)
+        boxmesh(m, 'b', (cx - 1.85, dy + 1.4, dz + 0.2), (cx + 1.85, dy + 1.58, dz + 1.8), uv=tb)            # 차양
+        boxmesh(m, 'b', (8 - 1.25, dy - 1.5, dz + 1.75), (8 + 1.25, dy - 0.1, dz + 1.85), uv=tb)            # 가운데 화면 테
+        boxmesh(m, 'b', (8 - dh + 0.4, dy - 1.72, dz + 1.8), (8 + dh - 0.4, dy - 1.6, dz + 1.9), uv=ta)    # 알루미늄 띠 (화면 아래)
+        # 운전대 기둥 (운전대 자체는 따로: NAME_steer.obj, 게임 안에서 조향에 따라 돎)
+        wc = self.steer_center()
+        for k in range(4):
+            t = k / 4
+            zc = dz + 1.0 + (wc[2] - 0.35 - dz - 1.0) * t
+            yc = wc[1] - 0.15 - (1 - t) * 0.5
+            boxmesh(m, 'b', (cx - 0.26, yc - 0.26, zc), (cx + 0.26, yc + 0.26, zc + (wc[2] - 0.35 - dz - 1.0) / 4 + 0.05), uv=tb)
+        self.cockpit = dict(steer=wc, cluster=(cx, dy + 0.7, dz + 1.31), cluster_w=3.3, cluster_h=1.4,
+                            screen=(8.0, dy - 0.8, dz + 1.86), screen_w=2.3, screen_h=1.25)
         for x in (-sx, sx):                                                                             # 앞좌석 (버킷)
             boxmesh(m, 'b', (8 + x - 1.9, f + 0.4, sz), (8 + x + 1.9, f + 1.5, sz + 3.0), uv=tl)
             boxmesh(m, 'b', (8 + x - 2.1, f + 1.2, sz + 0.2), (8 + x - 1.6, f + 2.1, sz + 2.8), uv=tl)
@@ -333,13 +321,64 @@ class Spec:
             boxmesh(m, 'b', (8 - sx - 2.0, f + 0.4, rz), (8 + sx + 2.0, f + 1.5, rz + 2.8), uv=tl)
             boxmesh(m, 'b', (8 - sx - 2.0, f + 1.3, rz + 2.6), (8 + sx + 2.0, f + 5.0, rz + 3.4), uv=tl)
 
-    def ring(self, m, cx, cy, cz, R, r, uv, n=24, k=8):
+    STEER_R = 1.2
+    STEER_TILT = 22.0      # 윗부분이 운전자 쪽으로 기움 (도)
+
+    def steer_center(self):
+        c = self.cab
+        return (8 - c['seat_x'], c['dash_y'] + 0.1, c['dash_z'] + 2.4)
+
+    def build_steer(self):
+        """운전대 (가운데 (8,8,8), 축 = z, 운전자 = +z 쪽): 가죽 림 · 12시 표시 · 3스포크 · 허브 · 엠블럼 · 패들"""
+        from meshcar import norm
+        m = Mesh()
+        S = self.swatch
+        R = self.STEER_R
+        self.ring(m, 8, 8, 8, R, 0.21, S('black'), n=40, k=10)
+        self.ring(m, 8, 8, 8, R, 0.222, self.swatch_paint, n=40, k=10, a0=math.pi / 2 - 0.13, a1=math.pi / 2 + 0.13)   # 12시 표시
+        for sg in (-1, 1):                                                       # 엄지 받침 (림 안쪽 볼록)
+            self.ring(m, 8, 8, 8, R - 0.05, 0.24, S('black'), n=12, k=10, a0=(math.pi if sg < 0 else 0) - 0.35 * sg + (0.12 if sg < 0 else 0), a1=(math.pi if sg < 0 else 0) + 0.12 * sg + (0.35 if sg < 0 else 0))
+        # 스포크: 좌우 (알루미늄 띠 + 검은 버튼판) · 아래
+        for sg in (-1, 1):
+            boxmesh(m, 'b', (8 + sg * 0.45 - (0.6 if sg > 0 else 0) * 0 + min(0, sg) * 0.6, 7.62, 7.86), (8 + sg * 0.45 + max(0, sg) * 0.6, 8.16, 8.14), uv=S('carbon'))
+            x0, x1 = sorted((8 + sg * 0.42, 8 + sg * (R - 0.1)))
+            boxmesh(m, 'b', (x0, 7.78, 7.9), (x1, 7.98, 8.12), uv=S('alu'))
+            for j in range(2):                                                   # 버튼
+                bx = 8 + sg * (0.62 + j * 0.28)
+                boxmesh(m, 'b', (bx - 0.09, 7.98, 8.1), (bx + 0.09, 8.12, 8.2), uv=S('screen' if j == 0 else 'alu'))
+        boxmesh(m, 'b', (8 - 0.16, 8 - R + 0.1, 7.9), (8 + 0.16, 7.6, 8.1), uv=S('carbon'))
+        boxmesh(m, 'b', (8 - 0.07, 8 - R + 0.15, 8.1), (8 + 0.07, 7.6, 8.14), uv=S('alu'))
+        # 허브 (팔각 기둥) + 엠블럼
+        self.prism_z(m, 8, 7.92, 7.75, 8.22, 0.52, S('carbon'), 8)
+        self.prism_z(m, 8, 7.92, 8.22, 8.26, 0.2, S('alu'), 16)
+        # 패들 시프트 (림 뒤)
+        for sg in (-1, 1):
+            x0, x1 = sorted((8 + sg * 0.75, 8 + sg * 1.55))
+            boxmesh(m, 'b', (x0, 8.05, 7.5), (x1, 8.65, 7.6), uv=S('alu'))
+        m.write(self.NAME + '_steer', {'b': (self.NAME + '_bodytex', False)})
+
+    def prism_z(self, m, cx, cy, z0, z1, r, uv, n=8):
+        """z 축 각기둥 (앞 뚜껑 포함, 앞 = +z)"""
+        from meshcar import norm
+        t = m.add_vt(uv)
+        pts = [(cx + r * math.cos(2 * math.pi * (k + 0.5) / n), cy + r * math.sin(2 * math.pi * (k + 0.5) / n)) for k in range(n)]
+        for k in range(n):
+            (xa, ya), (xb, yb) = pts[k], pts[(k + 1) % n]
+            nn = m.add_vn(norm((xa + xb - 2 * cx, ya + yb - 2 * cy, 0)))
+            m.face('b', [(m.add_v((xa, ya, z0)), t, nn), (m.add_v((xb, yb, z0)), t, nn), (m.add_v((xb, yb, z1)), t, nn), (m.add_v((xa, ya, z1)), t, nn)])
+        nf = m.add_vn((0, 0, 1))
+        c = (m.add_v((cx, cy, z1)), t, nf)
+        for k in range(n):
+            (xa, ya), (xb, yb) = pts[k], pts[(k + 1) % n]
+            m.face('b', [c, (m.add_v((xa, ya, z1)), t, nf), (m.add_v((xb, yb, z1)), t, nf)])
+
+    def ring(self, m, cx, cy, cz, R, r, uv, n=24, k=8, a0=0.0, a1=2 * math.pi):
         """운전대 고리 (축 = z, 살짝 뒤로 기움 없음)"""
         from meshcar import norm
         t = m.add_vt(uv)
         rows = []
         for i in range(n + 1):
-            a = 2 * math.pi * i / n
+            a = a0 + (a1 - a0) * i / n
             row = []
             for j in range(k + 1):
                 b = 2 * math.pi * j / k
@@ -504,7 +543,8 @@ class Spec:
 
     def wheel_tex(self):
         S = 512
-        img = np.zeros((S, S, 3), dtype=np.uint8)
+        img = np.zeros((S, S, 4), dtype=np.uint8)
+        img[..., 3] = 255
         for y in range(S):
             v = y / S
             for x in range(S // 2):
@@ -518,7 +558,7 @@ class Spec:
                         c = (14, 14, 15)
                     else:
                         c = (30, 30, 32)
-                img[y, x] = c
+                img[y, x, :3] = c
         cx, cy, rr = 0.75 * S, 0.5 * S, 0.5 * S * 0.5
         for y in range(S):
             for x in range(S // 2, S):
@@ -543,8 +583,9 @@ class Spec:
                         c = self.caliper
                     elif d > 0.4:
                         c = (110, 110, 116) if (int(d * 30) + int(a * 20)) % 5 else (40, 40, 44)
-                img[y, x] = c
-        Image.fromarray(img).save(os.path.join(TEX, self.NAME + '_wheeltex.png'))
+                img[y, x, :3] = c
+                img[y, x, 3] = 253 if (c == self.rim_color or c == self.rim_face or c == (150, 150, 156) or c == (110, 110, 116)) else 255
+        Image.fromarray(img, 'RGBA').save(os.path.join(TEX, self.NAME + '_wheeltex.png'))
 
     def build_wheel(self):
         R, TW = self.R, self.TW
@@ -570,6 +611,7 @@ class Spec:
     def make(self):
         from carlib import kits
         self.build_body()
+        self.build_steer()
         self.wheel_tex()
         self.build_wheel()
         wh = [(8 - self.WH, self.R, self.WZF), (8 + self.WH, self.R, self.WZF), (8 - self.WH, self.R, self.WZR), (8 + self.WH, self.R, self.WZR)]
@@ -578,6 +620,9 @@ class Spec:
                      (8 - self.WH - self.TW / 2 - 0.2, self.R, self.WZR, -1), (8 + self.WH + self.TW / 2 + 0.2, self.R, self.WZR, 1)]
         kits(self.NAME, k, zs=4.0)
         item_obj(self.ITEM, self.NAME + '_body', self.NAME + '_wheel', wh, display(self.item_scale))
+        ck = self.cockpit
+        print('COCKPIT %s steer=%s R=%.2f tilt=%.1f cluster=%s %.2fx%.2f screen=%s %.2fx%.2f' % (self.NAME, tuple(round(v, 3) for v in ck['steer']), self.STEER_R, self.STEER_TILT,
+              tuple(round(v, 3) for v in ck['cluster']), ck['cluster_w'], ck['cluster_h'], tuple(round(v, 3) for v in ck['screen']), ck['screen_w'], ck['screen_h']))
         return wh
 
     def preview(self, out, scale=24):

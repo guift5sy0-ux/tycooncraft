@@ -55,6 +55,11 @@ public final class VehicleClient {
     }
 
     @SubscribeEvent
+    public static void shaders(net.neoforged.neoforge.client.event.RegisterShadersEvent e) {
+        CarShaders.register(e);   // v0.43.76 차 반사
+    }
+
+    @SubscribeEvent
     public static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
         com.tycooncraft.client.BulletFx.registerProviders(e);
     }
@@ -120,6 +125,7 @@ public final class VehicleClient {
     @SubscribeEvent
     public static void models(ModelEvent.RegisterAdditional event) {
         for (ModelResourceLocation id : VehicleModels.ALL) event.register(id);
+        CarCockpit.BY_SKIN.size();   // v0.43.76 운전대 모델도 목록에 올라가게 먼저 불러 둠
         for (ModelResourceLocation id : CarSkins.MODELS) event.register(id);   // v0.43.68 승용차 모양
     }
 

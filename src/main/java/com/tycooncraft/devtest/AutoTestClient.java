@@ -67,6 +67,15 @@ public final class AutoTestClient {
 
     private static int phase, phaseT;
 
+    private static void logDrive(Minecraft mc, String tag) {
+        if (mc.player.getVehicle() instanceof com.tycooncraft.vehicle.CarEntity car) {
+            var d = com.tycooncraft.client.vehicle.CarCockpit.drive(car);
+            System.out.printf("[AUTOTEST] v4376 drive %s kmh=%.1f gear=%d rpm=%.0f wheel=%.1f lat=%.2f lon=%.2f roll=%.2f pitch=%.2f shader=%s frames=%d hands=%d%n", tag, d.kmh, d.gear, d.rpm, d.wheelDeg,
+                    d.latG, d.lonG, com.tycooncraft.client.vehicle.CarCameraFx.lastRoll, com.tycooncraft.client.vehicle.CarCameraFx.lastPitch,
+                    com.tycooncraft.client.vehicle.CarShaders.active(), com.tycooncraft.client.vehicle.CarShaders.frames, com.tycooncraft.client.vehicle.CarCockpit.handFrames);
+        }
+    }
+
     private static void next(int p) {
         phase = p;
         phaseT = 0;
@@ -352,7 +361,8 @@ public final class AutoTestClient {
         if (System.getenv("TC_XONLY") != null && phaseT < 8294) phaseT = 8294;
         if (System.getenv("TC_MONEYONLY") != null && phaseT < 8312) phaseT = 8312;
         if (System.getenv("TC_CARONLY") != null && phaseT < 8344) phaseT = 8344;
-        if (System.getenv("TC_SKINSHOW") != null && phaseT < 8344) phaseT = 8344;
+        if ((System.getenv("TC_SKINSHOW") != null || System.getenv("TC_FPONLY") != null) && phaseT < 8344) phaseT = 8344;
+        if (System.getenv("TC_FPONLY") != null && phaseT > 8350 && phaseT < 8752) phaseT = 8752;
         if (System.getenv("TC_SKINSHOW") != null && phaseT > 8350 && phaseT < 8752) phaseT = 8752;
         if (System.getenv("TC_PRICEDUMP") != null && phaseT < 9000) {   // 가격표 뽑기만 하고 끝
             if (phaseT == 0) { phaseT = 1; return; }
@@ -1667,7 +1677,7 @@ public final class AutoTestClient {
             case 8760 -> { o.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = true; }
             case 8768 -> { shot(mc, "car_lineup"); mc.options.hideGui = false; }
             case 8770 -> serverKeep(mc, CarTest::lineupClear);
-            case 8772 -> { if (System.getenv("TC_SKINSHOW") != null) phaseT = 8778; }
+            case 8772 -> { if (System.getenv("TC_FPONLY") != null) phaseT = 8860; else if (System.getenv("TC_SKINSHOW") != null) phaseT = 8778; }
             // ── v0.43.71 세단 모양 스킨: 전시장 (스킨마다 14틱: 앞 · 뒤 · 옆 · 낮은 앞) → 기능 확인 ──
             case 8780, 8800, 8820, 8840 -> serverKeep(mc, sp -> CarSkinTest.spawn(sp, (phaseT - 8780) / 20));
             case 8784, 8785, 8786, 8804, 8805, 8806, 8824, 8825, 8826, 8844, 8845, 8846 -> { mc.options.hideGui = true; camAt(mc, hillVeh, 4.4, 1.7, 5.4); }
@@ -1680,14 +1690,26 @@ public final class AutoTestClient {
             case 8796, 8816, 8836, 8856 -> shot(mc, "skin" + (phaseT - 8780) / 20 + "_d_low");
             case 8797, 8798, 8817, 8818, 8837, 8838, 8857, 8858 -> camAt(mc, hillVeh, 3.4, 3.6, -4.4);
             case 8799, 8819, 8839, 8859 -> { shot(mc, "skin" + (phaseT - 8780) / 20 + "_e_top"); sideCam(mc, false, 0); mc.options.hideGui = false; }
-            case 8861 -> serverKeep(mc, sp -> { CarSkinTest.spawn(sp, 2); var c = sp.serverLevel().getEntity(hillVeh); if (c != null) sp.startRiding(c, true); });
+            case 8861 -> serverKeep(mc, sp -> { CarSkinTest.spawn(sp, 2); var c = sp.serverLevel().getEntity(hillVeh); if (c != null) { sp.startRiding(c, true); if (c instanceof com.tycooncraft.vehicle.VehicleEntity ve) ve.setFuel(ve.maxFuel()); } });
             case 8865 -> { o.setCameraType(CameraType.FIRST_PERSON); mc.player.setYRot(0); mc.player.setXRot(6); }
             case 8868 -> { shot(mc, "skin_fp_gt"); var v = mc.player.getVehicle(); if (v != null) System.out.printf("[AUTOTEST] v4371 eye=%.3f (units %.2f)%n", mc.player.getEyeY() - v.getY(), (mc.player.getEyeY() - v.getY()) * 8); }
             case 8869 -> { mc.player.setYRot(-70); }
-            case 8871 -> shot(mc, "skin_fp_gt_side");
-            case 8872 -> serverKeep(mc, sp -> { if (sp.getVehicle() != null) { var v = sp.getVehicle(); sp.stopRiding(); v.discard(); } });
-            case 8876 -> serverKeep(mc, CarSkinTest::logic);
-            case 8882 -> next(12);
+            // v0.43.76 달리면서 1인칭: 손 · 운전대 · 바늘 · 화면 · 머리 쏠림
+            case 8871 -> { shot(mc, "skin_fp_gt_side"); for (int i = 0; i < 9; i++) if (mc.player.getInventory().getItem(i).isEmpty()) { mc.player.getInventory().selected = i; break; } }
+            case 8872 -> { mc.player.setYRot(mc.player.getVehicle() != null ? mc.player.getVehicle().getYRot() + 0f : 0f); mc.player.setXRot(14); o.hideGui = true; }
+            case 8874 -> { o.keyLeft.setDown(true); }
+            case 8882 -> { shot(mc, "fp_steer_left_still"); o.keyLeft.setDown(false); }
+            case 8884 -> o.keyUp.setDown(true);
+            case 8905, 8925 -> { shot(mc, "fp_accel_" + phaseT); logDrive(mc, "accel"); }
+            case 8930 -> o.keyRight.setDown(true);
+            case 8942 -> { shot(mc, "fp_turn_right"); logDrive(mc, "turn"); }
+            case 8946 -> { o.keyRight.setDown(false); o.keyUp.setDown(false); o.keyDown.setDown(true); }
+            case 8952 -> { shot(mc, "fp_brake"); logDrive(mc, "brake"); }
+            case 8956 -> { o.keyDown.setDown(false); mc.player.setXRot(4); }
+            case 8960 -> { o.hideGui = false; shot(mc, "fp_hud"); }
+            case 8962 -> serverKeep(mc, sp -> { if (sp.getVehicle() != null) { var v = sp.getVehicle(); sp.stopRiding(); v.discard(); } });
+            case 8966 -> serverKeep(mc, CarSkinTest::logic);
+            case 8972 -> next(12);
             default -> {
             }
         }

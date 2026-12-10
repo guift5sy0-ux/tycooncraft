@@ -1,0 +1,10 @@
+{
+ "loader": "neoforge:obj",
+ "model": "tycooncraft:models/vehicle/lux_wedge_steer.obj",
+ "flip_v": true,
+ "automatic_culling": false,
+ "emissive_ambient": true,
+ "textures": {
+  "particle": "tycooncraft:item/vehicle/lux_wedge_bodytex"
+ }
+}
