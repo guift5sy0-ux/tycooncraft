@@ -10,6 +10,13 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'tycooncraft')
 
 
+U0 = 8 / 1024      # 텍스처 왼쪽 8칸은 견본색 자리 (차체 펼침은 그 오른쪽부터)
+
+
+def umap(u):
+    return U0 + u * (1 - U0)
+
+
 class Mesh:
     def __init__(self):
         self.v, self.vt, self.vn = [], [], []
@@ -30,6 +37,19 @@ class Mesh:
         return len(self.vn)
 
     def face(self, mat, idx):
+        # 감김 방향 자동 맞춤: 면의 기하 법선(Newell)이 정점 법선 평균과 반대면 뒤집음 (뒷면 컬링 때문에 구멍처럼 보이는 것 방지)
+        P = [self.v[i[0] - 1] for i in idx]
+        nx = ny = nz = 0.0
+        for a in range(len(P)):
+            x0, y0, z0 = P[a]; x1, y1, z1 = P[(a + 1) % len(P)]
+            nx += (y0 - y1) * (z0 + z1); ny += (z0 - z1) * (x0 + x1); nz += (x0 - x1) * (y0 + y1)
+        vn = [sum(self.vn[i[2] - 1][k] for i in idx) for k in range(3)]
+        g = math.sqrt(nx * nx + ny * ny + nz * nz)
+        h = math.sqrt(sum(c * c for c in vn))
+        if g > 1e-12 and h > 1e-9:
+            d = (nx * vn[0] + ny * vn[1] + nz * vn[2]) / (g * h)
+            if d < -0.2:
+                idx = list(idx)[::-1]
         self.groups.setdefault(mat, []).append(idx)
 
     def write(self, name, mats, subdir='vehicle'):
@@ -90,7 +110,7 @@ class Loft:
         nz, npt, _ = self.g.shape
         img = np.zeros((H, W, 4), dtype=np.uint8)
         # 각 텍셀의 격자 좌표
-        us = (np.arange(W) + 0.5) / W * (nz - 1)
+        us = np.clip(((np.arange(W) + 0.5) / W - U0) / (1 - U0), 0, 1) * (nz - 1)
         vs = (np.arange(H) + 0.5) / H * (npt - 1)
         i0 = np.clip(us.astype(int), 0, nz - 2)
         j0 = np.clip(vs.astype(int), 0, npt - 2)
@@ -145,7 +165,7 @@ class Loft:
                 for j in range(npt):
                     h, y, z = G[i, j]
                     vid[i, j] = mesh.add_v((8 + side * h, y, z))
-                    tid[i, j] = mesh.add_vt((i / (nz - 1), j / (npt - 1)))
+                    tid[i, j] = mesh.add_vt((umap(i / (nz - 1)), j / (npt - 1)))
                     nh, ny_, nz_ = N[i, j]
                     nid[i, j] = mesh.add_vn(norm((side * nh, ny_, nz_)))
             for i in range(nz - 1):
@@ -173,7 +193,7 @@ class Loft:
                 cy = float(np.mean(G[i, :, 1]))
                 zc = float(np.mean(G[i, :, 2]))
                 c = mesh.add_v((8, cy, zc))
-                ct = mesh.add_vt((i / (nz - 1), 0.5))
+                ct = mesh.add_vt((umap(i / (nz - 1)), 0.5))
                 cn = mesh.add_vn((0, 0, -1) if i == 0 else (0, 0, 1))
                 for j in range(npt - 1):
                     a, b = (j, j + 1)

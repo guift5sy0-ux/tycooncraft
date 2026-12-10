@@ -111,6 +111,40 @@ class Super(Spec):
     def extras(self, m):
         for sg in (-1, 1):
             self.pod(m, 8 + sg * (self.W(1.4) - 0.5), None, self.belt(1.4) + 0.75, 1.5, ry=0.42, rz=0.65, sg=sg)
+        S = self.swatch
+        # 리어램프: 검은 스모크 하우징 위에 가는 발광 띠 두 줄 (가운데는 얇게 이어짐)
+        self.band(m, 'b', S('smoke'), S('black'), 1.9, 8.7, 7.35, 8.4, 0.12)
+        self.band(m, 'g', S('lred'), S('smoke'), 2.1, 8.55, 8.02, 8.22, 0.2)
+        self.band(m, 'g', S('lred'), S('smoke'), 3.2, 8.55, 7.55, 7.68, 0.2)
+        self.band(m, 'g', S('lred'), S('smoke'), 0.0, 2.1, 7.9, 8.02, 0.16)
+        # 엔진룸 통풍 메쉬 (번호판 양옆)
+        self.band(m, 'b', S('exin'), S('carbon'), 2.8, 7.8, 4.3, 6.6, 0.07)
+        for k in range(5):
+            y = 4.55 + k * 0.42
+            self.band(m, 'b', S('carbon'), S('carbon'), 2.9, 7.7, y, y + 0.1, 0.14)
+        # 범퍼 아래 카본 디퓨저 + 세로 핀
+        self.band(m, 'b', S('carbon'), S('black'), 0.0, 8.0, 2.45, 3.85, 0.1)
+        for ax in (2.3, 4.0, 5.7, 7.2):
+            for sg in (-1, 1):
+                z1 = self.surf(ax, 3.0) + 0.55
+                boxmesh(m, 'b', (8 + sg * ax - 0.09, 1.25, z1 - 3.4), (8 + sg * ax + 0.09, 3.85, z1), uv=S('carbon'))
+        boxmesh(m, 'b', (8 - 8.0, 1.2, self.ZR - 4.2), (8 + 8.0, 1.35, self.surf(0, 2.0) + 0.5), uv=S('carbon'))
+        # 가운데 배기구 2개 (굵은 티타늄 · 속은 검정)
+        for sg in (-1, 1):
+            cx = 8 + sg * 1.0
+            z1 = self.surf(1.0, 3.1) + 0.32
+            self.tube_z(m, cx, 3.05, z1 - 1.6, z1, 0.6, S('chrome'), S('exin'), n=22, wall=0.1)
+        # 고정식 리어윙: 카본 날개 + 끝판 + 기둥
+        prof = [(11.05, 28.3), (11.32, 28.7), (11.42, 29.6), (11.45, 30.6), (11.62, 31.55), (11.48, 31.62), (11.22, 30.6), (11.08, 29.5)]
+        self.extrude_x(m, S('carbon'), prof, 8 - 7.9, 8 + 7.9)
+        for sg in (-1, 1):
+            x = 8 + sg * 7.9
+            boxmesh(m, 'b', (min(x, x + sg * 0.14), 10.2, 28.0), (max(x, x + sg * 0.14), 11.95, 31.8), uv=S('carbon'))
+            px = 8 + sg * 3.2
+            for zz in (29.4,):
+                ytop = 11.2
+                yb_ = self.top(zz + 0.6) - 0.3
+                boxmesh(m, 'b', (px - 0.12, yb_, zz), (px + 0.12, ytop, zz + 1.2), uv=S('black'))
 
 
 # ═══════════════ 소형 크로스오버 (미니) ═══════════════
@@ -210,6 +244,22 @@ class Cross(Spec):
                 boxmesh(m, 'b', (8 + x - 0.3, 14.45, zz), (8 + x + 0.3, 15.3, zz + 0.6), uv=tb)
         for sg in (-1, 1):
             self.pod(m, 8 + sg * (self.W(0.8) - 0.5), None, self.belt(0.8) + 0.8, 0.9, ry=0.55, rz=0.75, sg=sg)
+        S = self.swatch
+        # 세로 리어램프 + 위쪽 가로 라이트바
+        self.band(m, 'b', S('smoke'), S('black'), 5.9, 7.75, 7.9, 10.9, 0.12)
+        self.band(m, 'g', S('lred'), S('smoke'), 6.95, 7.55, 8.15, 10.8, 0.2)
+        self.band(m, 'g', S('lred'), S('smoke'), 6.1, 6.95, 10.45, 10.75, 0.2)
+        self.band(m, 'b', S('smoke'), S('black'), 0.0, 5.9, 10.4, 10.8, 0.1)
+        self.band(m, 'g', S('lred'), S('smoke'), 0.0, 5.9, 10.52, 10.66, 0.16)
+        # 지붕 끝 스포일러 (차체색)
+        prof = [(14.5, 21.0), (15.0, 21.3), (15.02, 22.9), (14.62, 24.45), (14.38, 24.3), (14.25, 22.8)]
+        self.extrude_x(m, self.swatch_paint, prof, 8 - 6.0, 8 + 6.0)
+        # 튼튼한 클래딩 범퍼 + 알루미늄 언더가드 + 견인고리 + 반사판
+        self.band(m, 'b', S('carbon'), S('carbon'), 0.0, 7.85, 3.1, 5.1, 0.22)
+        self.band(m, 'b', S('alu'), S('alu'), 0.0, 4.3, 3.2, 3.95, 0.34)
+        self.band(m, 'b', S('red'), S('carbon'), 5.6, 7.2, 4.45, 4.75, 0.3)
+        z = self.surf(0.0, 4.3) + 0.22
+        boxmesh(m, 'b', (8 - 0.25, 4.1, z), (8 + 0.25, 4.5, z + 0.35), uv=S('black'))
 
 
 # ═══════════════ 투어링 왜건 (세단 S) ═══════════════
@@ -302,6 +352,23 @@ class Wagon(Spec):
             boxmesh(m, 'b', (8 + x - 0.25, 13.35, 12.0), (8 + x + 0.25, 13.85, 24.4), uv=tc)
         for sg in (-1, 1):
             self.pod(m, 8 + sg * (self.W(2.4) - 0.5), None, self.belt(2.4) + 0.8, 2.4, ry=0.5, rz=0.75, sg=sg)
+        S = self.swatch
+        w = self.W(self.ZR - 0.6)
+        # ㄱ자 리어램프 (스모크 하우징 + 발광) · 가운데 크롬 띠
+        self.band(m, 'b', S('smoke'), S('black'), w - 2.4, w - 0.3, 6.9, 9.35, 0.12)
+        self.band(m, 'g', S('lred'), S('smoke'), w - 0.85, w - 0.42, 7.1, 9.2, 0.2)
+        self.band(m, 'g', S('lred'), S('smoke'), w - 2.25, w - 0.85, 8.95, 9.18, 0.2)
+        self.band(m, 'g', S('lred'), S('smoke'), w - 2.25, w - 1.4, 7.6, 7.75, 0.18)
+        self.band(m, 'b', S('chrome'), S('chrome'), 0.0, w - 2.4, 8.1, 8.28, 0.07)
+        # 지붕 끝 스포일러
+        prof = [(12.95, 24.6), (13.4, 24.9), (13.42, 26.1), (13.05, 27.0), (12.85, 26.8), (12.75, 25.8)]
+        self.extrude_x(m, self.swatch_paint, prof, 8 - 5.9, 8 + 5.9)
+        # 디퓨저 + 양쪽 타원 배기구 + 반사판
+        self.band(m, 'b', S('black'), S('black'), 0.0, 6.8, 2.45, 3.35, 0.14)
+        for sg in (-1, 1):
+            z1 = self.surf(5.0, 2.95) + 0.3
+            self.tube_z(m, 8 + sg * 5.0, 2.95, z1 - 1.4, z1, 0.36, S('chrome'), S('exin'), n=20, wall=0.08, sx=1.6)
+        self.band(m, 'b', S('red'), S('black'), 6.3, 7.6, 3.6, 3.85, 0.12)
 
 
 # ═══════════════ 각진 EV 픽업 (프레스티지, 오리지널) ═══════════════
@@ -389,6 +456,23 @@ class Pick(Spec):
     def extras(self, m):
         for sg in (-1, 1):
             self.pod(m, 8 + sg * (self.W(0.4) - 0.5), None, self.belt(0.4) + 0.8, 0.4, ry=0.5, rz=0.7, sg=sg)
+        S = self.swatch
+        w = self.W(self.ZR - 0.3)
+        # 전폭 라이트바 + 모서리 세로등
+        self.band(m, 'b', S('smoke'), S('black'), 0.0, w - 0.3, 10.68, 11.32, 0.1)
+        self.band(m, 'g', S('lred'), S('smoke'), 0.0, w - 0.45, 10.88, 11.12, 0.2)
+        self.band(m, 'b', S('smoke'), S('black'), w - 1.05, w - 0.3, 8.2, 10.68, 0.1)
+        self.band(m, 'g', S('lred'), S('smoke'), w - 0.85, w - 0.45, 8.4, 10.68, 0.2)
+        # 테일게이트 패널 (살짝 도드라진 판 → 가장자리 그림자 선) · 손잡이
+        self.band(m, 'b', self.swatch_paint, self.swatch_paint, 0.0, w - 1.3, 6.0, 10.45, 0.06)
+        self.band(m, 'b', S('black'), S('black'), 0.0, 1.5, 9.55, 9.85, 0.06)
+        # 두꺼운 스텝 범퍼 (클래딩) + 알루미늄 발판 + 견인 리시버 + 반사판
+        self.band(m, 'b', S('carbon'), S('carbon'), 0.0, w - 0.1, 4.3, 5.95, 0.45)
+        self.band(m, 'b', S('alu'), S('alu'), 0.0, 3.2, 5.62, 5.92, 0.62)
+        self.band(m, 'b', S('red'), S('carbon'), w - 2.0, w - 0.6, 5.0, 5.3, 0.5)
+        z = self.surf(0.0, 4.6) + 0.45
+        boxmesh(m, 'b', (8 - 0.55, 4.0, z - 0.2), (8 + 0.55, 4.9, z + 0.35), uv=S('black'))
+        boxmesh(m, 'b', (8 - 0.3, 4.2, z + 0.35), (8 + 0.3, 4.7, z + 0.4), uv=S('exin'))
 
 
 CARS = {'lux_sport': Super, 'mini_cross': Cross, 'car_wagon': Wagon, 'lux_wedge': Pick}

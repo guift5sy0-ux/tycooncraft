@@ -2,7 +2,7 @@
 import sys, os, math
 sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
-from meshcar import Mesh, Loft, lathe, disc, boxmesh, curve, lin, smoothstep, item_obj, display
+from meshcar import U0, umap, Mesh, Loft, lathe, disc, boxmesh, curve, lin, smoothstep, item_obj, display
 from PIL import Image
 
 TEX = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'tycooncraft', 'textures', 'item', 'vehicle')
@@ -96,7 +96,9 @@ class Spec:
 
     # ── 재질 · 그림자 ─────────────────────────────────────────
     SW = {'interior': (74, 70, 68), 'leather': (112, 50, 34), 'dash': (44, 44, 48), 'screen': (60, 120, 170), 'alu': (175, 178, 184), 'black': (16, 16, 18), 'metal': (150, 152, 158),
-          'well': (12, 12, 13), 'mirror': (70, 84, 104), 'chrome': (200, 204, 210), 'red': (200, 20, 24)}
+          'well': (12, 12, 13), 'mirror': (70, 84, 104), 'chrome': (200, 204, 210), 'red': (200, 20, 24),
+          'lred': (255, 40, 30), 'lamber': (255, 140, 24), 'lwhite': (255, 250, 238), 'smoke': (40, 10, 12), 'carbon': (30, 30, 34), 'exin': (8, 8, 8)}
+    GLOWSW = ('lred', 'lamber', 'lwhite')
     GLOW = ('lamp', 'drl', 'tail', 'tailbar')
 
     def ao(self, X, Y, Z, n):
@@ -115,33 +117,55 @@ class Spec:
         return a
 
     def env(self, n):
-        """주변 반사: 아래(땅 쪽) 어두운 회청 → 위(하늘) 밝은 하늘색, 매끈한 그라데이션"""
-        k = smoothstep(-0.25, 0.55, n[1])
-        return np.array([92, 98, 110]) * (1 - k) + np.array([222, 232, 246]) * k
+        """주변 반사 (스튜디오 하늘): 지평선 바로 위가 가장 밝고 천정은 파랑, 지평선 아래는 짙은 땅 — 경계가 또렷해야 광택으로 보임"""
+        ny = n[1]
+        sky = np.array([246, 249, 255]) * (1 - smoothstep(0.02, 0.75, ny)) + np.array([128, 168, 222]) * smoothstep(0.02, 0.75, ny)
+        gnd = np.array([58, 60, 64]) * (1 - smoothstep(-0.1, -0.7, ny)) + np.array([86, 88, 84]) * smoothstep(-0.1, -0.7, ny)
+        k = smoothstep(-0.08, 0.02, ny)
+        return sky * k + gnd * (1 - k)
+
+    def spec(self, n):
+        """소프트박스 하이라이트 (위 · 살짝 앞에서 비추는 넓은 조명) — 둥근 곳에 맺히는 흰 반사"""
+        L = np.array([0.0, 0.93, -0.37])
+        d = max(0.0, float(np.dot(np.array(n), L)))
+        strip = math.exp(-((n[1] - 0.30) / 0.05) ** 2)          # 옆 어깨를 따라 흐르는 가는 반사 줄
+        return min(1.0, d ** 600 * 0.8 + d ** 40 * 0.12 + strip * 0.3)
 
     def finish(self, kind, rgb, X, Y, Z, n):
         """재질별 최종 색 (RGBA)"""
         rgb = np.array(rgb, dtype=float)
         ao = self.ao(X, Y, Z, n)
         if kind == 'paint':
-            e = self.env(n)
-            f = 0.10 + 0.12 * (1 - abs(n[1]))          # 옆면일수록 반사 조금 더 (프레넬 흉내)
-            f *= 0.5 + 0.5 * smoothstep(-0.4, 0.1, n[1])
-            c = rgb * (1 - f) + e * f
-            h = math.exp(-((n[1] - 0.55) / 0.07) ** 2) * 0.10     # 어깨 하이라이트 (부드러운 띠)
-            c = c * (1 - h) + np.array([255, 255, 255]) * h
+            # 옆면 반사 지평선을 차 옆선과 나란히 곧게 (법선의 작은 출렁임으로 얼룩지지 않게)
+            hz = self.yb(Z) + (self.belt(Z) - self.yb(Z)) * 0.5
+            w = 1 - smoothstep(0.35, 0.75, abs(n[1]))
+            ny_e = n[1] * (1 - w) + (0.25 * n[1] + 0.75 * float(np.clip((Y - hz) / 2.2, -1, 1)) * 0.45) * w
+            e = self.env((n[0], ny_e, n[2]))
+            fr = 0.14 + 0.24 * (1 - abs(n[1])) ** 2.5         # 프레넬: 옆면일수록 반사 강함 (클리어코트)
+            base = rgb * 0.86
+            c = base * (1 - fr) + e * fr
             c = c * ao
+            h = self.spec(n) * ao
+            c = c * (1 - h) + np.array([255, 255, 255]) * h
             return (*np.clip(c, 0, 255).astype(int), 255)
         if kind == 'glass':
             e = self.env(n)
-            c = rgb * 0.7 + e * (0.22 if n[1] < 0.3 else 0.32)
-            return (*np.clip(c, 0, 255).astype(int), 150)
+            fr = 0.30 + 0.30 * (1 - abs(n[1])) ** 2
+            c = rgb * (1 - fr) + e * fr
+            h = self.spec(n)
+            c = c * (1 - h) + np.array([255, 255, 255]) * h
+            return (*np.clip(c, 0, 255).astype(int), 150 + int(60 * h))
         if kind == 'chrome':
             e = self.env(n)
-            return (*np.clip(e * 0.85 + 20, 0, 255).astype(int), 255)
+            h = self.spec(n)
+            c = e * 0.9 + 18
+            c = c * (1 - h) + np.array([255, 255, 255]) * h
+            return (*np.clip(c, 0, 255).astype(int), 255)
         if kind == 'trim':        # 반광 검정
             e = self.env(n)
-            c = rgb * 0.85 + e * 0.12
+            c = rgb * 0.8 + e * 0.2
+            h = self.spec(n) * 0.5
+            c = c * (1 - h) + np.array([255, 255, 255]) * h
             return (*np.clip(c * ao, 0, 255).astype(int), 255)
         if kind in self.GLOW:
             return (*np.clip(rgb, 0, 255).astype(int), 255)
@@ -154,7 +178,7 @@ class Spec:
     def swatch(self, name):
         names = list(self.SW)
         k = names.index(name)
-        return ((0.5 / 1024), 1 - (k + 0.5) / len(names) * 0.08)
+        return ((3.0 / 1024), 1 - (k + 0.5) / len(names))
 
     # ── 차체 ─────────────────────────────────────────────────
     def build_body(self):
@@ -171,7 +195,7 @@ class Spec:
         glow = np.zeros((TH_, TW_, 4), dtype=np.uint8)
         kinds = np.zeros((TH_, TW_), dtype=np.uint8)
         KC = {'paint': 1, 'glass': 2}
-        us = (np.arange(TW_) + 0.5) / TW_ * (nz_ - 1)
+        us = np.clip(((np.arange(TW_) + 0.5) / TW_ - U0) / (1 - U0), 0, 1) * (nz_ - 1)
         vs = (np.arange(TH_) + 0.5) / TH_ * (np_ - 1)
         i0 = np.clip(us.astype(int), 0, nz_ - 2)
         j0 = np.clip(vs.astype(int), 0, np_ - 2)
@@ -193,9 +217,11 @@ class Spec:
         # 견본색 (코끝 안 보이는 곳): 실내·검정 등 작은 부품용
         names = list(self.SW)
         for k, nm in enumerate(names):
-            r0 = int(TH_ * (k / len(names)) * 0.08)
-            r1 = int(TH_ * ((k + 1) / len(names)) * 0.08)
-            img[r0:r1 + 1, 0:2] = (*self.SW[nm], 255)
+            r0 = int(TH_ * (k / len(names)))
+            r1 = int(TH_ * ((k + 1) / len(names))) - 1
+            img[r0:r1 + 1, 0:7] = (*self.SW[nm], 255)
+            if nm in self.GLOWSW:
+                glow[r0:r1 + 1, 0:7] = (*self.SW[nm], 255)
         Image.fromarray(img, 'RGBA').save(os.path.join(TEX, self.NAME + '_bodytex.png'))
         Image.fromarray(glow, 'RGBA').save(os.path.join(TEX, self.NAME + '_glowtex.png'))
         m = Mesh()
@@ -206,7 +232,7 @@ class Spec:
         for side in (-1, 1):
             for i in range(nz_ - 1):
                 for j in range(np_ - 1):
-                    cx = int((i + 0.5) / (nz_ - 1) * TW_)
+                    cx = int(umap((i + 0.5) / (nz_ - 1)) * TW_)
                     cy = TH_ - 1 - int((j + 0.5) / (np_ - 1) * TH_)
                     if kinds[min(cy, TH_ - 1), min(cx, TW_ - 1)] == 2:
                         continue
@@ -225,7 +251,7 @@ class Spec:
         for side in (-1, 1):
             for i in range(nz_ - 1):
                 for j in range(np_ - 1):
-                    x0 = int(i / (nz_ - 1) * TW_); x1 = max(x0 + 1, int((i + 1) / (nz_ - 1) * TW_))
+                    x0 = int(umap(i / (nz_ - 1)) * TW_); x1 = max(x0 + 1, int(umap((i + 1) / (nz_ - 1)) * TW_))
                     y1 = TH_ - int(j / (np_ - 1) * TH_); y0 = max(0, TH_ - int((j + 1) / (np_ - 1) * TH_))
                     if not (kinds[y0:y1, x0:x1] == 3).any():
                         continue
@@ -234,10 +260,11 @@ class Spec:
                     for a_, b_ in q:
                         p = G[a_, b_] + N[a_, b_] * 0.025
                         nn = N[a_, b_]
-                        vids.append((m.add_v((8 + side * p[0], p[1], p[2])), m.add_vt((a_ / (nz_ - 1), b_ / (np_ - 1))), m.add_vn(norm((side * nn[0], nn[1], nn[2])))))
+                        vids.append((m.add_v((8 + side * p[0], p[1], p[2])), m.add_vt((umap(a_ / (nz_ - 1)), b_ / (np_ - 1))), m.add_vn(norm((side * nn[0], nn[1], nn[2])))))
                     if side > 0:
                         vids = vids[::-1]
                     m.face('g', vids)
+        self._G = G
         self.wells(m)
         self.interior(m)
         self.extras(m)
@@ -351,6 +378,120 @@ class Spec:
                     q = q[::-1]
                 m.face('b', q)
 
+    # ── 형상 부품 도우미 (뒤 · 앞 디테일) ──
+    def _tris(self):
+        if getattr(self, '_T', None) is None:
+            G = self._G
+            A = G[:-1, :-1].reshape(-1, 3); B = G[1:, :-1].reshape(-1, 3); C = G[1:, 1:].reshape(-1, 3); D = G[:-1, 1:].reshape(-1, 3)
+            self._T = (np.concatenate([A, A]), np.concatenate([B, C]), np.concatenate([C, D]))
+        return self._T
+
+    def surf(self, ax, y, back=True):
+        """차체 표면의 z (뒤에서 / 앞에서 쏜 광선이 처음 닿는 곳). ax = 가운데로부터 거리"""
+        A, B, C = self._tris()
+        o = np.array([ax, y, 1e3 if back else -1e3]); d = np.array([0, 0, -1.0 if back else 1.0])
+        e1, e2 = B - A, C - A
+        h = np.cross(d, e2); a = (e1 * h).sum(1)
+        with np.errstate(all='ignore'):
+            f = 1 / a; sv = o - A; u = f * (sv * h).sum(1); q = np.cross(sv, e1); v = f * (q * d).sum(1); t = f * (e2 * q).sum(1)
+        ok = (np.abs(a) > 1e-12) & (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > 0)
+        if not ok.any():
+            return None
+        tt = t[ok].min()
+        return o[2] + d[2] * tt
+
+    def band(self, m, mat, uvf, uvs, ax0, ax1, y0, y1, depth, n=16, mirror=True, back=True, nf=None):
+        """표면을 따라 붙는 도톰한 띠 (등 · 범퍼 몰딩 등): 앞면은 표면에서 depth 만큼 떨어져 곡면을 따라감"""
+        from meshcar import norm
+        sz = 1 if back else -1
+        xs = [ax0 + (ax1 - ax0) * k / n for k in range(n + 1)]
+        rows = []
+        for x in xs:
+            za = self.surf(x, y0, back); zb = self.surf(x, y1, back)
+            if za is None or zb is None:
+                return False
+            rows.append((x, za, zb))
+        for sg in ((-1, 1) if mirror else (1,)):
+            tf, ts = m.add_vt(uvf), m.add_vt(uvs)
+            nF = m.add_vn((0, 0, sz)) if nf is None else m.add_vn(nf)
+            nT, nB = m.add_vn((0, 1, 0)), m.add_vn((0, -1, 0))
+            for k in range(n):
+                (xa, za0, za1), (xb, zb0, zb1) = rows[k], rows[k + 1]
+                X = lambda x: 8 + sg * x
+                fa0, fa1, fb0, fb1 = za0 + sz * depth, za1 + sz * depth, zb0 + sz * depth, zb1 + sz * depth
+                quads = [([(X(xa), y0, fa0), (X(xb), y0, fb0), (X(xb), y1, fb1), (X(xa), y1, fa1)], tf, nF),          # 앞
+                         ([(X(xa), y1, fa1), (X(xb), y1, fb1), (X(xb), y1, zb1), (X(xa), y1, za1)], ts, nT),           # 위
+                         ([(X(xa), y0, za0), (X(xb), y0, zb0), (X(xb), y0, fb0), (X(xa), y0, fa0)], ts, nB)]           # 아래
+                for pts, t, nn in quads:
+                    q = [(m.add_v(p), t, nn) for p in pts]
+                    if (sg * sz) < 0:
+                        q = q[::-1]
+                    m.face(mat, q)
+            for (x, z0_, z1_), dirx in ((rows[0], -1), (rows[-1], 1)):          # 양 끝 막음
+                nE = m.add_vn((sg * dirx, 0, 0))
+                pts = [(8 + sg * x, y0, z0_), (8 + sg * x, y0, z0_ + sz * depth), (8 + sg * x, y1, z1_ + sz * depth), (8 + sg * x, y1, z1_)]
+                q = [(m.add_v(p), ts, nE) for p in pts]
+                if (sg * dirx * sz) > 0:
+                    q = q[::-1]
+                m.face(mat, q)
+        return True
+
+    def tube_z(self, m, cx, cy, z0, z1, r, uvo, uvi, n=20, wall=0.12, sx=1.0):
+        """z 축 원통 (배기구 등): 바깥 · 안쪽 벽 + 끝 고리. sx = 가로 늘림 (타원)"""
+        from meshcar import norm
+        to, ti = m.add_vt(uvo), m.add_vt(uvi)
+        ring = lambda rr, z, k: (cx + rr * sx * math.cos(2 * math.pi * k / n), cy + rr * math.sin(2 * math.pi * k / n), z)
+        for k in range(n):
+            a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+            n0, n1 = m.add_vn(norm((math.cos(a0), math.sin(a0), 0))), m.add_vn(norm((math.cos(a1), math.sin(a1), 0)))
+            m.face('b', [(m.add_v(ring(r, z0, k)), to, n0), (m.add_v(ring(r, z0, k + 1)), to, n1), (m.add_v(ring(r, z1, k + 1)), to, n1), (m.add_v(ring(r, z1, k)), to, n0)][::-1])
+            ri = r - wall
+            m.face('b', [(m.add_v(ring(ri, z0, k)), ti, n0), (m.add_v(ring(ri, z0, k + 1)), ti, n1), (m.add_v(ring(ri, z1, k + 1)), ti, n1), (m.add_v(ring(ri, z1, k)), ti, n0)])
+            ne = m.add_vn((0, 0, 1))
+            m.face('b', [(m.add_v(ring(ri, z1, k)), to, ne), (m.add_v(ring(ri, z1, k + 1)), to, ne), (m.add_v(ring(r, z1, k + 1)), to, ne), (m.add_v(ring(r, z1, k)), to, ne)][::-1])
+        # 막힌 속 (안쪽 깊숙이 검은 판)
+        nb = m.add_vn((0, 0, 1))
+        c = (m.add_v((cx, cy, z1 - 0.5)), ti, nb)
+        for k in range(n):
+            m.face('b', [c, (m.add_v(ring(r - wall, z1 - 0.5, k + 1)), ti, nb), (m.add_v(ring(r - wall, z1 - 0.5, k)), ti, nb)])
+
+    def extrude_x(self, m, uv, prof, x0, x1, smooth=True):
+        """(y, z) 단면을 x0 → x1 로 밀어낸 막대 (날개 · 립 등). 단면은 반시계 (오른쪽(+x)에서 볼 때)"""
+        from meshcar import norm
+        t = m.add_vt(uv)
+        k = len(prof)
+        nrm = []
+        for i in range(k):
+            ya, za = prof[i - 1]; yb, zb = prof[(i + 1) % k]
+            dy, dz = yb - ya, zb - za
+            nrm.append(norm((0, -dz, dy)))
+        cen = (sum(p[0] for p in prof) / k, sum(p[1] for p in prof) / k)
+        # 법선이 바깥을 보게 (가운데에서 멀어지는 방향)
+        flip = sum((p[0] - cen[0]) * n_[1] + (p[1] - cen[1]) * n_[2] for p, n_ in zip(prof, nrm)) < 0
+        if flip:
+            nrm = [(0, -a[1], -a[2]) for a in nrm]
+        for i in range(k):
+            j = (i + 1) % k
+            (ya, za), (yb, zb) = prof[i], prof[j]
+            if smooth:
+                na, nb = m.add_vn(nrm[i]), m.add_vn(nrm[j])
+            else:
+                fn = norm((0, -(zb - za), yb - ya)); fn = (0, -fn[1], -fn[2]) if flip else fn
+                na = nb = m.add_vn(fn)
+            q = [(m.add_v((x0, ya, za)), t, na), (m.add_v((x0, yb, zb)), t, nb), (m.add_v((x1, yb, zb)), t, nb), (m.add_v((x1, ya, za)), t, na)]
+            if not flip:
+                q = q[::-1]
+            m.face('b', q)
+        for x, sgn in ((x0, -1), (x1, 1)):
+            ne = m.add_vn((sgn, 0, 0))
+            c = (m.add_v((x, cen[0], cen[1])), t, ne)
+            for i in range(k):
+                j = (i + 1) % k
+                tri = [c, (m.add_v((x, prof[i][0], prof[i][1])), t, ne), (m.add_v((x, prof[j][0], prof[j][1])), t, ne)]
+                if (sgn > 0) == (not flip):
+                    tri = tri[::-1]
+                m.face('b', tri)
+
     # ── 바퀴 ──
     rim_color = (70, 72, 78)
     rim_face = (190, 194, 200)
@@ -417,7 +558,7 @@ class Spec:
         k0 = len(m.vt)
         lathe(m, 'w', [(hw - 0.05, rim), (hw - 0.3, rim - 0.12), (hw - 0.8, rim - 0.12)], n=40, uvv=(0.97, 0.99))
         lathe(m, 'w', [(-hw + 0.8, rim - 0.12), (-hw + 0.3, rim - 0.12), (-hw + 0.05, rim)], n=40, uvv=(0.97, 0.99))
-        m.vt[k0:] = [(0.75, 0.5 + 0.25 * 0.99)] * (len(m.vt) - k0)
+        m.vt[k0:] = [(0.05, 0.1)] * (len(m.vt) - k0)     # 림 립: 림 테 색
         k1 = len(m.vt)
         lathe(m, 'w', [(hw - 0.05, rim), (-hw + 0.05, rim)], n=40)      # 림 안쪽 통 (바퀴 속이 비쳐 보이지 않게)
         lathe(m, 'w', [(-hw + 0.05, rim), (hw - 0.05, rim)], n=40)
