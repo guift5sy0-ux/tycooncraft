@@ -150,7 +150,7 @@ public class CarEntity extends VehicleEntity {
 
     @Override
     protected Vec3 seatLocal(int index) {
-        return SEATS[Math.min(index, SEATS.length - 1)];
+        return SEATS[Math.min(index, SEATS.length - 1)].add(0, skinDef().seatDy(), 0);   // v0.43.72 스킨마다 좌석 높이
     }
 
     @Override

@@ -1001,7 +1001,7 @@ def car_wagon():
     return save(name, car, name + '_wheel', R, TW, ws, wheels, kd, 'skin_kit_car_wagon', 0.34, 4396)
 
 
-BUILDERS = {'lux_sport': lux_sport, 'lux_wedge': lux_wedge, 'mini_cross': mini_cross, 'car_wagon': car_wagon}
+BUILDERS = {'lux_sport': lambda: __import__('gt3').make(), 'lux_wedge': lambda: __import__('wedge2').make(), 'mini_cross': lambda: __import__('cross2').make(), 'car_wagon': lambda: __import__('wagon2').make()}
 
 if __name__ == '__main__':
     import carpreview

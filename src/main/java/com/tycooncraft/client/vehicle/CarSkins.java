@@ -47,10 +47,10 @@ public final class CarSkins {
         skin("suv", 16.75f, 3.9f, -4.0f, 20.2f, 1.4f);
         skin("pickup", 16.75f, 3.9f, -5.6f, 23.2f, 1.4f);
         // v0.43.71 세단 모양 스킨 (tools/carskins.py 의 바퀴 위치)
-        skin("mini_cross", 15.1f, 3.2f, -1.2f, 17.0f, 1.2f);
-        skin("car_wagon", 15.85f, 3.5f, -3.75f, 19.75f, 1.35f);
-        skin("lux_sport", 16.85f, 3.45f, -5.6f, 22.0f, 1.45f);
-        skin("lux_wedge", 17.0f, 4.0f, -5.6f, 22.0f, 1.5f);
+        skin("mini_cross", 14.7f, 3.2f, -2.2f, 18.0f, 1.2f);
+        skin("car_wagon", 15.1f, 3.3f, -3.75f, 19.75f, 1.35f);
+        skin("lux_sport", 16.0f, 3.45f, -5.6f, 22.0f, 1.45f);
+        skin("lux_wedge", 15.85f, 3.7f, -5.6f, 22.0f, 1.5f);
     }
 
     /** 이 차가 지금 입은 모양 (CarSkinDefs 의 번호 → 모양). 차종 표가 없으면 차종 id 이름의 기본 모양 */
