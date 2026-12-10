@@ -28,6 +28,17 @@ public final class ModEntities {
             () -> EntityType.Builder.<CarEntity>of(CarEntity::new, MobCategory.MISC)
                     .sized(2.4f, 1.8f).clientTrackingRange(10).updateInterval(1).build("car"));
 
+    // v0.43.68 승용차: 저가형 세단 · 고가형 세단 · SUV · 픽업
+    public static final DeferredHolder<EntityType<?>, EntityType<com.tycooncraft.vehicle.PassengerCar>> CAR_MINI = car("car_mini", com.tycooncraft.vehicle.CarSpecs.MINI, 2.0f, 1.6f),
+            CAR_LUX = car("car_lux", com.tycooncraft.vehicle.CarSpecs.LUX, 2.6f, 1.7f),
+            SUV = car("suv", com.tycooncraft.vehicle.CarSpecs.SUV, 2.6f, 2.1f),
+            PICKUP = car("pickup", com.tycooncraft.vehicle.CarSpecs.PICKUP, 2.6f, 2.1f);
+
+    private static DeferredHolder<EntityType<?>, EntityType<com.tycooncraft.vehicle.PassengerCar>> car(String id, com.tycooncraft.vehicle.PassengerCar.Spec spec, float w, float h) {
+        return ENTITIES.register(id, () -> EntityType.Builder.<com.tycooncraft.vehicle.PassengerCar>of((t, l) -> new com.tycooncraft.vehicle.PassengerCar(t, l, spec), MobCategory.MISC)
+                .sized(w, h).clientTrackingRange(10).updateInterval(1).build(id));
+    }
+
     public static final DeferredHolder<EntityType<?>, EntityType<com.tycooncraft.vehicle.HellBikeEntity>> HELL_BIKE = ENTITIES.register("hell_bike",
             () -> EntityType.Builder.<com.tycooncraft.vehicle.HellBikeEntity>of(com.tycooncraft.vehicle.HellBikeEntity::new, MobCategory.MISC)
                     .sized(1.1f, 1.4f).fireImmune().clientTrackingRange(10).updateInterval(1).build("hell_bike"));

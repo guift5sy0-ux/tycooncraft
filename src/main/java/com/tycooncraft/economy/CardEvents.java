@@ -29,17 +29,19 @@ public final class CardEvents {
     public static void onDrops(LivingDropsEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer sp)) return;
         List<ItemStack> keep = new ArrayList<>();
+        int before = DROPPED_COUNT;
         e.getDrops().removeIf((ItemEntity ie) -> {
             if (!(ie.getItem().getItem() instanceof BankCardItem)) return false;
             if (sp.getRandom().nextFloat() < DROP_CHANCE) {
                 DROPPED_COUNT++;
-                sp.sendSystemMessage(Component.translatable("message.tycooncraft.card.dropped").withStyle(ChatFormatting.RED));
                 return false;
             }
             keep.add(ie.getItem().copy());
             KEPT_COUNT++;
             return true;
         });
+        if (DROPPED_COUNT > before)   // 여러 장 떨어져도 안내는 한 번
+            sp.sendSystemMessage(Component.translatable("message.tycooncraft.card.dropped").withStyle(ChatFormatting.RED));
         if (!keep.isEmpty()) KEPT.computeIfAbsent(sp.getUUID(), k -> new ArrayList<>()).addAll(keep);
     }
 

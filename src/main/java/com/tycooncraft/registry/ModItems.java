@@ -231,6 +231,11 @@ public final class ModItems {
             () -> new com.tycooncraft.vehicle.VehicleKitItem(new Item.Properties().stacksTo(1), com.tycooncraft.vehicle.VehicleEntity.KIT_BULLBAR, "tooltip.tycooncraft.kit_bullbar"));
     public static final DeferredItem<VehicleItem> CAR = ITEMS.register("car",
             () -> new VehicleItem(new Item.Properties(), ModEntities.CAR, false, "tooltip.tycooncraft.car"));
+    // v0.43.68 승용차
+    public static final DeferredItem<VehicleItem> CAR_MINI = ITEMS.register("car_mini", () -> new VehicleItem(new Item.Properties(), ModEntities.CAR_MINI, false, "tooltip.tycooncraft.car_mini")),
+            CAR_LUX = ITEMS.register("car_lux", () -> new VehicleItem(new Item.Properties(), ModEntities.CAR_LUX, false, "tooltip.tycooncraft.car_lux")),
+            SUV = ITEMS.register("suv", () -> new VehicleItem(new Item.Properties(), ModEntities.SUV, false, "tooltip.tycooncraft.suv")),
+            PICKUP = ITEMS.register("pickup", () -> new VehicleItem(new Item.Properties(), ModEntities.PICKUP, false, "tooltip.tycooncraft.pickup"));
     public static final DeferredItem<VehicleItem> HELL_BIKE = ITEMS.register("hell_bike",
             () -> new VehicleItem(new Item.Properties().fireResistant(), ModEntities.HELL_BIKE, false, "tooltip.tycooncraft.hell_bike"));
     public static final DeferredItem<VehicleItem> LOCOMOTIVE = ITEMS.register("locomotive",

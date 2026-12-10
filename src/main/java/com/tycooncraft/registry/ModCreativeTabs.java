@@ -26,7 +26,11 @@ public final class ModCreativeTabs {
                     .icon(() -> new ItemStack(ModItems.HELICOPTER.get()))
                     .withTabsBefore(MAIN.getId())
                     .displayItems((params, out) -> {
+                        out.accept(ModItems.CAR_MINI.get());
                         out.accept(ModItems.CAR.get());
+                        out.accept(ModItems.CAR_LUX.get());
+                        out.accept(ModItems.SUV.get());
+                        out.accept(ModItems.PICKUP.get());
                         out.accept(ModItems.HELL_BIKE.get());
                         out.accept(ModItems.HELICOPTER.get());
                         out.accept(ModItems.LOCOMOTIVE.get());

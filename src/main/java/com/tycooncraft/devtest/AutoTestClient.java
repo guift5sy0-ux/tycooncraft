@@ -351,6 +351,7 @@ public final class AutoTestClient {
         if (System.getenv("TC_VWBONLY") != null && phaseT < 8236) phaseT = 8236;
         if (System.getenv("TC_XONLY") != null && phaseT < 8294) phaseT = 8294;
         if (System.getenv("TC_MONEYONLY") != null && phaseT < 8312) phaseT = 8312;
+        if (System.getenv("TC_CARONLY") != null && phaseT < 8344) phaseT = 8344;
         if (System.getenv("TC_PRICEDUMP") != null && phaseT < 9000) {   // 가격표 뽑기만 하고 끝
             if (phaseT == 0) { phaseT = 1; return; }
             try { System.out.println("[AUTOTEST] pricedump " + com.tycooncraft.blackmarket.PriceDump.dump(java.nio.file.Path.of("price_dump.tsv").toAbsolutePath()).toAbsolutePath()); }
@@ -362,6 +363,12 @@ public final class AutoTestClient {
         if (System.getenv("TC_BANKONLY") != null) { if (phaseT < 2668) phaseT = 2668; else if (phaseT > 2730 && phaseT < 2959) phaseT = 2959; }
         if (System.getenv("TC_SAWONLY") != null && phaseT > 4212 && phaseT < 4556) phaseT = 4556;
         if (System.getenv("TC_POWONLY") != null && phaseT < 4078) phaseT = 4078;
+        if (phaseT >= 8358 && phaseT < 8436 + 300 && hill != null && (phaseT - 8350) % 100 >= 8 && (phaseT - 8350) % 100 < 86) {   // v0.43.68 승용차 주행: 옆에서 보며 기록
+            int run = (phaseT - 8350) / 100, r = (phaseT - 8350) % 100;
+            if (r % 4 == 0) hillLog(mc, "c" + run);
+            camAt(mc, hillVeh, 7.5, 1.4, 0);
+            if (r == 30 || r == 60) shot(mc, "car" + run + "_hill" + r);
+        }
         if (phaseT >= 7728 && phaseT < 8163 && hill != null) {   // v0.43.51 언덕 주행 중: 기록·장면 (판마다 110틱)
             int run = (phaseT - 7723) / 110, r = (phaseT - 7723) % 110;
             if (r >= 5 && r < 104) {
@@ -1640,7 +1647,25 @@ public final class AutoTestClient {
             case 8336 -> shot(mc, "money_bank");
             case 8337 -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             case 8340 -> { mc.setScreen(null); serverKeep(mc, MoneyTest::pickupCheck); }
-            case 8346 -> next(12);
+            // ── v0.43.68 승용차 4종: 판마다 100틱 (8350 + 100r): 타기 → 앞으로 80틱 → 트렁크 → 부수기 ──
+            case 8346 -> serverKeep(mc, sp -> { sp.setInvulnerable(true); sp.serverLevel().setDayTime(6000); hill = null; hillCourse(sp); });
+            case 8350, 8450, 8550, 8650 -> { int run = (phaseT - 8350) / 100; serverKeep(mc, sp -> { CarTest.clearRide(sp);
+                sp.teleportTo(hill.getX() + 0.5, hill.getY(), hill.getZ() + 0.5); hillSpawn(sp, CarTest.types().get(run)); }); }
+            case 8352, 8452, 8552, 8652, 8353, 8453, 8553, 8653 -> camAt(mc, hillVeh, -4.6, 1.8, 4.6);
+            case 8354, 8454, 8554, 8654 -> shot(mc, "car" + (phaseT - 8350) / 100 + "_front");
+            case 8355, 8455, 8555, 8655 -> camAt(mc, hillVeh, 4.6, 1.6, -4.4);
+            case 8356, 8456, 8556, 8656 -> shot(mc, "car" + (phaseT - 8350) / 100 + "_rear");
+            case 8357, 8457, 8557, 8657 -> { sideCam(mc, false, 0); o.setCameraType(CameraType.FIRST_PERSON); mc.player.setYRot(0); mc.player.setXRot(0); key(o.keyUp, true); }
+            case 8436, 8536, 8636, 8736 -> { key(o.keyUp, false); sideCam(mc, false, 0); hillLog(mc, "end" + (phaseT - 8350) / 100);
+                System.out.println("[AUTOTEST] v4368 run" + (phaseT - 8350) / 100 + " snaps=" + com.tycooncraft.vehicle.VehicleEntity.snaps + " stepSlows=" + com.tycooncraft.vehicle.VehicleEntity.stepSlows); }
+            case 8440, 8540, 8640, 8740 -> serverKeep(mc, CarTest::storage);
+            case 8444, 8544, 8644, 8744 -> { if (mc.screen != null) shot(mc, "car" + (phaseT - 8350) / 100 + "_trunk"); }
+            case 8446, 8546, 8646, 8746 -> { mc.setScreen(null); serverKeep(mc, CarTest::storageBreak); }
+            case 8752 -> serverKeep(mc, CarTest::lineup);
+            case 8760 -> { o.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = true; }
+            case 8768 -> { shot(mc, "car_lineup"); mc.options.hideGui = false; }
+            case 8770 -> serverKeep(mc, CarTest::lineupClear);
+            case 8774 -> next(12);
             default -> {
             }
         }

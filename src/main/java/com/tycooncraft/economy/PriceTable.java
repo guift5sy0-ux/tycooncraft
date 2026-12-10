@@ -240,6 +240,10 @@ public final class PriceTable {
             p.put(ModItems.TANK.get(), 9000.0);
             p.put(ModItems.FIGHTER_JET.get(), 12000.0);
             p.put(ModItems.CAR.get(), 2000.0);
+            p.put(ModItems.CAR_MINI.get(), 1000.0);   // v0.43.68
+            p.put(ModItems.CAR_LUX.get(), 4400.0);
+            p.put(ModItems.SUV.get(), 3200.0);
+            p.put(ModItems.PICKUP.get(), 3000.0);
             p.put(ModItems.LOCOMOTIVE.get(), 4000.0);
             p.put(ModItems.HELICOPTER.get(), 5500.0);
             // v0.16 산업 체인

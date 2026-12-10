@@ -106,7 +106,7 @@ public class CarEntity extends VehicleEntity {
     /** 세단·화물차는 보호구를 달 수 있음 (갱단 트럭 같은 하위 몹 차량 제외) */
     @Override
     public boolean acceptsKits() {
-        return getClass() == CarEntity.class || this instanceof TruckEntity;
+        return getClass() == CarEntity.class || this instanceof TruckEntity || this instanceof PassengerCar;
     }
 
     protected double kitSpeed() {

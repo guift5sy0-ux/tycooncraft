@@ -73,6 +73,8 @@ public final class VehicleClient {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.CAR.get(), CarRenderer::new);
+        for (var t : java.util.List.of(ModEntities.CAR_MINI, ModEntities.CAR_LUX, ModEntities.SUV, ModEntities.PICKUP))
+            event.registerEntityRenderer(t.get(), PassengerCarRenderer::new);   // v0.43.68
         event.registerEntityRenderer(ModEntities.TRUCK.get(), TruckRenderer::new);
         event.registerEntityRenderer(ModEntities.HELL_BIKE.get(), HellBikeRenderer::new);
         event.registerEntityRenderer(ModEntities.HELICOPTER.get(), HelicopterRenderer::new);
@@ -117,6 +119,7 @@ public final class VehicleClient {
     @SubscribeEvent
     public static void models(ModelEvent.RegisterAdditional event) {
         for (ModelResourceLocation id : VehicleModels.ALL) event.register(id);
+        for (ModelResourceLocation id : CarSkins.MODELS) event.register(id);   // v0.43.68 승용차 모양
     }
 
     @SubscribeEvent

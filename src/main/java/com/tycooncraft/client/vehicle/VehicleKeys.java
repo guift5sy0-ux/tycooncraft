@@ -71,6 +71,7 @@ public final class VehicleKeys {
         if (v instanceof HelicopterEntity) event.setDistance(Math.max(event.getDistance(), 12f));
         else if (v instanceof LocomotiveEntity) event.setDistance(Math.max(event.getDistance(), 8f));
         else if (v instanceof com.tycooncraft.vehicle.TruckEntity) event.setDistance(Math.max(event.getDistance(), 10f));   // v0.43.50 화물차는 길어서 더 뒤로
+        else if (v instanceof com.tycooncraft.vehicle.PassengerCar pc && pc.getBbHeight() > 2f) event.setDistance(Math.max(event.getDistance(), 8f));
         else if (v instanceof CarEntity) event.setDistance(Math.max(event.getDistance(), 7f));
         else if (v instanceof com.tycooncraft.vehicle.TankEntity) event.setDistance(Math.max(event.getDistance(), 10f));
         else if (v instanceof com.tycooncraft.vehicle.JetEntity) event.setDistance(Math.max(event.getDistance(), 15f * com.tycooncraft.vehicle.JetEntity.S));

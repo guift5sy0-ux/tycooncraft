@@ -38,7 +38,11 @@ public final class VehicleCrafting {
                     jet = ModItems.JET_ENGINE.get(), plate = ModItems.STEEL_PLATE.get(), rod = ModItems.STEEL_ROD.get();
             List<Recipe> l = new ArrayList<>();
             // 0 차량
+            l.add(r(ModItems.CAR_MINI.get(), 1, chassis, 1, ModItems.ENGINE.get(), 1, susp, 1, ModItems.WHEEL.get(), 4, Items.GLASS, 1));
             l.add(r(ModItems.CAR.get(), 1, chassis, 1, ModItems.ENGINE.get(), 1, trans, 1, susp, 1, ModItems.WHEEL.get(), 4, Items.GLASS, 1));
+            l.add(r(ModItems.CAR_LUX.get(), 1, chassis, 1, heavy, 1, trans, 1, susp, 2, ecu, 1, ModItems.WHEEL.get(), 4, Items.GLASS, 2, Items.LEATHER, 2, Items.GOLD_INGOT, 2));
+            l.add(r(ModItems.SUV.get(), 1, chassis, 2, heavy, 1, trans, 1, susp, 2, ModItems.WHEEL.get(), 5, Items.GLASS, 2, Items.CHEST, 1));
+            l.add(r(ModItems.PICKUP.get(), 1, chassis, 2, heavy, 1, trans, 1, susp, 2, ModItems.WHEEL.get(), 4, Items.GLASS, 1, Items.CHEST, 1));
             l.add(r(ModItems.TRUCK.get(), 1, chassis, 2, heavy, 1, trans, 1, susp, 2, ModItems.WHEEL.get(), 3, Items.CHEST, 1));
             l.add(r(ModItems.HELICOPTER.get(), 1, chassis, 1, heavy, 2, rotor, 1, ecu, 2, glass, 1));
             l.add(r(ModItems.TANK.get(), 1, chassis, 2, heavy, 2, track, 2, ModItems.KIT_PLATES.get(), 2, ModItems.GUN_BARREL.get(), 2, ecu, 2, glass, 2, Items.NETHERITE_INGOT, 1));
