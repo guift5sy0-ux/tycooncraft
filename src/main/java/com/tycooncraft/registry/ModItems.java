@@ -236,6 +236,15 @@ public final class ModItems {
             CAR_LUX = ITEMS.register("car_lux", () -> new VehicleItem(new Item.Properties(), ModEntities.CAR_LUX, false, "tooltip.tycooncraft.car_lux")),
             SUV = ITEMS.register("suv", () -> new VehicleItem(new Item.Properties(), ModEntities.SUV, false, "tooltip.tycooncraft.suv")),
             PICKUP = ITEMS.register("pickup", () -> new VehicleItem(new Item.Properties(), ModEntities.PICKUP, false, "tooltip.tycooncraft.pickup"));
+    // v0.43.71 세단 모양 스킨 키트
+    public static final DeferredItem<com.tycooncraft.vehicle.CarSkinKitItem> SKIN_KIT_MINI_CROSS = skinKit("mini_cross", "car_mini"),
+            SKIN_KIT_CAR_WAGON = skinKit("car_wagon", "car"),
+            SKIN_KIT_LUX_SPORT = skinKit("lux_sport", "car_lux"),
+            SKIN_KIT_LUX_WEDGE = skinKit("lux_wedge", "car_lux");
+
+    private static DeferredItem<com.tycooncraft.vehicle.CarSkinKitItem> skinKit(String skin, String target) {
+        return ITEMS.register("skin_kit_" + skin, () -> new com.tycooncraft.vehicle.CarSkinKitItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON), target, skin));
+    }
     public static final DeferredItem<VehicleItem> HELL_BIKE = ITEMS.register("hell_bike",
             () -> new VehicleItem(new Item.Properties().fireResistant(), ModEntities.HELL_BIKE, false, "tooltip.tycooncraft.hell_bike"));
     public static final DeferredItem<VehicleItem> LOCOMOTIVE = ITEMS.register("locomotive",

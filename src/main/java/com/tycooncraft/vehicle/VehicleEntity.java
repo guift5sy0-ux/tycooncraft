@@ -66,6 +66,11 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
 
     public abstract Item dropItem();
 
+    /** 회수할 때 나오는 아이템 (v0.43.71 승용차는 스킨 정보를 담음) */
+    public ItemStack dropStack() {
+        return new ItemStack(dropItem());
+    }
+
     /** 조종하는 쪽(운전자 클라이언트 / 무인일 땐 서버)에서 속도와 방향을 정한다 */
     protected abstract void drive(VehicleHooks.Input in, boolean hasFuel);
 
@@ -540,7 +545,7 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
         if (getDamage() >= effMaxHealth()) {
             ejectPassengers();
             if (melee) {
-                spawnAtLocation(new ItemStack(dropItem()));
+                spawnAtLocation(dropStack());
                 for (VehicleKitItem k : VehicleKitItem.all()) if (hasKit(k.bit)) spawnAtLocation(new ItemStack(k));   // 회수하면 보호구도 돌려받음
             } else {
                 level().explode(this, getX(), getY() + 0.6, getZ(), 2.5f, Level.ExplosionInteraction.NONE);

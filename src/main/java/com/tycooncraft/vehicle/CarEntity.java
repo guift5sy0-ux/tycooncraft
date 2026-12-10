@@ -25,6 +25,124 @@ public class CarEntity extends VehicleEntity {
         super(type, level);
     }
 
+    // ── v0.43.71 모양 스킨: 지금 입은 번호(동기화) + 해금된 번호들(비트) ──
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> SKIN =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(CarEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    private int skinsOwned = 1;
+    public static int skinCycles;
+
+    @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SKIN, 0);
+    }
+
+    public int skin() {
+        return entityData.get(SKIN);
+    }
+
+    public int skinsOwned() {
+        return skinsOwned;
+    }
+
+    public CarSkinDefs.Def skinDef() {
+        var l = CarSkinDefs.of(getType());
+        int i = skin();
+        return i >= 0 && i < l.size() ? l.get(i) : CarSkinDefs.NONE;
+    }
+
+    /** 스킨 바꾸기 (체력 비율은 그대로) */
+    public void setSkin(int i) {
+        float frac = 1f - getDamage() / effMaxHealth();
+        entityData.set(SKIN, i);
+        setDamage(effMaxHealth() * (1 - frac));
+    }
+
+    /** 다음 해금된 스킨으로 (H) */
+    public void cycleSkin(net.minecraft.world.entity.player.Player p) {
+        var l = CarSkinDefs.of(getType());
+        if (l.size() < 2 || Integer.bitCount(skinsOwned) < 2) {
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.tycooncraft.skin.none"), true);
+            return;
+        }
+        int i = skin();
+        do i = (i + 1) % l.size(); while ((skinsOwned & (1 << i)) == 0);
+        setSkin(i);
+        skinCycles++;
+        level().playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_NETHERITE.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.8f, 1.3f);
+        p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.tycooncraft.skin.changed",
+                net.minecraft.network.chat.Component.translatable(l.get(i).nameKey()), Integer.bitCount(skinsOwned & ((2 << i) - 1)), Integer.bitCount(skinsOwned)), true);
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResult interact(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        var stack = player.getItemInHand(hand);
+        if (stack.getItem() instanceof CarSkinKitItem kit) {
+            if (!level().isClientSide) {
+                int i = CarSkinDefs.index(getType(), kit.skin);
+                if (i < 0 || !kit.target.equals(net.minecraft.world.entity.EntityType.getKey(getType()).getPath())) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.tycooncraft.skin.wrong_car",
+                            net.minecraft.network.chat.Component.translatable("entity.tycooncraft." + kit.target)), true);
+                } else if ((skinsOwned & (1 << i)) != 0) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.tycooncraft.skin.already"), true);
+                } else {
+                    skinsOwned |= 1 << i;
+                    setSkin(i);
+                    if (!player.getAbilities().instabuild) stack.shrink(1);
+                    CarSkinKitItem.applied++;
+                    level().playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.SMITHING_TABLE_USE, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 1f);
+                    level().playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, net.minecraft.sounds.SoundSource.NEUTRAL, 0.5f, 1.4f);
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.tycooncraft.skin.applied",
+                            net.minecraft.network.chat.Component.translatable(CarSkinDefs.of(getType()).get(i).nameKey())), true);
+                }
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        return super.interact(player, hand);
+    }
+
+    /** 아이템으로 회수해도 스킨 유지 */
+    @Override
+    public net.minecraft.world.item.ItemStack dropStack() {
+        var st = super.dropStack();
+        if (skinsOwned > 1 || skin() != 0) {
+            var tag = new net.minecraft.nbt.CompoundTag();
+            tag.putInt("Skin", skin());
+            tag.putInt("Skins", skinsOwned);
+            st.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        }
+        return st;
+    }
+
+    @Override
+    public net.minecraft.world.item.ItemStack getPickResult() {
+        return dropStack();
+    }
+
+    /** 놓을 때 아이템의 스킨 정보 읽기 */
+    public void readItem(net.minecraft.world.item.ItemStack st) {
+        var cd = st.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (cd == null) return;
+        var tag = cd.copyTag();
+        skinsOwned = tag.getInt("Skins") | 1;
+        int i = tag.getInt("Skin");
+        entityData.set(SKIN, (skinsOwned & (1 << i)) != 0 && i < Math.max(1, CarSkinDefs.of(getType()).size()) ? i : 0);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        skinsOwned = tag.getInt("Skins") | 1;
+        entityData.set(SKIN, tag.getInt("Skin"));
+    }
+
+    @Override
+    protected void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Skins", skinsOwned);
+        tag.putInt("Skin", skin());
+    }
+
     @Override
     protected int seats() {
         return 4;

@@ -15,7 +15,7 @@ def jit(c, n=0.025):
     return shade(c, 1 + random.uniform(-n, n))
 
 
-def world_painter(fn, part, face, f, t, fp):
+def world_painter(fn, part, face, f, t, fp, edges=True):
     """상자 면의 픽셀 (x,y) → 월드 좌표 → fn(part, face, X, Y, Z)"""
     x0, y0, z0 = f
     x1, y1, z1 = t
@@ -42,7 +42,7 @@ def world_painter(fn, part, face, f, t, fp):
             return (0, 0, 0, 0)
         if len(c) == 3:
             c = c + (255,)
-        if edge and part not in ('glass', 'light', 'tire', 'none'):
+        if edges and edge and part not in ('glass', 'light', 'tire', 'none'):
             c = shade(c, 0.9) if face != 'up' else shade(c, 1.04)
         return c
     return p
@@ -53,12 +53,13 @@ class Model:
         self.fn = fn
         self.boxes = []
 
-    def add(self, part, f, t, rot=None, faces=None, fn=None):
+    def add(self, part, f, t, rot=None, faces=None, fn=None, edges=True):
         """faces: 그릴 면만 (None = 전부)"""
         b = {'n': part + str(len(self.boxes)), 'f': [round(v, 4) for v in f], 't': [round(v, 4) for v in t], 'part': part}
         if rot:
             b['r'] = rot
         b['faces'] = faces
+        b['edges'] = edges
         b['fn'] = fn or self.fn
         self.boxes.append(b)
         return b
@@ -70,7 +71,7 @@ class Model:
             for face in ('north', 'south', 'east', 'west', 'up', 'down'):
                 if b['faces'] is not None and face not in b['faces']:
                     continue
-                c[face] = world_painter(b['fn'], b['part'], face, b['f'], b['t'], fp)
+                c[face] = world_painter(b['fn'], b['part'], face, b['f'], b['t'], fp, b.get('edges', True))
             nb = {'n': b['n'], 'f': b['f'], 't': b['t'], 'c': c}
             if 'r' in b:
                 nb['r'] = b['r']
@@ -110,9 +111,25 @@ def wheel(name, R, W, style, seed=1, size=256, fp=8):
                 return jit(shade(style['rim'], 0.8 if ring else 1.0), 0.02)
             sa = (a / (2 * math.pi) * n) % 1
             width = style.get('spoke_w', 0.16) * (1.25 - 0.5 * d / rim_r)
-            if sa < width or sa > 1 - width:
+            if style.get('split'):   # 겹 스포크: 스포크 하나가 두 줄로 갈라짐
+                off = width * 1.05
+                on = abs(sa - off) < width * 0.55 or abs(sa - (1 - off)) < width * 0.55 or d < rim_r * 0.55 and (sa < width or sa > 1 - width)
+            else:
+                on = sa < width or sa > 1 - width
+            if on:
                 lit = 1.08 if dy > 0 else 0.92
-                return jit(shade(style['rim'], lit), 0.015)
+                c = style['rim']
+                if style.get('machined') and d > rim_r * 0.55:   # 절삭 면
+                    c = style['machined']
+                return jit(shade(c, lit), 0.015)
+            # 스포크 사이: 브레이크 캘리퍼 · 디스크
+            cal = style.get('caliper')
+            if cal and math.pi * 0.55 < (a % (2 * math.pi)) < math.pi * 0.95 and d > rim_r * 0.5:
+                return jit(cal, 0.03)
+            if style.get('disc') and d > rim_r * 0.42:
+                if (int(d * 6) + int(a * 14)) % 7 == 0:
+                    return jit((30, 30, 32), 0.02)
+                return jit(style['disc'], 0.04)
             return jit(style['rim_d'], 0.02)
         if d < rim_r + 0.28:
             return jit(shade(style['rim'], 0.85), 0.02)   # 림 턱

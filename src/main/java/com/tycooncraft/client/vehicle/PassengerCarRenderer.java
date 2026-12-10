@@ -3,7 +3,7 @@ package com.tycooncraft.client.vehicle;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.tycooncraft.vehicle.PassengerCar;
+import com.tycooncraft.vehicle.CarEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -11,8 +11,8 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** v0.43.68 승용차 공용 렌더러: 모양은 CarSkins 에서 (차체 + 바퀴 4개 굴러감·앞바퀴 조향 + 보호구), 돌 때 차체만 살짝 기울어짐 */
-public class PassengerCarRenderer extends EntityRenderer<PassengerCar> {
+/** v0.43.68 승용차 공용 렌더러 (v0.43.71 세단 S 포함, 모양 스킨): 모양은 CarSkins 에서 (차체 + 바퀴 4개 굴러감·앞바퀴 조향 + 보호구), 돌 때 차체만 살짝 기울어짐 */
+public class PassengerCarRenderer extends EntityRenderer<CarEntity> {
     private static final float K = 2f;
 
     public PassengerCarRenderer(EntityRendererProvider.Context ctx) {
@@ -21,8 +21,8 @@ public class PassengerCarRenderer extends EntityRenderer<PassengerCar> {
     }
 
     @Override
-    public void render(PassengerCar car, float entityYaw, float pt, PoseStack ps, MultiBufferSource buffers, int light) {
-        CarSkins.Skin skin = CarSkins.of(car.getType(), 0);
+    public void render(CarEntity car, float entityYaw, float pt, PoseStack ps, MultiBufferSource buffers, int light) {
+        CarSkins.Skin skin = CarSkins.of(car);
         this.shadowRadius = skin.shadow();
         ps.pushPose();
         float yaw = Mth.rotLerp(pt, car.yRotO, car.getYRot());
@@ -42,7 +42,7 @@ public class PassengerCarRenderer extends EntityRenderer<PassengerCar> {
         ps.mulPose(Axis.ZP.rotationDegrees(lean));
         ps.translate(0, -0.45f, 0);
         VehicleModels.body(ps, vc, skin.body(), K, light);
-        TruckRenderer.kits(ps, vc, car, light, skin.spikes(), skin.plates(), skin.bullbar(), CarSkins.KIT_SHIFT);
+        TruckRenderer.kits(ps, vc, car, light, skin.spikes(), skin.plates(), skin.bullbar(), skin.kitShift());
         ps.popPose();
         float[][] W = skin.wheels();
         for (int i = 0; i < W.length; i++) {
@@ -60,7 +60,7 @@ public class PassengerCarRenderer extends EntityRenderer<PassengerCar> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(PassengerCar entity) {
+    public ResourceLocation getTextureLocation(CarEntity entity) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }

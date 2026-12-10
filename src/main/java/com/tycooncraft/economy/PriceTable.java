@@ -272,6 +272,9 @@ public final class PriceTable {
             p.put(Items.BLACK_WOOL, 2.5);
             p.put(Items.RED_WOOL, 2.5);
             p.put(Items.BLACK_DYE, 1.0);
+            p.put(Items.RED_DYE, 1.0);   // v0.43.71 스킨 키트 재료
+            p.put(Items.BLUE_DYE, 1.6);
+            p.put(Items.LIGHT_GRAY_DYE, 0.8);
             p.put(Items.GLASS_PANE, 0.4);
             p.put(Items.GLASS_BOTTLE, 1.0);
             p.put(Items.BRICKS, 4.0);

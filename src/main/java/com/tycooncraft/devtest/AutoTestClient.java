@@ -352,6 +352,8 @@ public final class AutoTestClient {
         if (System.getenv("TC_XONLY") != null && phaseT < 8294) phaseT = 8294;
         if (System.getenv("TC_MONEYONLY") != null && phaseT < 8312) phaseT = 8312;
         if (System.getenv("TC_CARONLY") != null && phaseT < 8344) phaseT = 8344;
+        if (System.getenv("TC_SKINSHOW") != null && phaseT < 8344) phaseT = 8344;
+        if (System.getenv("TC_SKINSHOW") != null && phaseT > 8350 && phaseT < 8752) phaseT = 8752;
         if (System.getenv("TC_PRICEDUMP") != null && phaseT < 9000) {   // 가격표 뽑기만 하고 끝
             if (phaseT == 0) { phaseT = 1; return; }
             try { System.out.println("[AUTOTEST] pricedump " + com.tycooncraft.blackmarket.PriceDump.dump(java.nio.file.Path.of("price_dump.tsv").toAbsolutePath()).toAbsolutePath()); }
@@ -1665,7 +1667,27 @@ public final class AutoTestClient {
             case 8760 -> { o.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = true; }
             case 8768 -> { shot(mc, "car_lineup"); mc.options.hideGui = false; }
             case 8770 -> serverKeep(mc, CarTest::lineupClear);
-            case 8774 -> next(12);
+            case 8772 -> { if (System.getenv("TC_SKINSHOW") != null) phaseT = 8778; }
+            // ── v0.43.71 세단 모양 스킨: 전시장 (스킨마다 14틱: 앞 · 뒤 · 옆 · 낮은 앞) → 기능 확인 ──
+            case 8780, 8800, 8820, 8840 -> serverKeep(mc, sp -> CarSkinTest.spawn(sp, (phaseT - 8780) / 20));
+            case 8784, 8785, 8786, 8804, 8805, 8806, 8824, 8825, 8826, 8844, 8845, 8846 -> { mc.options.hideGui = true; camAt(mc, hillVeh, 4.4, 1.7, 5.4); }
+            case 8787, 8807, 8827, 8847 -> shot(mc, "skin" + (phaseT - 8780) / 20 + "_a_front");
+            case 8788, 8789, 8808, 8809, 8828, 8829, 8848, 8849 -> camAt(mc, hillVeh, -4.4, 2.0, -5.6);
+            case 8790, 8810, 8830, 8850 -> shot(mc, "skin" + (phaseT - 8780) / 20 + "_b_rear");
+            case 8791, 8792, 8811, 8812, 8831, 8832, 8851, 8852 -> camAt(mc, hillVeh, 6.2, 0.9, 0.3);
+            case 8793, 8813, 8833, 8853 -> shot(mc, "skin" + (phaseT - 8780) / 20 + "_c_side");
+            case 8794, 8795, 8814, 8815, 8834, 8835, 8854, 8855 -> camAt(mc, hillVeh, -2.0, 0.6, 5.2);
+            case 8796, 8816, 8836, 8856 -> shot(mc, "skin" + (phaseT - 8780) / 20 + "_d_low");
+            case 8797, 8798, 8817, 8818, 8837, 8838, 8857, 8858 -> camAt(mc, hillVeh, 3.4, 3.6, -4.4);
+            case 8799, 8819, 8839, 8859 -> { shot(mc, "skin" + (phaseT - 8780) / 20 + "_e_top"); sideCam(mc, false, 0); mc.options.hideGui = false; }
+            case 8861 -> serverKeep(mc, sp -> { CarSkinTest.spawn(sp, 2); var c = sp.serverLevel().getEntity(hillVeh); if (c != null) sp.startRiding(c, true); });
+            case 8865 -> { o.setCameraType(CameraType.FIRST_PERSON); mc.player.setYRot(0); mc.player.setXRot(6); }
+            case 8868 -> { shot(mc, "skin_fp_gt"); var v = mc.player.getVehicle(); if (v != null) System.out.printf("[AUTOTEST] v4371 eye=%.3f (units %.2f)%n", mc.player.getEyeY() - v.getY(), (mc.player.getEyeY() - v.getY()) * 8); }
+            case 8869 -> { mc.player.setYRot(-70); }
+            case 8871 -> shot(mc, "skin_fp_gt_side");
+            case 8872 -> serverKeep(mc, sp -> { if (sp.getVehicle() != null) { var v = sp.getVehicle(); sp.stopRiding(); v.discard(); } });
+            case 8876 -> serverKeep(mc, CarSkinTest::logic);
+            case 8882 -> next(12);
             default -> {
             }
         }

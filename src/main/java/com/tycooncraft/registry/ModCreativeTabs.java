@@ -31,6 +31,8 @@ public final class ModCreativeTabs {
                         out.accept(ModItems.CAR_LUX.get());
                         out.accept(ModItems.SUV.get());
                         out.accept(ModItems.PICKUP.get());
+                        for (var k : java.util.List.of(ModItems.SKIN_KIT_MINI_CROSS, ModItems.SKIN_KIT_CAR_WAGON, ModItems.SKIN_KIT_LUX_SPORT, ModItems.SKIN_KIT_LUX_WEDGE))
+                            out.accept(k.get());
                         out.accept(ModItems.HELL_BIKE.get());
                         out.accept(ModItems.HELICOPTER.get());
                         out.accept(ModItems.LOCOMOTIVE.get());

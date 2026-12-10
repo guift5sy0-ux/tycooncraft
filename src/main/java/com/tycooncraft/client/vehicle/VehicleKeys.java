@@ -32,6 +32,8 @@ public final class VehicleKeys {
             wasDown = false;
             return;
         }
+        while (VehicleKeyBinds.CAR_SKIN.consumeClick())   // v0.43.71 H: 다음 스킨
+            if (mc.player.getVehicle() instanceof CarEntity) PacketDistributor.sendToServer(com.tycooncraft.network.CarSkinPayload.INSTANCE);
         Entity v = mc.player.getVehicle();
         boolean horn = v instanceof CarEntity || v instanceof LocomotiveEntity;
         boolean down = horn && mc.options.keyJump.isDown();

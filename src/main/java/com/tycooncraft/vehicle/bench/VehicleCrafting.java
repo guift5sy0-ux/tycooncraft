@@ -61,6 +61,11 @@ public final class VehicleCrafting {
             l.add(r(ModItems.KIT_SPIKES.get(), 1, Items.IRON_INGOT, 3, rod, 2, plate, 3));
             l.add(r(ModItems.KIT_PLATES.get(), 1, plate, 8, Items.IRON_BLOCK, 1));
             l.add(r(ModItems.KIT_BULLBAR.get(), 1, rod, 5, Items.IRON_BARS, 2));
+            // 3 v0.43.71 세단 모양 스킨 키트 (보호구 탭)
+            l.add(r(ModItems.SKIN_KIT_MINI_CROSS.get(), 1, plate, 4, ModItems.WHEEL.get(), 1, ModItems.RUBBER.get(), 2, Items.BLUE_DYE, 2, rod, 2));
+            l.add(r(ModItems.SKIN_KIT_CAR_WAGON.get(), 1, plate, 5, Items.GLASS, 3, rod, 2, Items.LIGHT_GRAY_DYE, 2));
+            l.add(r(ModItems.SKIN_KIT_LUX_SPORT.get(), 1, plate, 4, ecu, 1, ModItems.RUBBER.get(), 3, Items.RED_DYE, 3, Items.BLACK_DYE, 1));
+            l.add(r(ModItems.SKIN_KIT_LUX_WEDGE.get(), 1, plate, 8, Items.IRON_BLOCK, 2, Items.GLOWSTONE_DUST, 2, ecu, 1));
             recipes = List.copyOf(l);
         }
         return recipes;
@@ -70,7 +75,7 @@ public final class VehicleCrafting {
     public static int category(Recipe rc) {
         Item it = rc.result().getItem();
         if (it instanceof com.tycooncraft.vehicle.VehicleItem) return 0;
-        if (it instanceof com.tycooncraft.vehicle.VehicleKitItem) return 2;
+        if (it instanceof com.tycooncraft.vehicle.VehicleKitItem || it instanceof com.tycooncraft.vehicle.CarSkinKitItem) return 2;
         return 1;
     }
 

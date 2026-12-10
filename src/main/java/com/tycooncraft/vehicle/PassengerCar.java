@@ -60,7 +60,7 @@ public class PassengerCar extends CarEntity {
 
     @Override
     protected Vec3 seatLocal(int index) {
-        return spec.seats()[Math.min(index, spec.seats().length - 1)];
+        return spec.seats()[Math.min(index, spec.seats().length - 1)].add(0, skinDef().seatDy(), 0);
     }
 
     @Override
@@ -75,7 +75,7 @@ public class PassengerCar extends CarEntity {
 
     @Override
     public float maxHealth() {
-        return spec.hp();
+        return spec.hp() * skinDef().health();
     }
 
     @Override
@@ -85,7 +85,7 @@ public class PassengerCar extends CarEntity {
 
     @Override
     protected double maxSpeed() {
-        return spec.maxSpeed() * kitSpeed();
+        return spec.maxSpeed() * kitSpeed() * skinDef().speed();   // v0.43.71 GT 스포츠 스킨만 빠름
     }
 
     @Override

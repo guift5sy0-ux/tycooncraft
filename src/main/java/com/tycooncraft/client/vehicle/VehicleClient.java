@@ -48,6 +48,7 @@ public final class VehicleClient {
     public static void keys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
         event.register(VehicleKeyBinds.DESCEND);
         event.register(VehicleKeyBinds.CAM_TILT);
+        event.register(VehicleKeyBinds.CAR_SKIN);
         event.register(com.tycooncraft.client.gun.GunInput.RELOAD);
         event.register(com.tycooncraft.client.gun.GunInput.FIRE_MODE);
         event.register(com.tycooncraft.client.gun.GunInput.ATTACH);
@@ -72,7 +73,7 @@ public final class VehicleClient {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.CAR.get(), CarRenderer::new);
+        event.registerEntityRenderer(ModEntities.CAR.get(), PassengerCarRenderer::new);   // v0.43.71 세단 S 도 모양 표로
         for (var t : java.util.List.of(ModEntities.CAR_MINI, ModEntities.CAR_LUX, ModEntities.SUV, ModEntities.PICKUP))
             event.registerEntityRenderer(t.get(), PassengerCarRenderer::new);   // v0.43.68
         event.registerEntityRenderer(ModEntities.TRUCK.get(), TruckRenderer::new);

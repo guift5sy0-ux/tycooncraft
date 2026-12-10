@@ -521,6 +521,8 @@ public final class StructureBuilder {
             case "trader.tycooncraft.vehicle" -> List.of(
                     offer(ir, 6, ModItems.FUEL_CANISTER.get(), 2), offer(ir, 4, ModItems.WHEEL.get(), 4), offer(go, 9, ModItems.ENGINE.get(), 1),
                     offer(ir, 6, ModItems.STEEL_PLATE.get(), 8), offer(em, 1, ModItems.CAR_MINI.get(), 1), offer(em, 1, ModItems.CAR.get(), 1), offer(em, 2, ModItems.SUV.get(), 1),
+                    offer(em, 1, ModItems.SKIN_KIT_MINI_CROSS.get(), 1), offer(em, 1, ModItems.SKIN_KIT_CAR_WAGON.get(), 1),
+                    offer(em, 2, ModItems.SKIN_KIT_LUX_SPORT.get(), 1), offer(em, 2, ModItems.SKIN_KIT_LUX_WEDGE.get(), 1),
                     offer(em, 2, ModItems.LOCOMOTIVE.get(), 1), offer(em, 3, ModItems.HELICOPTER.get(), 1), offer(go, 6, ModItems.DRONE.get(), 1),
                     offer(ir, 4, Items.RAIL, 32), offer(go, 1, Items.POWERED_RAIL, 16), offer(ir, 8, Items.MINECART, 1),
                     offer(go, 3, ModItems.SHIP_MOTOR.get(), 1), offer(go, 2, ModItems.SHIP_HELM.get(), 1), offer(ir, 6, ModItems.SHIP_FLOAT.get(), 4),

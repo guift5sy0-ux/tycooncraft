@@ -65,6 +65,7 @@ public class VehicleItem extends Item {
                 if (e instanceof VehicleEntity ve) ve.setFuel(ve.maxFuel());
                 else if (e instanceof LocomotiveEntity loco) loco.setFuel(loco.maxFuel());
             }
+            if (e instanceof CarEntity car) car.readItem(ctx.getItemInHand());   // v0.43.71 스킨 유지
             level.addFreshEntity(e);
             ctx.getItemInHand().consume(1, player);
         }
@@ -74,5 +75,18 @@ public class VehicleItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable(tip).withStyle(net.minecraft.ChatFormatting.GRAY));
+        var cd = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);   // v0.43.71 스킨
+        if (cd != null && cd.copyTag().contains("Skins")) {
+            var defs = CarSkinDefs.of(type.get());
+            int owned = cd.copyTag().getInt("Skins"), cur = cd.copyTag().getInt("Skin");
+            net.minecraft.network.chat.MutableComponent names = Component.empty();
+            boolean first = true;
+            for (int i = 0; i < defs.size(); i++) if ((owned & (1 << i)) != 0) {
+                if (!first) names.append(", ");
+                first = false;
+                names.append(Component.translatable(defs.get(i).nameKey()).withStyle(i == cur ? net.minecraft.ChatFormatting.GOLD : net.minecraft.ChatFormatting.GRAY));
+            }
+            lines.add(Component.translatable("tooltip.tycooncraft.car_skins", names).withStyle(net.minecraft.ChatFormatting.DARK_AQUA));
+        }
     }
 }

@@ -96,6 +96,8 @@ def make(S):
         if part == 'roof_glass':
             return glass_col(X, Y, Z, yr, yb, 1, (30, 40, 52))
         # ── 차체 도장 ──
+        if part == 'paint' and face == 'up' and S.get('stripe') and abs(abs(X - 8) - S['stripe'][0]) < S['stripe'][1]:
+            return jit(S['stripe'][2], 0.02)   # 레이싱 줄무늬
         c = mix(shade(P, 0.9), shade(P, 1.1), max(0, min(1, (Y - yc) / (yr - yc))))
         if face in ('east', 'west'):
             for zs in seams:
@@ -218,7 +220,7 @@ def make(S):
             m.add('chrome', [xs - 0.1, yr - 0.65, roof_f], [xe + 0.1, yr - 0.35, roof_r])
             m.add('chrome', [xs - 0.1, yb - 0.1, roof_f - 2], [xe + 0.1, yb + 0.15, roof_r])
     # 지붕
-    m.add('paint', [x0 + 0.5, yr - 0.4, roof_f - 0.2], [x1 - 0.5, yr, roof_r + 0.4])
+    m.add(S.get('roof_part', 'paint'), [x0 + 0.5, yr - 0.4, roof_f - 0.2], [x1 - 0.5, yr, roof_r + 0.4])
     if S.get('sunroof'):
         m.add('roof_glass', [x0 + 3, yr - 0.05, roof_f + 1.0], [x1 - 3, yr + 0.05, roof_r - 1.2], faces=['up'])
     if S.get('roof_rails'):
@@ -300,6 +302,8 @@ def make(S):
     my = yb + 0.5
     for xs, xe in ((x0 - 1.2, x0 + 0.6), (x1 - 0.6, x1 + 1.2)):
         m.add('mirror', [xs, my, ws0 + 1.4], [xe, my + 1.2, ws0 + 2.4])
+    for e in S.get('extras', []):   # 스킨별 추가 부품 (part, from, to[, rot])
+        m.add(e[0], e[1], e[2], rot(*e[3]) if len(e) > 3 else None)
     m.build(S['name'] + '_body', size=S.get('atlas', 1024), seed=S['seed'])
     wheel(S['name'] + '_wheel', R, TW, S['wheel'], seed=S['seed'] + 1)
     wx = x0 + TW / 2 + 0.35
@@ -385,6 +389,10 @@ def tail_tall(top):
     return f
 
 
+def tail_sport(X, Y, Z):
+    return jit((255, 64, 52) if int(X * 2) % 3 else (255, 190, 170), 0.02)
+
+
 def tail_led(X, Y, Z):
     return jit((232, 40, 44) if int(Y * 4) % 2 else (150, 20, 26), 0.02)
 
@@ -460,6 +468,53 @@ SPECS = {
                           'tread': 'mud'},
                    item_scale=0.32, pv=12),
 }
+
+# ═════════════ v0.43.71 세단 모양 스킨 (성능은 차종 그대로, 스포츠카만 예외) ═════════════
+SPECS.update({
+    # 미니 → 크로스오버: 높아진 차체 · 검은 몰딩 · 루프레일 · 가는 LED 전조등 · 큰 그릴
+    'mini_cross': dict(SPECS['mini'], name='mini_cross', item='skin_kit_mini_cross', seed=4380, style='suv', paint=(58, 82, 112),
+                       x0=-0.6, x1=16.6, zf=-6.8, zr=22.2, R=3.2, TW=2.2, yc=1.9, yb=8.8, yr=13.8,
+                       ws0=1.0, ws_angle=45, roof_f=6.0, roof_r=18.4, rear_z0=19.2, rear_top=9.2, rear_window='hatch',
+                       seams=[1.8, 9.2, 15.6], handles=[6.6, 13.2], pillar_part='black', pillars=[(9.0, 9.6), (15.6, 16.2)],
+                       seat_y=5.8, face_y=(4.6, 8.4), lamp=lamp_led(8.4), lamp_w=4.6, lamp_y=(7.4, 8.4),
+                       grille=grille_suv, grille_x=3.4, grille_y=(4.8, 7.2), grille_frame=True, bumper='black', bumper_y=4.4,
+                       plate_fy=2.6, plate_ry=5.8, tail=tail_led, tail_y=(8.6, 9.6), tail_w=3.2, tail_bar=True, emblem=8.0, emblem_r=8.2,
+                       cladding=True, arch_trim=0.45, roof_rails=True, spoiler=18.4, spoiler_y=13.75, skid=True, crease=7.6, antenna=False,
+                       wheel={'rim': (70, 72, 78), 'rim_d': (30, 30, 34), 'hub': (170, 174, 180), 'spokes': 5, 'spoke_w': 0.16, 'lugs': 5, 'rim_r': 3.2 * 0.62},
+                       item_scale=0.4, pv=16),
+    # 세단 S → 왜건: 지붕이 뒤까지 길게 · 세운 뒷유리 · 루프레일 · 은색
+    'car_wagon': dict(SPECS['lux'], name='car_wagon', item='skin_kit_car_wagon', seed=4382, style='suv', paint=(150, 156, 164),
+                      chrome_belt=False, x0=-1.2, x1=17.2, zf=-11.5, zr=27.0, R=3.5, TW=2.4, wz=(-3.75, 19.75), yc=1.6, yb=8.4, yr=13.4,
+                      ws0=1.4, roof_f=6.6, roof_r=24.6, rear_z0=25.0, rear_top=8.8, rear_window='none', seams=[2.0, 10.2, 17.4],
+                      handles=[7.6, 14.8], chrome_handles=False, chrome_window=True, pillars=[(10.0, 10.6), (17.2, 17.8), (23.6, 24.6)],
+                      seat_y=5.4, seats_z=[5.8, 12.6], seat=(60, 62, 70), lamp=square_lamp(6.6, 7.8), lamp_w=4.8, lamp_y=(6.6, 7.8),
+                      grille=grille_small, grille_x=3.6, grille_y=(4.6, 6.4), grille_frame=False, bumper='paint', tail=tail_tall(12.8),
+                      tail_y=(8.0, 12.8), tail_w=1.6, tail_bar=False, rear_chrome=6.0, roof_rails=True, sunroof=False, hood_lines=False,
+                      fog=False, exhaust=[0.4], chrome_exhaust=False, crease=6.8, trunk_seam=8.4,
+                      wheel={'rim': (190, 194, 200), 'rim_d': (96, 100, 108), 'hub': (70, 72, 78), 'spokes': 6, 'spoke_w': 0.12, 'lugs': 5, 'rim_r': 3.5 * 0.62},
+                      item_scale=0.36, pv=14),
+    # 프레스티지 → 스포츠카: 낮고 넓게 · 긴 보닛 · 패스트백 · 리어 윙 · 빨강 (속도↑ 체력↓)
+    'lux_sport': dict(SPECS['lux'], name='lux_sport', item='skin_kit_lux_sport', seed=4384, paint=(196, 28, 30), tint=(30, 30, 34),
+                      chrome_belt=False, x0=-3.0, x1=19.0, zf=-14.5, zr=26.4, R=3.3, TW=3.0, wz=(-5.6, 20.2), yc=1.2, yb=7.6, yr=11.0,
+                      ws0=3.4, roof_f=7.2, roof_r=14.6, rear_z0=17.4, rear_top=8.2, rear_window='fastback', deck_y=8.2,
+                      seams=[4.0, 13.4], handles=[11.0], chrome_handles=False, chrome_window=False, pillars=[], seat_y=5.0,
+                      seats_z=[7.6, 11.4], seat=(30, 30, 34), face_y=(3.0, 6.6), lamp=lamp_led(6.3), lamp_w=4.4, lamp_y=(5.6, 6.3),
+                      grille=grille_small, grille_x=4.6, grille_y=(2.0, 4.0), grille_frame=False, bumper='black', bumper_y=2.6,
+                      plate_fy=1.4, plate_ry=3.0, tail=tail_sport, tail_y=(6.6, 7.6), tail_w=5.0, tail_bar=True, rear_chrome=5.4,
+                      spoiler=None, roof_part='black', stripe=(1.1, 0.38, (236, 236, 232)),
+                      extras=[('black', [-2.4, 0.6, -14.3], [18.4, 1.2, -12.4]),                                   # 앞 립
+                              ('black', [-3.25, 1.0, -1.4], [-2.9, 1.9, 16.0]), ('black', [18.9, 1.0, -1.4], [19.25, 1.9, 16.0]),   # 사이드 스커트
+                              ('black', [0.0, 0.6, 24.2], [16.0, 1.6, 25.9]),                                     # 디퓨저
+                              ('black', [-2.9, 6.2, 25.6], [18.9, 8.0, 25.85]),                                 # 후미등 바탕
+                              ('black', [2.4, 8.2, 23.4], [3.0, 10.2, 24.2]), ('black', [13.0, 8.2, 23.4], [13.6, 10.2, 24.2]),   # 윙 기둥
+                              ('black', [-2.2, 10.2, 22.6], [18.2, 10.6, 25.0]),                                  # 리어 윙
+                              ('black', [-2.4, 9.4, 22.6], [-2.1, 10.9, 25.0]), ('black', [18.1, 9.4, 22.6], [18.4, 10.9, 25.0]),
+                              ('black', [6.4, 7.6, -6.4], [9.6, 8.0, -3.2]),                                      # 보닛 흡기구
+                              ('black', [-3.05, 3.0, 13.6], [-2.8, 5.2, 16.2]), ('black', [18.8, 3.0, 13.6], [19.05, 5.2, 16.2])],   # 옆 흡기구 sunroof=False, antenna=False, hood_lines=False, fog=False,
+                      exhaust=[3.0, 5.0, 11.0, 13.0], chrome_exhaust=True, crease=6.0, trunk_seam=7.8, emblem=5.0, emblem_r=7.0,
+                      wheel={'rim': (40, 40, 44), 'rim_d': (16, 16, 18), 'hub': (200, 40, 40), 'spokes': 10, 'spoke_w': 0.08, 'lugs': 5, 'rim_r': 3.3 * 0.74},
+                      item_scale=0.34, pv=13),
+})
 
 
 if __name__ == '__main__':
