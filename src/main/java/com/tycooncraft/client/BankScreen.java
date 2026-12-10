@@ -232,7 +232,9 @@ public class BankScreen extends Screen {
         });
         button("gui.tycooncraft.bank.deposit_all", cx, cy + 73, 59, 14, Style.GHOST, accountW, b -> send(BankPayloads.OP_DEPOSIT, 0, 0, 0, 0, ""));
         button("gui.tycooncraft.bank.withdraw_all", cx + 61, cy + 73, 59, 14, Style.GHOST, accountW, b -> send(BankPayloads.OP_WITHDRAW, 0, 0, 0, 0, ""));
-        button("gui.tycooncraft.bank.card", cx, cy + 89, lw, 13, Style.SECONDARY, accountW, b -> send(BankPayloads.OP_CARD, 0, 0, 0, 0, ""));   // v0.43.66
+        button("gui.tycooncraft.bank.card", cx, cy + 89, 59, 13, Style.SECONDARY, accountW, b -> send(BankPayloads.OP_CARD, 0, 0, 0, 0, ""));   // v0.43.66
+        button("gui.tycooncraft.bank.card_limit", cx + 61, cy + 89, 59, 13, Style.SECONDARY, accountW,
+                b -> send(BankPayloads.OP_CARD_LIMIT, 0, 0, num(amountBox), 0, ""));   // v0.43.67 입력한 금액을 하루 한도로
 
         // ── 송금 ──
         nameBox = field(cx, cy + 10, lw, transferW, "gui.tycooncraft.bank.name_hint", 16, false);
@@ -543,7 +545,9 @@ public class BankScreen extends Screen {
         // 이자·화폐 카드
         g.drawString(font, Component.translatable("gui.tycooncraft.bank.interest"), cx + 6, cy + 109, TEXT, false);
         g.drawString(font, Component.translatable("gui.tycooncraft.bank.interest_cap", Coins.format(Bank.INTEREST_CAP)), cx + 6, cy + 119, DIM, false);
-        g.drawString(font, Component.translatable("gui.tycooncraft.bank.denoms"), cx + 6, cy + 129, DIM, false);
+        long lim = BankClient.last == null ? -1 : BankClient.last.cardLimit();
+        g.drawString(font, lim < 0 ? Component.translatable("gui.tycooncraft.bank.card_none")
+                : Component.translatable("gui.tycooncraft.bank.card_limit_show", Coins.format(lim)), cx + 6, cy + 129, lim < 0 ? DIM : 0xFF8FD3FF, false);
         var dn = Coins.denominations();
         for (int i = 0; i < dn.size(); i++) {
             g.pose().pushPose();
@@ -564,7 +568,12 @@ public class BankScreen extends Screen {
             int ly = cy + 15 + k * 12;
             if (k % 2 == 0) g.fill(rx + 3, ly - 2, rx + rw - 3, ly + 10, 0xFF20262F);
             g.fill(rx + 4, ly - 1, rx + 6, ly + 9, in ? PLUS : MINUS);
-            Component what = Component.translatable("gui.tycooncraft.bank.log." + e.type(), e.other());
+            Object other = e.other();
+            if (e.type().equals("card_other") && e.other().contains(" @ ")) {   // v0.43.67 "이름 @ 차원 X, Y, Z"
+                int at = e.other().indexOf(" @ ");
+                other = Component.literal(e.other().substring(0, at) + " @ ").append(com.tycooncraft.economy.Cards.whereText(e.other().substring(at + 3)));
+            }
+            Component what = Component.translatable("gui.tycooncraft.bank.log." + e.type(), other);
             String amt = (in ? "+" : "−") + Coins.format(e.amount());
             g.drawString(font, font.plainSubstrByWidth(what.getString(), rw - 18 - font.width(amt)), rx + 10, ly, 0xFFC9CED6, false);
             g.drawString(font, amt, rx + rw - 6 - font.width(amt), ly, in ? PLUS : MINUS, false);

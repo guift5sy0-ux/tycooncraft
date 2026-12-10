@@ -40,6 +40,6 @@ public class BankCardItem extends Item {
         }
         tip.add(Component.translatable("tooltip.tycooncraft.card.owner", Cards.name(s)).withStyle(ChatFormatting.AQUA));
         tip.add(Component.translatable("tooltip.tycooncraft.card.no", String.format("%04d", Cards.serial(s) * 7919 % 10000), Cards.serial(s)).withStyle(ChatFormatting.DARK_GRAY));
-        tip.add(Component.translatable("tooltip.tycooncraft.card.use", Coins.format(Cards.OTHERS_DAILY)).withStyle(ChatFormatting.GRAY));
+        tip.add(Component.translatable("tooltip.tycooncraft.card.use").withStyle(ChatFormatting.GRAY));
     }
 }

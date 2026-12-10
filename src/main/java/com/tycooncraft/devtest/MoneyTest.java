@@ -64,7 +64,8 @@ public final class MoneyTest {
         BankData.Account va = bd.account(other);
         va.balance = 50_000_000;
         va.cardSerial = 3;
-        va.cardSpentByOthers = 0;
+        va.cardSpent = 0;
+        va.cardLimit = Cards.DEFAULT_LIMIT;
         sp.getInventory().add(Cards.make(other, "victim", 3));
         ItemStack stolen = ItemStack.EMPTY;
         for (ItemStack s : sp.getInventory().items) if (s.is(ModItems.BANK_CARD.get()) && other.equals(Cards.owner(s))) stolen = s;
@@ -73,6 +74,20 @@ public final class MoneyTest {
         boolean over = Cards.pay(sp, 12_000_000, "test");
         boolean under = Cards.pay(sp, 9_000_000, "test");
         long victimBal = va.balance;
+        String victimLog = va.log.isEmpty() ? "" : va.log.peekFirst().other();
+        // v0.43.67 주인이 한도를 정함
+        acc.cardSerial = Math.max(1, acc.cardSerial);
+        var lr = Cards.setLimit(sp, 5_000_050);
+        long ownLimit = acc.cardLimit;
+        // v0.43.67 죽을 때 카드는 1%만 떨어짐: 카드 1,000장으로 확인
+        java.util.List<net.minecraft.world.entity.item.ItemEntity> drops = new java.util.ArrayList<>();
+        for (int i = 0; i < 1000; i++) drops.add(new net.minecraft.world.entity.item.ItemEntity(sl, sp.getX(), sp.getY(), sp.getZ(), Cards.make(other, "victim", 3)));
+        drops.add(new net.minecraft.world.entity.item.ItemEntity(sl, sp.getX(), sp.getY(), sp.getZ(), new ItemStack(Items.DIRT)));
+        var ev = new net.neoforged.neoforge.event.entity.living.LivingDropsEvent(sp, sl.damageSources().generic(), drops, false);
+        CardEvents.onDrops(ev);
+        int stayed = 0;
+        for (var ie : ev.getDrops()) if (ie.getItem().getItem() instanceof BankCardItem) stayed++;
+        CardEvents.KEPT.remove(sp.getUUID());
         va.cardSerial = 4;   // 주인이 재발급(분실 신고)
         boolean dead = !Cards.valid(sp.server, stolen);
         // 4) 상점: 동전이 없어도 지갑·카드로 채움
@@ -109,6 +124,7 @@ public final class MoneyTest {
         System.out.println("[AUTOTEST] v4366 priced=" + priced + " not100=" + not100 + " toStacks(123456)=" + stacks + " noSmallCoins=" + noSmall
                 + " cobble=" + MarketData.get(sp.server).currentPrice(Items.COBBLESTONE) + " iron=" + PriceTable.basePrice(Items.IRON_INGOT) + " pistol=" + PriceTable.basePrice(ModItems.PISTOL.get())
                 + " wallet=" + inWallet + " loose=" + looseCoins + " card=" + !card.isEmpty() + "/" + r.ok() + " cardPay=" + paid + " cash=" + afterCash + " bal=" + afterBal
+                + " limit=" + ownLimit + "/" + lr.ok() + " victimLog=" + victimLog + " alerts=" + Cards.ALERTS + " deathDrop=" + stayed + "/1000 dirtKept=" + (ev.getDrops().size() - stayed)
                 + " other avail=" + availOther + " over=" + over + " under=" + under + " victimBal=" + victimBal + " deadAfterReissue=" + dead
                 + " shopFilled=" + shopFilled + " shopBal=" + shopBal + " shopWallet=" + shopWallet + " sellIn=" + sellIn + " station " + stationBefore + "->" + stationAfter);
     }

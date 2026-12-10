@@ -15,12 +15,14 @@ import java.util.UUID;
 
 /**
  * v0.43.66 은행 카드.
- * 본인: 계좌 잔액까지 결제, 판매소 대금은 계좌로 바로 입금.
- * 남의 카드(주웠거나 훔친): 그 계좌에서 하루 {@link #OTHERS_DAILY} 까지 결제. 주인은 은행에서 재발급(분실 신고)하면 옛 카드가 멈춤.
+ * 본인 카드면 판매소 대금은 계좌로 바로 입금.
+ * 결제는 누가 쓰든 하루 한도(주인이 은행에서 정함, 기본 1,000만) 안에서, 계좌 잔액까지.
+ * 남이 쓰면 주인에게 쓴 사람·위치가 뜨고 거래 내역에 남는다 (v0.43.67). 주인은 재발급(분실 신고)으로 옛 카드를 멈춤.
+ * 죽을 때 카드는 1% 확률로만 떨어진다 (v0.43.67, {@link CardEvents}).
  */
 public final class Cards {
-    public static final long OTHERS_DAILY = 10_000_000, REISSUE_FEE = 400_000;
-    public static int CHARGES;
+    public static final long DEFAULT_LIMIT = 10_000_000, MAX_LIMIT = 10_000_000_000L, REISSUE_FEE = 400_000;
+    public static int CHARGES, ALERTS;
 
     public static ItemStack make(UUID owner, String name, int serial) {
         ItemStack s = new ItemStack(ModItems.BANK_CARD.get());
@@ -60,13 +62,22 @@ public final class Cards {
         return server.overworld().getDayTime() / 24000L;
     }
 
-    /** 이 사람이 이 카드로 지금 쓸 수 있는 돈 */
+    /** 이 카드로 오늘 더 쓸 수 있는 돈 (한도 - 오늘 쓴 돈, 계좌 잔액까지) */
     public static long available(MinecraftServer server, Player p, ItemStack card) {
         if (!valid(server, card)) return 0;
         BankData.Account acc = BankData.get(server).account(owner(card));
-        if (p.getUUID().equals(owner(card))) return Math.max(0, acc.balance);
-        long spent = acc.cardDay == today(server) ? acc.cardSpentByOthers : 0;
-        return Math.max(0, Math.min(acc.balance, OTHERS_DAILY - spent));
+        long spent = acc.cardDay == today(server) ? acc.cardSpent : 0;
+        return Math.max(0, Math.min(acc.balance, acc.cardLimit - spent));
+    }
+
+    /** 주인이 하루 한도를 정함 (0 = 카드 결제 막기) */
+    public static Bank.Result setLimit(ServerPlayer p, long limit) {
+        BankData d = BankData.get(p.server);
+        BankData.Account acc = d.account(p.getUUID());
+        if (acc.cardSerial <= 0) return Bank.Result.fail("card_none");
+        acc.cardLimit = Math.max(0, Math.min(MAX_LIMIT, Money.floor(limit)));
+        d.setDirty();
+        return Bank.Result.ok("card_limit_set", Coins.format(acc.cardLimit));
     }
 
     /** 카드로 amount 결제 (available 안에서만) */
@@ -76,18 +87,40 @@ public final class Cards {
         BankData d = BankData.get(server);
         BankData.Account acc = d.account(owner(card));
         acc.balance -= amount;
+        long day = today(server);
+        if (acc.cardDay != day) {
+            acc.cardDay = day;
+            acc.cardSpent = 0;
+        }
+        acc.cardSpent += amount;
         if (!p.getUUID().equals(owner(card))) {
-            long day = today(server);
-            if (acc.cardDay != day) {
-                acc.cardDay = day;
-                acc.cardSpentByOthers = 0;
+            // v0.43.67 남이 쓰면: 쓴 사람·위치를 주인에게 + 거래 내역에
+            String where = where(p);
+            d.log(owner(card), "card_other", amount, p.getGameProfile().getName() + " @ " + where);
+            ServerPlayer o = server.getPlayerList().getPlayer(owner(card));
+            if (o != null) {
+                o.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.tycooncraft.card.alert",
+                        p.getGameProfile().getName(), Coins.format(amount), whereText(where), Coins.format(available(server, o, card)))
+                        .withStyle(net.minecraft.ChatFormatting.RED));
+                o.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), net.minecraft.sounds.SoundSource.PLAYERS, 1f, 0.6f);
             }
-            acc.cardSpentByOthers += amount;
-            d.log(owner(card), "card_other", amount, p.getGameProfile().getName());
+            ALERTS++;
         } else d.log(owner(card), "card", amount, what);
         d.setDirty();
         CHARGES++;
         return true;
+    }
+
+    /** 쓴 곳: "차원키 X, Y, Z" (차원키는 화면에서 번역: dim.tycooncraft.<키>) */
+    public static String where(Player p) {
+        return p.level().dimension().location().getPath() + " " + p.getBlockX() + ", " + p.getBlockY() + ", " + p.getBlockZ();
+    }
+
+    /** where() 문자열을 보기 좋게: 앞의 차원키를 번역 */
+    public static net.minecraft.network.chat.Component whereText(String w) {
+        int i = w.indexOf(' ');
+        if (i < 0) return net.minecraft.network.chat.Component.literal(w);
+        return net.minecraft.network.chat.Component.translatableWithFallback("dim.tycooncraft." + w.substring(0, i), w.substring(0, i)).append(w.substring(i));
     }
 
     /** 가진 카드: 본인 카드 먼저, 그다음 남의 카드 (유효한 것만) */

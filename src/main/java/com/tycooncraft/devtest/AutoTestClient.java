@@ -1636,7 +1636,7 @@ public final class AutoTestClient {
             // ── v0.43.66 재화 개편 ──
             case 8316 -> serverKeep(mc, MoneyTest::run);
             case 8323 -> serverKeep(mc, MoneyTest::shopShow);
-            case 8328 -> mc.setScreen(new com.tycooncraft.client.BankScreen(null));
+            case 8328 -> com.tycooncraft.client.BankClient.open();
             case 8336 -> shot(mc, "money_bank");
             case 8337 -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             case 8340 -> { mc.setScreen(null); serverKeep(mc, MoneyTest::pickupCheck); }

@@ -79,6 +79,7 @@ public final class Bank {
             case BankPayloads.OP_CANCEL -> cancel(p, act.id());
             case BankPayloads.OP_CLAIM -> claim(p);
             case BankPayloads.OP_CARD -> Cards.issue(p);   // v0.43.66
+            case BankPayloads.OP_CARD_LIMIT -> Cards.setLimit(p, act.a());   // v0.43.67
             case BankPayloads.OP_ALLY_CREATE -> ally(com.tycooncraft.alliance.Alliances.create(p, act.s()));
             case BankPayloads.OP_ALLY_INVITE -> ally(com.tycooncraft.alliance.Alliances.invite(p, act.s()));
             case BankPayloads.OP_ALLY_ACCEPT -> ally(com.tycooncraft.alliance.Alliances.accept(p, act.s()));
@@ -120,7 +121,7 @@ public final class Bank {
                 a.id, a.item, a.sellerName, a.start, a.bid, a.buyout, Math.max(0, a.end - now), a.bidderName,
                 p.getUUID().equals(a.seller), p.getUUID().equals(a.bidder))));
         PacketDistributor.sendToPlayer(p, new BankPayloads.Sync(acc.balance, d.claimCount(p.getUUID()), List.copyOf(log), views,
-                r == null ? Component.empty() : r.msg(), r == null || r.ok(), allyView(p)));
+                r == null ? Component.empty() : r.msg(), r == null || r.ok(), allyView(p), acc.cardSerial > 0 ? acc.cardLimit : -1));
     }
 
     static BankData.Account touch(BankData d, ServerPlayer p) {

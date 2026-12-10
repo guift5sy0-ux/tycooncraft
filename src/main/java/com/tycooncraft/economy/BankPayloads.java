@@ -18,7 +18,7 @@ import java.util.List;
 /** 은행 창 ↔ 서버 통신 */
 public final class BankPayloads {
     public static final int OP_REFRESH = 0, OP_DEPOSIT = 1, OP_WITHDRAW = 2, OP_TRANSFER = 3, OP_LIST = 4,
-            OP_BID = 5, OP_BUYOUT = 6, OP_CANCEL = 7, OP_CLAIM = 8, OP_CARD = 9,
+            OP_BID = 5, OP_BUYOUT = 6, OP_CANCEL = 7, OP_CLAIM = 8, OP_CARD = 9, OP_CARD_LIMIT = 10,
             OP_ALLY_CREATE = 20, OP_ALLY_INVITE = 21, OP_ALLY_ACCEPT = 22, OP_ALLY_DECLINE = 23, OP_ALLY_LEAVE = 24, OP_ALLY_KICK = 25, OP_ALLY_DISBAND = 26;
 
     /** 동맹 정보 (보는 사람 기준). name 이 비어 있으면 소속 없음 */
@@ -47,7 +47,7 @@ public final class BankPayloads {
     public record View(int id, ItemStack item, String seller, long start, long bid, long buyout, long remainMs, String bidder, boolean mine, boolean leading) {}
 
     /** 서버 → 클라: 계좌·경매 상태 + 방금 한 일의 결과 */
-    public record Sync(long balance, int claims, List<BankData.LogEntry> log, List<View> auctions, Component msg, boolean ok, Ally ally) implements CustomPacketPayload {
+    public record Sync(long balance, int claims, List<BankData.LogEntry> log, List<View> auctions, Component msg, boolean ok, Ally ally, long cardLimit) implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(TycoonCraft.id("bank_sync"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Sync> CODEC = StreamCodec.of((buf, p) -> p.write(buf), Sync::read);
 
@@ -86,6 +86,7 @@ public final class BankPayloads {
             }
             buf.writeVarInt(ally.invites().size());
             for (String s : ally.invites()) buf.writeUtf(s);
+            buf.writeLong(cardLimit);
         }
 
         static Sync read(RegistryFriendlyByteBuf buf) {
@@ -114,7 +115,7 @@ public final class BankPayloads {
             int k = buf.readVarInt();
             List<String> inv = new ArrayList<>();
             for (int i = 0; i < k; i++) inv.add(buf.readUtf());
-            return new Sync(bal, claims, log, views, msg, ok, new Ally(an, al, lead, mem, on, inv));
+            return new Sync(bal, claims, log, views, msg, ok, new Ally(an, al, lead, mem, on, inv), buf.readLong());
         }
 
         @Override

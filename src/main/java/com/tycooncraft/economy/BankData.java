@@ -23,9 +23,9 @@ public class BankData extends SavedData {
     public static final class Account {
         public String name = "";
         public long balance;
-        /** v0.43.66 카드: 유효한 카드 번호(0 = 없음), 남이 쓴 날·금액(하루 한도) */
+        /** v0.43.66 카드: 유효한 카드 번호(0 = 없음). v0.43.67 하루 한도(주인이 정함, 누가 쓰든)·오늘 쓴 돈 */
         public int cardSerial;
-        public long cardDay, cardSpentByOthers;
+        public long cardDay, cardSpent, cardLimit = com.tycooncraft.economy.Cards.DEFAULT_LIMIT;
         public final ArrayDeque<LogEntry> log = new ArrayDeque<>();
     }
 
@@ -97,7 +97,8 @@ public class BankData extends SavedData {
             account.balance = a.getLong("balance");
             account.cardSerial = a.getInt("cardSerial");
             account.cardDay = a.getLong("cardDay");
-            account.cardSpentByOthers = a.getLong("cardOthers");
+            account.cardSpent = a.getLong("cardSpent");
+            if (a.contains("cardLimit")) account.cardLimit = a.getLong("cardLimit");
             for (Tag t : a.getList("log", Tag.TAG_COMPOUND)) {
                 CompoundTag l = (CompoundTag) t;
                 account.log.addLast(new LogEntry(l.getString("t"), l.getLong("a"), l.getString("o"), l.getLong("w")));
@@ -142,7 +143,8 @@ public class BankData extends SavedData {
             c.putLong("balance", a.balance);
             c.putInt("cardSerial", a.cardSerial);
             c.putLong("cardDay", a.cardDay);
-            c.putLong("cardOthers", a.cardSpentByOthers);
+            c.putLong("cardSpent", a.cardSpent);
+            c.putLong("cardLimit", a.cardLimit);
             ListTag log = new ListTag();
             for (LogEntry l : a.log) {
                 CompoundTag e = new CompoundTag();
