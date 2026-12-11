@@ -405,6 +405,7 @@ public final class AutoTestClient {
         double g = -60;
         if (s > 3226 && s < 3300 && s % 2 == 0) serverDo(mc, V185Test::keepAirborne);
         if (s >= 3374 && s <= 3394 && s % 2 == 0) serverKeep(mc, V185Test::protoFire);   // 바닐라 착지 방지 (오버월드엔 수정이 없어 자꾸 내려앉음)
+        if (s >= 8877 && s <= 8911 && (s - 8877) % 2 == 0) shot(mc, String.format("ign_seq_%02d", (s - 8877) / 2));   // v0.43.78 시동 동작 연속 사진
         switch (s) {
             case 1 -> {
                 o.setCameraType(CameraType.FIRST_PERSON);
@@ -1703,12 +1704,12 @@ public final class AutoTestClient {
             case 8876 -> { o.keyUp.setDown(false); var v = mc.player.getVehicle();
                 System.out.printf("[AUTOTEST] v4377 offMoved=%.3f%n", v == null ? -1 : v.getDeltaMovement().horizontalDistance());
                 if (v instanceof com.tycooncraft.vehicle.VehicleEntity ve) com.tycooncraft.client.vehicle.VehicleKeys.ignitionPressed(ve); }
-            case 8879 -> shot(mc, "fp_press_button");
-            case 8888 -> shot(mc, "fp_cranking");
-            case 8902 -> { var v = mc.player.getVehicle(); System.out.println("[AUTOTEST] v4377 ign after=" + (v instanceof com.tycooncraft.vehicle.VehicleEntity ve ? ve.ignition() + " running=" + ve.engineRunning() : "none"));
+            case 8882 -> shot(mc, "fp_press_button");
+            case 8894 -> shot(mc, "fp_cranking");
+            case 8912 -> { var v = mc.player.getVehicle(); System.out.println("[AUTOTEST] v4377 ign after=" + (v instanceof com.tycooncraft.vehicle.VehicleEntity ve ? ve.ignition() + " running=" + ve.engineRunning() : "none"));
                 shot(mc, "fp_engine_on"); o.keyLeft.setDown(true); }
-            case 8910 -> { shot(mc, "fp_steer_left_still"); o.keyLeft.setDown(false); }
-            case 8912 -> o.keyUp.setDown(true);
+            case 8920 -> { shot(mc, "fp_steer_left_still"); o.keyLeft.setDown(false); }
+            case 8922 -> o.keyUp.setDown(true);
             case 8930, 8945 -> { shot(mc, "fp_accel_" + phaseT); logDrive(mc, "accel"); }
             case 8950 -> o.keyRight.setDown(true);
             case 8962 -> { shot(mc, "fp_turn_right"); logDrive(mc, "turn"); }

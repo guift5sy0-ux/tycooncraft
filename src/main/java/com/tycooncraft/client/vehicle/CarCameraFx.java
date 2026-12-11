@@ -42,6 +42,15 @@ public final class CarCameraFx {
             pitch += a * (Mth.sin(t * 61.3f) * 0.6f + Mth.sin(t * 23.7f + 1.1f) * 0.4f);
             roll += a * 0.7f * Mth.sin(t * 47.9f + 0.4f);
         }
+        if (d.ign == 1) {                             // 스타터가 도는 동안 잔떨림
+            float t = (car.tickCount + pt);
+            pitch += 0.12f * Mth.sin(t * 2.7f);
+            roll += 0.08f * Mth.sin(t * 3.3f + 0.5f);
+        } else if (d.ign == 2 && d.bootT < 10) {      // 걸리는 순간 차체가 한 번 흔들림
+            float k = 1f - (d.bootT + pt) / 10f;
+            pitch += 0.6f * k * Mth.sin((d.bootT + pt) * 1.9f);
+            roll += 0.35f * k * Mth.sin((d.bootT + pt) * 2.3f + 1f);
+        }
         lastRoll = roll;
         lastPitch = pitch;
         e.setRoll(e.getRoll() + roll);

@@ -62,13 +62,20 @@ public final class CarCockpit {
         public boolean reverse;
         public float pressT, pressTO;          // 시동 버튼 누르는 손 (12 → 0)
         public int ign, crankT, bootT;         // 시동 상태 (차에서 받음) · 스타터 돈 시간 · 켜진 뒤 화면 켜지는 시간
+        boolean pendingSend;                   // 손이 버튼에 닿으면 서버로 보냄
     }
 
-    /** X 를 눌렀을 때 (클라이언트): 왼손이 운전대 왼쪽 시동 버튼을 누름 */
-    public static void pressButton(CarEntity car) {
+    /** X 를 눌렀을 때 (클라이언트): 1인칭 운전석이면 왼손이 버튼까지 가서 닿는 순간 시동 신호, 아니면 바로 */
+    public static boolean pressButton(CarEntity car) {
+        var mc = Minecraft.getInstance();
+        boolean visible = layout(CarSkins.of(car)) != null && mc.options.getCameraType().isFirstPerson() && car.getControllingPassenger() == mc.player;
+        if (!visible) return false;
         Drive d = drive(car);
-        d.pressT = 12;
-        d.pressTO = 12;
+        if (d.pressT > 0) return true;                 // 누르는 중엔 다시 안 받음
+        d.pressT = PRESS_T;
+        d.pressTO = PRESS_T;
+        d.pendingSend = true;
+        return true;
     }
 
     static final Map<CarEntity, Drive> DRIVES = new WeakHashMap<>();
@@ -91,6 +98,10 @@ public final class CarCockpit {
         d.lonGO = d.lonG;
         d.pressTO = d.pressT;
         if (d.pressT > 0) d.pressT--;
+        if (d.pendingSend && PRESS_T - d.pressT >= PRESS_CONTACT) {   // 손가락이 버튼에 닿은 순간
+            d.pendingSend = false;
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(com.tycooncraft.network.IgnitionPayload.INSTANCE);
+        }
         int ign = car.ignition();
         if (ign == 1 && d.ign != 1) {               // 스타터 소리
             car.level().playLocalSound(car.getX(), car.getY(), car.getZ(), com.tycooncraft.registry.ModSounds.ENGINE_START.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 1f, false);
@@ -128,7 +139,8 @@ public final class CarCockpit {
             }
             top = vmax * GEAR_TOP[d.gear - 1];
             r = d.kmh / top * 7000f;
-            float idle = 850f + (throttle > 0 && d.kmh < 3 ? 2400f : 0f);   // 서 있을 때 밟으면 회전만 오름
+            float flare = d.bootT < 40 ? 1150f * (float) Math.exp(-d.bootT / 9f) : 0f;   // 시동 걸리는 순간 회전이 확 올랐다 공회전으로
+            float idle = 850f + flare + (throttle > 0 && d.kmh < 3 ? 2400f : 0f);   // 서 있을 때 밟으면 회전만 오름
             target = Math.max(idle, r) + (throttle > 0 ? 250f : -150f);
         }
         if (d.shiftT > 0) d.shiftT--;
@@ -221,9 +233,10 @@ public final class CarCockpit {
             }
             // 주먹: 림을 감싸 쥔 상자 (림 둘레 방향으로 길쭉, 피부 손 부분 텍스처)
             Vector3f zAx = new Vector3f(tang).cross(radial).normalize();          // 대략 운전대 축
-            fist(ps, buffers.getBuffer(RenderType.entitySolid(skinTex)), light, new Vector3f(grip).add(new Vector3f(zAx).mul(0.006f)), radial, tang, zAx, right, slim);
-            // 아랫팔: 어깨 → 손목 (주먹 뒤, 운전자 쪽)
-            Vector3f wrist = new Vector3f(grip).add(new Vector3f(axis).mul(0.05f)).add(new Vector3f(radial).mul(0.012f));
+            Vector3f fistC = new Vector3f(grip).add(new Vector3f(zAx).mul(0.008f));
+            fist(ps, buffers.getBuffer(RenderType.entitySolid(skinTex)), light, fistC, radial, tang, zAx, right, slim);
+            // 아랫팔: 어깨 → 주먹 한가운데 (팔 끝이 주먹 속에 묻혀 끊김 없이 이어짐)
+            Vector3f wrist = new Vector3f(fistC).add(new Vector3f(zAx).mul(0.012f));
             Vector3f sh = new Vector3f(eye).add(side * 0.34f, -0.56f, 0.12f);   // 어깨 (화면 아래 모서리 밖)
             Vector3f dir = new Vector3f(wrist).sub(sh);
             float len = dir.length();
@@ -236,23 +249,52 @@ public final class CarCockpit {
             ps.translate(sh.x, sh.y, sh.z);
             ps.last().pose().mul(new Matrix4f(rot));
             ps.last().normal().mul(rot);
-            ps.scale(0.42f, len / (10f / 16f), 0.42f);       // 끝 (y = 10px) 이 손목에 딱 닿게 · 1인칭이라 가늘게
-            float cx = (slim ? 0.5f : 1f) * (right ? 1f : -1f);   // 팔 상자가 회전축에서 1px 비켜 있는 것 보정
-            ps.translate(((right ? 5f : -5f) + cx) / 16f, -(slim ? 2.5f : 2f) / 16f, 0);
-            if (right) pr.renderRightHand(ps, buffers, light, pl);
-            else pr.renderLeftHand(ps, buffers, light, pl);
+            ps.scale(0.34f, len / (10f / 16f), 0.34f);       // 상자 끝 (y = 10px) 이 주먹 속 · 1인칭이라 가늘게
+            float cx = (slim ? 0.5f : 1f) * (right ? 1f : -1f);   // 팔 상자가 회전축에서 비켜 있는 것 보정
+            ps.translate(cx / 16f, 0, 0);
+            armPart(pr, pl, skinTex, right, ps, buffers, light);
             ps.popPose();
             handFrames++;
         }
     }
 
-    /** 누르기 곡선 0..1..0 (12틱: 뻗기 4 · 누름 3 · 돌아오기 5) */
+    /** 플레이어 모델의 팔 (+소매) 만 원점 기준으로 그림: 어깨 관절 = 원점, 팔이 +y 로 뻗음 */
+    static void armPart(PlayerRenderer pr, AbstractClientPlayer pl, ResourceLocation skin, boolean right, PoseStack ps, MultiBufferSource buffers, int light) {
+        var model = pr.getModel();
+        net.minecraft.client.model.geom.ModelPart arm = right ? model.rightArm : model.leftArm;
+        net.minecraft.client.model.geom.ModelPart sleeve = right ? model.rightSleeve : model.leftSleeve;
+        var a0 = arm.storePose();
+        var s0 = sleeve.storePose();
+        boolean av = arm.visible, sv = sleeve.visible;
+        arm.setPos(0, 0, 0);
+        arm.setRotation(0, 0, 0);
+        sleeve.setPos(0, 0, 0);
+        sleeve.setRotation(0, 0, 0);
+        arm.visible = true;
+        sleeve.visible = pl.isModelPartShown(right ? net.minecraft.world.entity.player.PlayerModelPart.RIGHT_SLEEVE : net.minecraft.world.entity.player.PlayerModelPart.LEFT_SLEEVE);
+        arm.render(ps, buffers.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
+        if (sleeve.visible) sleeve.render(ps, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
+        arm.loadPose(a0);
+        sleeve.loadPose(s0);
+        arm.visible = av;
+        sleeve.visible = sv;
+    }
+
+    public static final int PRESS_T = 16, PRESS_CONTACT = 6;
+
+    /** 누르기 곡선 0..1..0 (16틱: 뻗기 6 · 눌러 있기 3 · 돌아오기 7) */
     static float pressCurve(float t) {
-        float u = 12f - t;                     // 지난 시간
+        float u = PRESS_T - t;                 // 지난 시간
         if (t <= 0) return 0;
-        if (u < 4) return smooth(u / 4f);
-        if (u < 7) return 1f;
-        return smooth(1f - (u - 7f) / 5f);
+        if (u < PRESS_CONTACT) return smooth(u / PRESS_CONTACT);
+        if (u < PRESS_CONTACT + 3) return 1f;
+        return smooth(1f - (u - PRESS_CONTACT - 3f) / 7f);
+    }
+
+    /** 버튼이 눌려 들어간 정도 (손이 닿아 있는 동안) */
+    static float buttonDepth(float t) {
+        float u = PRESS_T - t;
+        return (t > 0 && u >= PRESS_CONTACT - 0.5f && u < PRESS_CONTACT + 3.5f) ? 1f : 0f;
     }
 
     static float smooth(float x) {
@@ -262,7 +304,7 @@ public final class CarCockpit {
 
     /** 주먹 상자: 가운데 p, 축 (x = 바깥, y = 림 둘레, z = 운전대 축), 크기는 블록 */
     static void fist(PoseStack ps, VertexConsumer vc, int light, Vector3f p, Vector3f ax, Vector3f ay, Vector3f az, boolean right, boolean slim) {
-        float hx = 0.034f, hy = 0.044f, hz = 0.036f;
+        float hx = 0.04f, hy = 0.05f, hz = 0.042f;     // 팔 (0.085) 보다 조금 굵게 → 손이 림을 감싼 모양
         float u0, v0 = 28f / 64f, v1 = 32f / 64f;
         if (right) u0 = (slim ? 43f : 44f) / 64f;
         else u0 = (slim ? 36f : 36f) / 64f;
@@ -435,8 +477,7 @@ public final class CarCockpit {
         ps.pushPose();
         units(ps, L.button());
         ps.scale(1 / 8f, 1 / 8f, 1 / 8f);
-        float push = pressCurve(Mth.lerp(pt, d.pressTO, d.pressT));
-        ps.translate(0, 0, -0.05f * (push > 0.9f ? 1f : 0f));
+        ps.translate(0, 0, -0.06f * buttonDepth(Mth.lerp(pt, d.pressTO, d.pressT)));
         var p = ps.last();
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(GAUGES));
         int col = d.ign == 2 ? 0x46E070 : d.ign == 1 ? (((d.crankT / 3) % 2 == 0) ? 0xFFC040 : 0x503010) : 0xE89A30;

@@ -19,8 +19,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class VehicleKeys {
     /** 시동 버튼: 서버에 알리고, 1인칭이면 오른손이 버튼을 누르는 동작 */
     public static void ignitionPressed(com.tycooncraft.vehicle.VehicleEntity ve) {
+        if (ve instanceof CarEntity car && CarCockpit.pressButton(car)) return;   // 손이 버튼에 닿을 때 보냄
         PacketDistributor.sendToServer(com.tycooncraft.network.IgnitionPayload.INSTANCE);
-        if (ve instanceof CarEntity car) CarCockpit.pressButton(car);
     }
 
     private static boolean wasDown;
