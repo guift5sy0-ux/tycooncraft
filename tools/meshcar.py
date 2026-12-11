@@ -36,6 +36,29 @@ class Mesh:
         self.vn.append(n)
         return len(self.vn)
 
+    def warp_z(self, f, fp):
+        """정점 z 를 f(z) 로 옮기고 법선은 기울기 fp(z) 에 맞게 고침 (앞 오버행 줄이기 등)"""
+        old_v = list(self.v)
+        self.v = [(x, y, f(z)) for (x, y, z) in old_v]
+        cache = {}
+        for mat, faces in self.groups.items():
+            for i, fc in enumerate(faces):
+                new = []
+                for (vi, ti, ni) in fc:
+                    d = round(fp(old_v[vi - 1][2]), 3)
+                    if d == 1.0:
+                        new.append((vi, ti, ni))
+                        continue
+                    key = (ni, d)
+                    if key not in cache:
+                        nx, ny, nz = self.vn[ni - 1]
+                        nz = nz / max(d, 1e-3)
+                        l = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+                        self.vn.append((nx / l, ny / l, nz / l))
+                        cache[key] = len(self.vn)
+                    new.append((vi, ti, cache[key]))
+                faces[i] = new
+
     def face(self, mat, idx):
         # 감김 방향 자동 맞춤: 면의 기하 법선(Newell)이 정점 법선 평균과 반대면 뒤집음 (뒷면 컬링 때문에 구멍처럼 보이는 것 방지)
         P = [self.v[i[0] - 1] for i in idx]

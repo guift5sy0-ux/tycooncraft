@@ -29,6 +29,7 @@ class Super(Spec):
     P = np.array([226, 100, 14])
     WZF, WZR, R, WH, TW = -5.6, 22.0, 3.5, 8.75, 3.0
     ZF, ZR = -16.0, 32.0
+    FRONT_OVERHANG = 7.6
     arches = [(-5.6, 3.5, 3.88), (22.0, 3.5, 3.92)]
     tuck, bulge, upper_power = 0.9, 0.25, 1.6
     fold_front, fold_back, nose_center = 0.55, 1.5, 0.35
@@ -153,6 +154,7 @@ class Cross(Spec):
     P = np.array([176, 164, 136])
     WZF, WZR, R, WH, TW = -2.2, 18.0, 3.3, 6.75, 2.5
     ZF, ZR = -9.6, 26.4
+    FRONT_OVERHANG = 5.8
     arches = [(-2.2, 3.3, 3.85), (18.0, 3.3, 3.85)]
     tuck, bulge, upper_power = 0.45, 0.12, 3.0
     fold_front, fold_back, nose_center = 0.9, 1.0, 0.45
@@ -268,6 +270,7 @@ class Wagon(Spec):
     P = np.array([36, 52, 84])
     WZF, WZR, R, WH, TW = -3.75, 19.75, 3.35, 7.2, 2.6
     ZF, ZR = -11.0, 28.8
+    FRONT_OVERHANG = 5.8
     arches = [(-3.75, 3.35, 3.8), (19.75, 3.35, 3.85)]
     tuck, bulge, upper_power = 0.8, 0.2, 1.8
     fold_front, fold_back, nose_center = 0.7, 1.2, 0.4
@@ -377,6 +380,7 @@ class Pick(Spec):
     P = np.array([150, 156, 164])
     WZF, WZR, R, WH, TW = -5.6, 22.0, 3.8, 8.0, 3.0
     ZF, ZR = -15.0, 31.0
+    FRONT_OVERHANG = 7.0
     arches = [(-5.6, 3.8, 4.45), (22.0, 3.8, 4.45)]
     tuck, bulge, upper_power = 0.35, 0.04, 1.0
     fold_front, fold_back, nose_center = 0.12, 0.15, 0.5

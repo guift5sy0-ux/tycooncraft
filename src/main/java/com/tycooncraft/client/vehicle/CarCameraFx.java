@@ -17,6 +17,8 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 @EventBusSubscriber(modid = TycoonCraft.MODID, value = Dist.CLIENT)
 public final class CarCameraFx {
     public static float lastRoll, lastPitch;     // 자동 검사용
+    public static float rawTV, newTV, rawMax, newMax;   // 자동 검사: 프레임 사이 각도 변화 합 · 최대 (기존 방식 vs 걸러진 방식)
+    static float prevRaw = Float.NaN, prevNew = Float.NaN;
 
     @SubscribeEvent
     public static void onCamera(ViewportEvent.ComputeCameraAngles e) {
@@ -27,18 +29,15 @@ public final class CarCameraFx {
         float pt = (float) e.getPartialTick();
         var d = CarCockpit.drive(car);
         float roll = 0, pitch = 0;
-        var s = car.susp();
-        if (s != null) {                              // 차체 자세 (카메라는 차에 붙어 있음)
-            roll -= s.roll(pt);
-            pitch -= s.pitch(pt);
-        }
+        roll += Mth.lerp(pt, d.camRO, d.camR);         // 차체 자세: 걸러진 값 (턱마다 흔들리지 않게, CarCockpit.tick)
+        pitch += Mth.lerp(pt, d.camPO, d.camP);
         float lat = Mth.lerp(pt, d.latGO, d.latG), lon = Mth.lerp(pt, d.lonGO, d.lonG);
         roll += Mth.clamp(-lat * 3.2f, -5f, 5f);      // 오른쪽으로 돌면 머리가 왼쪽으로
-        pitch += Mth.clamp(-lon * 2.4f, -3f, 3f);     // 가속하면 머리가 뒤로 (위를 봄), 제동하면 앞으로
+        pitch += Mth.clamp(-lon * 1.6f, -2f, 2f);     // 가속하면 머리가 뒤로 (위를 봄), 제동하면 앞으로
         float kmh = Mth.lerp(pt, d.kmhO, d.kmh);
         if (car.engineRunning() && car.onGround()) {  // 노면 · 엔진 진동
             float t = (car.tickCount + pt) / 20f;
-            float a = 0.03f + Math.min(kmh, 120f) / 120f * 0.16f;
+            float a = 0.015f + Math.min(kmh, 120f) / 120f * 0.06f;   // 노면 진동은 아주 잔잔하게
             pitch += a * (Mth.sin(t * 61.3f) * 0.6f + Mth.sin(t * 23.7f + 1.1f) * 0.4f);
             roll += a * 0.7f * Mth.sin(t * 47.9f + 0.4f);
         }
@@ -53,6 +52,16 @@ public final class CarCameraFx {
         }
         lastRoll = roll;
         lastPitch = pitch;
+        var su = car.susp();
+        if (su != null) {
+            float raw = -su.pitch(pt) + Mth.clamp(-lon * 2.4f, -3f, 3f);
+            float nw = Mth.lerp(pt, d.camPO, d.camP) + Mth.clamp(-lon * 1.6f, -2f, 2f);
+            if (!Float.isNaN(prevRaw)) {
+                rawTV += Math.abs(raw - prevRaw); newTV += Math.abs(nw - prevNew);
+                rawMax = Math.max(rawMax, Math.abs(raw - prevRaw)); newMax = Math.max(newMax, Math.abs(nw - prevNew));
+            }
+            prevRaw = raw; prevNew = nw;
+        }
         e.setRoll(e.getRoll() + roll);
         e.setPitch(Mth.clamp(e.getPitch() + pitch, -90f, 90f));
     }

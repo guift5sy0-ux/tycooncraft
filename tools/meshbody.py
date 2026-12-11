@@ -248,6 +248,7 @@ class Spec:
         self.interior(m)
         self.extras(m)
         mats = {'b': (self.NAME + '_bodytex', False), 'g': (self.NAME + '_glowtex', True)}
+        m.warp_z(self.zmap, self.zmap_d)                      # v0.43.84 앞 오버행 줄이기 (앞바퀴 아치 앞쪽만)
         m.write(self.NAME + '_body', mats, only={'b'})
         m.write(self.NAME + '_glow', mats, only={'g'})      # 등: 시동이 걸려야 켜짐 (게임 안에서 따로 그림)
 
@@ -345,6 +346,36 @@ class Spec:
                 y = y0 + (y1 - y0) * (ax - x0) / (x1 - x0)
                 best = y if best is None else max(best, y)
         return best if best is not None else self.top(z)
+
+    FRONT_OVERHANG = None        # 앞바퀴 중심 ~ 차 앞끝 목표 길이 (None = 그대로)
+
+    def _zwarp(self):
+        if self.FRONT_OVERHANG is None:
+            return None
+        A = self.arches[0][2]
+        z0 = self.WZF - A - 0.6                                # 이보다 뒤는 그대로 (아치 · 실내 보존)
+        S = z0 - self.ZF
+        S2 = S - ((self.WZF - self.ZF) - self.FRONT_OVERHANG)
+        k = max(0.52, S2 / S)
+        return z0, S, k
+
+    def zmap(self, z):
+        w = self._zwarp()
+        if w is None or z >= w[0]:
+            return z
+        z0, S, k = w
+        u = min(1.0, (z0 - z) / S)
+        h = u - (1 - k) * u * u                                # h(0)=0, h'(0)=1 (부드럽게 이어짐), h(1)=k
+        extra = max(0.0, (z0 - z) - S) * (2 * k - 1)            # 앞끝보다 더 앞 (범퍼 등) 은 끝 기울기로
+        return z0 - S * h - extra
+
+    def zmap_d(self, z):
+        w = self._zwarp()
+        if w is None or z >= w[0]:
+            return 1.0
+        z0, S, k = w
+        u = min(1.0, (z0 - z) / S)
+        return 1 - 2 * (1 - k) * u
 
     def steer_center(self):
         c = self.cab
@@ -715,6 +746,7 @@ class Spec:
         self.build_wheel()
         wh = [(8 - self.WH, self.R, self.WZF), (8 + self.WH, self.R, self.WZF), (8 - self.WH, self.R, self.WZR), (8 + self.WH, self.R, self.WZR)]
         k = dict(self.kit)
+        k['front_z'] = self.zmap(k['front_z'])          # 앞 오버행 줄인 만큼 범퍼 킷도
         k['hubs'] = [(8 - self.WH - self.TW / 2 - 0.2, self.R, self.WZF, -1), (8 + self.WH + self.TW / 2 + 0.2, self.R, self.WZF, 1),
                      (8 - self.WH - self.TW / 2 - 0.2, self.R, self.WZR, -1), (8 + self.WH + self.TW / 2 + 0.2, self.R, self.WZR, 1)]
         kits(self.NAME, k, zs=4.0)

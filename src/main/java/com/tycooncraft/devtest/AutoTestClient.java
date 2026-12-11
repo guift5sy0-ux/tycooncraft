@@ -70,9 +70,10 @@ public final class AutoTestClient {
     private static void logDrive(Minecraft mc, String tag) {
         if (mc.player.getVehicle() instanceof com.tycooncraft.vehicle.CarEntity car) {
             var d = com.tycooncraft.client.vehicle.CarCockpit.drive(car);
-            System.out.printf("[AUTOTEST] v4376 drive %s kmh=%.1f gear=%d rpm=%.0f wheel=%.1f lat=%.2f lon=%.2f roll=%.2f pitch=%.2f shader=%s frames=%d hands=%d armGap=%.3f%n", tag, d.kmh, d.gear, d.rpm, d.wheelDeg,
+            System.out.printf("[AUTOTEST] v4376 drive %s kmh=%.1f gear=%d rpm=%.0f wheel=%.1f lat=%.2f lon=%.2f roll=%.2f pitch=%.2f shader=%s frames=%d hands=%d armGap=%.3f camJitter raw=%.1f/%.2f new=%.1f/%.2f%n", tag, d.kmh, d.gear, d.rpm, d.wheelDeg,
                     d.latG, d.lonG, com.tycooncraft.client.vehicle.CarCameraFx.lastRoll, com.tycooncraft.client.vehicle.CarCameraFx.lastPitch,
-                    com.tycooncraft.client.vehicle.CarShaders.active(), com.tycooncraft.client.vehicle.CarShaders.frames, com.tycooncraft.client.vehicle.CarCockpit.handFrames, com.tycooncraft.client.vehicle.CarCockpit.minArmGap);
+                    com.tycooncraft.client.vehicle.CarShaders.active(), com.tycooncraft.client.vehicle.CarShaders.frames, com.tycooncraft.client.vehicle.CarCockpit.handFrames, com.tycooncraft.client.vehicle.CarCockpit.minArmGap,
+                    com.tycooncraft.client.vehicle.CarCameraFx.rawTV, com.tycooncraft.client.vehicle.CarCameraFx.rawMax, com.tycooncraft.client.vehicle.CarCameraFx.newTV, com.tycooncraft.client.vehicle.CarCameraFx.newMax);
         }
     }
 
@@ -1709,8 +1710,21 @@ public final class AutoTestClient {
             case 8912 -> { var v = mc.player.getVehicle(); System.out.println("[AUTOTEST] v4377 ign after=" + (v instanceof com.tycooncraft.vehicle.VehicleEntity ve ? ve.ignition() + " running=" + ve.engineRunning() : "none"));
                 shot(mc, "fp_engine_on"); o.keyLeft.setDown(true); }
             case 8920 -> { shot(mc, "fp_steer_left_still"); o.keyLeft.setDown(false); }
-            case 8922 -> o.keyUp.setDown(true);
-            case 8930, 8945 -> { shot(mc, "fp_accel_" + phaseT); logDrive(mc, "accel"); }
+            case 8921 -> serverKeep(mc, sp -> {   // v0.43.84 언덕 (3칸마다 1칸 오르는 계단 지형) 을 차 앞에 쌓음
+                var v = sp.getVehicle(); if (v == null) return;
+                var lv = sp.serverLevel();
+                double yaw = Math.toRadians(v.getYRot());
+                double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+                int baseY = (int) Math.floor(v.getY()) - 1;
+                for (int d = 6; d <= 40; d++) for (int w = -4; w <= 4; w++) {
+                    int h = Math.min(8, (d - 6) / 3 + 1);
+                    int x = (int) Math.floor(v.getX() + fx * d - fz * w), z = (int) Math.floor(v.getZ() + fz * d + fx * w);
+                    for (int y = 1; y <= 10; y++) lv.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, baseY + y, z), y <= h ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                }
+            });
+            case 8922 -> { o.keyUp.setDown(true); com.tycooncraft.client.vehicle.CarCameraFx.rawTV = com.tycooncraft.client.vehicle.CarCameraFx.newTV = com.tycooncraft.client.vehicle.CarCameraFx.rawMax = com.tycooncraft.client.vehicle.CarCameraFx.newMax = 0; }
+            case 8938 -> shot(mc, "fp_hill");
+            case 8930, 8945 -> { shot(mc, "fp_accel_" + phaseT); logDrive(mc, phaseT == 8945 ? "hill" : "accel"); }
             case 8950 -> o.keyRight.setDown(true);
             case 8962 -> { shot(mc, "fp_turn_right"); logDrive(mc, "turn"); }
             case 8966 -> { o.keyRight.setDown(false); o.keyUp.setDown(false); o.keyDown.setDown(true); }

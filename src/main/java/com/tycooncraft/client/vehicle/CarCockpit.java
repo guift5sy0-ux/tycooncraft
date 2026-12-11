@@ -64,6 +64,8 @@ public final class CarCockpit {
         public int ign, crankT, bootT;         // 시동 상태 (차에서 받음) · 스타터 돈 시간 · 켜진 뒤 화면 켜지는 시간
         boolean pendingSend;                   // 손이 버튼에 닿으면 서버로 보냄
         public int paddleUp, paddleDown;       // 변속 패들이 당겨진 시간 (틱)
+        public float camP, camPO, camR, camRO; // 카메라가 따라가는 차체 기울기 (걸러서 천천히)
+        float lastY;
     }
 
     /** X 를 눌렀을 때 (클라이언트): 1인칭 운전석이면 왼손이 버튼까지 가서 닿는 순간 시동 신호, 아니면 바로 */
@@ -158,13 +160,23 @@ public final class CarCockpit {
         d.wheelDeg += (wheelTarget - d.wheelDeg) * (localDriver ? 0.28f : 0.35f);
         // 머리 쏠림: 옆 가속 (선회) · 앞뒤 가속을 스프링-감쇠로 따라감
         float lat = v * car.yawRate * Mth.DEG_TO_RAD * 20f;              // 블록/틱² 단위 비슷한 크기
-        float lon = acc * 20f;
+        float dy = (float) car.getY() - d.lastY;
+        d.lastY = (float) car.getY();
+        boolean bump = Math.abs(dy) > 0.05f;                              // 턱을 오르내리는 틱: 그 순간 속도 변화는 머리 쏠림에 안 씀
+        float lon = bump ? d.lonG * 0.8f : acc * 20f;
         d.latV += (Mth.clamp(lat, -1.5f, 1.5f) - d.latG) * 0.22f;
         d.latV *= 0.72f;
         d.latG += d.latV;
-        d.lonV += (Mth.clamp(lon, -1.5f, 1.5f) - d.lonG) * 0.25f;
-        d.lonV *= 0.7f;
+        d.lonV += (Mth.clamp(lon, -1.0f, 1.0f) - d.lonG) * 0.14f;
+        d.lonV *= 0.62f;
         d.lonG += d.lonV;
+        // v0.43.84 카메라용 차체 기울기: 절반만, 0.4초쯤 걸러서 (언덕 턱마다 출렁이는 스프링을 화면에 안 옮김)
+        d.camPO = d.camP;
+        d.camRO = d.camR;
+        var su = car.susp();
+        float tp = su != null ? -su.pitch(1f) * 0.5f : 0f, tr = su != null ? -su.roll(1f) * 0.5f : 0f;
+        d.camP += (Mth.clamp(tp, -8f, 8f) - d.camP) * 0.12f;
+        d.camR += (Mth.clamp(tr, -4f, 4f) - d.camR) * 0.12f;
     }
 
     // ── 그리기 (몸체 좌표: PassengerCarRenderer 의 차체와 같은 틀) ──
