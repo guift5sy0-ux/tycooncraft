@@ -50,6 +50,9 @@ public final class CarCameraFx {
             pitch += 0.6f * k * Mth.sin((d.bootT + pt) * 1.9f);
             roll += 0.35f * k * Mth.sin((d.bootT + pt) * 2.3f + 1f);
         }
+        float k = com.tycooncraft.client.ClientConfig.carCameraMotion();   // v0.43.85 설정: 차 안 화면 흔들림 세기
+        roll *= k;
+        pitch *= k;
         lastRoll = roll;
         lastPitch = pitch;
         var su = car.susp();

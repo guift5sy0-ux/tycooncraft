@@ -1081,5 +1081,10 @@
   "key.tycooncraft.car_skin": "Switch car skin",
   "key.tycooncraft.ignition": "Start / stop engine",
   "hud.tycooncraft.engine_off": "Engine off — press [%s] to start",
-  "hud.tycooncraft.cranking": "Starting…"
+  "hud.tycooncraft.cranking": "Starting…",
+  "tycooncraft.configuration.title": "TycoonCraft Settings",
+  "tycooncraft.configuration.section.tycooncraft.client.toml": "Client settings",
+  "tycooncraft.configuration.section.tycooncraft.client.toml.title": "TycoonCraft Client Settings",
+  "tycooncraft.configuration.carCameraMotion": "In-car camera motion (%)",
+  "tycooncraft.configuration.carCameraMotion.tooltip": "Strength of body tilt, head sway in turns/acceleration, road vibration and engine start shake while driving in first person. 0 = off, 100 = default"
 }

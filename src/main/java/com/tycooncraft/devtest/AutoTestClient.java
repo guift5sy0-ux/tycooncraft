@@ -1726,7 +1726,11 @@ public final class AutoTestClient {
             case 8938 -> shot(mc, "fp_hill");
             case 8930, 8945 -> { shot(mc, "fp_accel_" + phaseT); logDrive(mc, phaseT == 8945 ? "hill" : "accel"); }
             case 8950 -> o.keyRight.setDown(true);
-            case 8962 -> { shot(mc, "fp_turn_right"); logDrive(mc, "turn"); }
+            case 8962 -> { shot(mc, "fp_turn_right"); logDrive(mc, "turn");
+                System.out.printf("[AUTOTEST] v4385 camcfg loaded=%s value=%d roll=%.2f pitch=%.2f%n", com.tycooncraft.client.ClientConfig.SPEC.isLoaded(), com.tycooncraft.client.ClientConfig.CAR_CAMERA_MOTION.get(), com.tycooncraft.client.vehicle.CarCameraFx.lastRoll, com.tycooncraft.client.vehicle.CarCameraFx.lastPitch);
+                com.tycooncraft.client.ClientConfig.CAR_CAMERA_MOTION.set(0); }
+            case 8964 -> { System.out.printf("[AUTOTEST] v4385 camcfg off roll=%.3f pitch=%.3f%n", com.tycooncraft.client.vehicle.CarCameraFx.lastRoll, com.tycooncraft.client.vehicle.CarCameraFx.lastPitch);
+                com.tycooncraft.client.ClientConfig.CAR_CAMERA_MOTION.set(100); }
             case 8966 -> { o.keyRight.setDown(false); o.keyUp.setDown(false); o.keyDown.setDown(true); }
             case 8972 -> { shot(mc, "fp_brake"); logDrive(mc, "brake"); }
             case 8976 -> { o.keyDown.setDown(false); mc.player.setXRot(4); }
@@ -1741,8 +1745,11 @@ public final class AutoTestClient {
             case 9009, 9029, 9049 -> shot(mc, "fp_skin" + new int[]{0, 1, 3}[(phaseT - 9009) / 20] + "_crank");
             case 9010, 9030, 9050 -> { var v = mc.player.getVehicle(); if (v != null) System.out.printf("[AUTOTEST] v4377 skin eye=%.2f units%n", (mc.player.getEyeY() - v.getY()) * 8); }
             case 9011, 9031, 9051 -> serverKeep(mc, sp -> { if (sp.getVehicle() != null) { var v = sp.getVehicle(); sp.stopRiding(); v.discard(); } });
-            case 9054 -> { o.hideGui = false; manualIgnition = false; }
-            case 9056 -> serverKeep(mc, CarSkinTest::logic);
+            case 9054 -> { o.hideGui = false; manualIgnition = false;
+                net.neoforged.fml.ModList.get().getModContainerById(TycoonCraft.MODID).ifPresent(c -> mc.setScreen(new net.neoforged.neoforge.client.gui.ConfigurationScreen(c, null))); }
+            case 9055 -> { shot(mc, "config_screen"); if (mc.screen != null) { var w = mc.screen.children().stream().filter(x -> x instanceof net.minecraft.client.gui.components.Button).findFirst(); w.ifPresent(b -> ((net.minecraft.client.gui.components.Button) b).onPress()); } }
+            case 9058 -> { shot(mc, "config_client"); mc.setScreen(null); }
+            case 9059 -> serverKeep(mc, CarSkinTest::logic);
             case 9062 -> next(12);
             default -> {
             }

@@ -1081,5 +1081,10 @@
   "key.tycooncraft.car_skin": "승용차 스킨 바꾸기",
   "key.tycooncraft.ignition": "시동 걸기 / 끄기",
   "hud.tycooncraft.engine_off": "시동 꺼짐 — [%s] 로 시동",
-  "hud.tycooncraft.cranking": "시동 거는 중…"
+  "hud.tycooncraft.cranking": "시동 거는 중…",
+  "tycooncraft.configuration.title": "TycoonCraft 설정",
+  "tycooncraft.configuration.section.tycooncraft.client.toml": "클라이언트 설정",
+  "tycooncraft.configuration.section.tycooncraft.client.toml.title": "TycoonCraft 클라이언트 설정",
+  "tycooncraft.configuration.carCameraMotion": "차 안 화면 흔들림 (%)",
+  "tycooncraft.configuration.carCameraMotion.tooltip": "1인칭으로 운전할 때 차체 기울기·선회/가속 머리 쏠림·노면 진동·시동 떨림의 세기. 0 = 끔, 100 = 기본"
 }
