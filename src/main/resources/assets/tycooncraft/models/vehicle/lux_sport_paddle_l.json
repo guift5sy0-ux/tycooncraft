@@ -1,0 +1,10 @@
+{
+ "loader": "neoforge:obj",
+ "model": "tycooncraft:models/vehicle/lux_sport_paddle_l.obj",
+ "flip_v": true,
+ "automatic_culling": false,
+ "emissive_ambient": true,
+ "textures": {
+  "particle": "tycooncraft:item/vehicle/lux_sport_bodytex"
+ }
+}

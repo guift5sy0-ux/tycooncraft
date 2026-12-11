@@ -97,7 +97,7 @@ class Spec:
     # ── 재질 · 그림자 ─────────────────────────────────────────
     SW = {'interior': (74, 70, 68), 'leather': (112, 50, 34), 'dash': (44, 44, 48), 'screen': (60, 120, 170), 'alu': (175, 178, 184), 'black': (16, 16, 18), 'metal': (150, 152, 158),
           'well': (12, 12, 13), 'mirror': (70, 84, 104), 'chrome': (200, 204, 210), 'red': (200, 20, 24),
-          'lred': (255, 40, 30), 'lamber': (255, 140, 24), 'lwhite': (255, 250, 238), 'smoke': (40, 10, 12), 'carbon': (30, 30, 34), 'exin': (8, 8, 8)}
+          'rimleather': (24, 24, 26), 'alcantara': (44, 44, 48), 'lred': (255, 40, 30), 'lamber': (255, 140, 24), 'lwhite': (255, 250, 238), 'smoke': (40, 10, 12), 'carbon': (30, 30, 34), 'exin': (8, 8, 8)}
     GLOWSW = ('lred', 'lamber', 'lwhite')
     GLOW = ('lamp', 'drl', 'tail', 'tailbar')
 
@@ -133,7 +133,7 @@ class Spec:
 
     # 재질 코드 (텍스처 알파): 게임 안 반사 셰이더가 읽음 (tycooncraft:car_paint). 255 무광 · 254 도장 · 253 금속 · 252 반광 · 251 렌즈 · <250 유리
     CODE = {'paint': 254, 'chrome': 253, 'trim': 252, 'lens': 251}
-    SWCODE = {'paint': 254, 'chrome': 253, 'alu': 253, 'metal': 253, 'mirror': 253, 'carbon': 252, 'black': 252, 'smoke': 251, 'leather': 252, 'screen': 251}
+    SWCODE = {'rimleather': 252, 'paint': 254, 'chrome': 253, 'alu': 253, 'metal': 253, 'mirror': 253, 'carbon': 252, 'black': 252, 'smoke': 251, 'leather': 252, 'screen': 251}
 
     def finish(self, kind, rgb, X, Y, Z, n):
         """재질별 바탕색 + 가림(AO) + 재질 코드 (RGBA). 반사 · 하이라이트는 게임 안 셰이더가 시점에 따라 계산"""
@@ -350,34 +350,111 @@ class Spec:
         c = self.cab
         return (8 - c['seat_x'], c['dash_y'] + 0.2, c['dash_z'] + 3.0)
 
+    def rim_xy(self, th):
+        """D 모양 림 (아래가 납작): 각도 th → (x, y) (가운데 기준)"""
+        R = self.STEER_R
+        x, y = R * math.cos(th), R * math.sin(th)
+        flat = -0.80 * R
+        if y < flat + 0.25:                                   # 아래쪽을 부드럽게 눌러 납작하게
+            t = smoothstep(flat + 0.25, flat - 0.35, y)
+            y = y * (1 - t) + flat * t
+        return x, y
+
     def build_steer(self):
-        """운전대 (가운데 (8,8,8), 축 = z, 운전자 = +z 쪽): 가죽 림 · 12시 표시 · 3스포크 · 허브 · 엠블럼 · 패들"""
+        """운전대 (가운데 (8,8,8), 축 = z, 운전자 = +z): D 모양 림 (손 잡는 곳 굵고 엄지 받침), 가죽/알칸타라, 12시 표시,
+        모양 낸 3스포크 · 둥근 허브 패드 · 엠블럼 · 회전 표시등 자리 · 버튼. 패들은 따로 (변속 때 움직임)"""
         from meshcar import norm
         m = Mesh()
         S = self.swatch
         R = self.STEER_R
-        self.ring(m, 8, 8, 8, R, 0.24, S('black'), n=48, k=10)
-        self.ring(m, 8, 8, 8, R, 0.252, self.swatch_paint, n=40, k=10, a0=math.pi / 2 - 0.13, a1=math.pi / 2 + 0.13)   # 12시 표시
-        for sg in (-1, 1):                                                       # 엄지 받침 (림 안쪽 볼록)
-            self.ring(m, 8, 8, 8, R - 0.05, 0.28, S('black'), n=12, k=10, a0=(math.pi if sg < 0 else 0) - 0.35 * sg + (0.12 if sg < 0 else 0), a1=(math.pi if sg < 0 else 0) + 0.12 * sg + (0.35 if sg < 0 else 0))
-        # 스포크: 좌우 (알루미늄 띠 + 검은 버튼판) · 아래
+        N, K = 120, 14
+        rows = []
+        for i in range(N + 1):
+            th = 2 * math.pi * i / N
+            x, y = self.rim_xy(th)
+            # 진행 방향 (림 둘레) 과 안팎 방향
+            x2, y2 = self.rim_xy(th + 1e-3)
+            tx, ty = x2 - x, y2 - y
+            tl = math.hypot(tx, ty); tx, ty = tx / tl, ty / tl
+            nx, ny = ty, -tx                                   # 바깥쪽
+            # 손 잡는 곳 (3시·9시 ±28°) 은 굵게, 안쪽 엄지 받침 볼록
+            g = max(math.exp(-((math.atan2(math.sin(th), math.cos(th))) / 0.42) ** 2),
+                    math.exp(-((math.atan2(math.sin(th - math.pi), math.cos(th - math.pi))) / 0.42) ** 2))
+            aw = 0.20 + 0.05 * g                               # 림 면 안 굵기 (반)
+            ad = 0.25 + 0.06 * g                               # 앞뒤 두께 (반)
+            thumb = 0.07 * max(math.exp(-((th - 0.30) / 0.12) ** 2), math.exp(-((th - (math.pi - 0.30)) / 0.12) ** 2),
+                                math.exp(-((th - (2 * math.pi - 0.30)) / 0.12) ** 2), math.exp(-((th - (math.pi + 0.30)) / 0.12) ** 2))
+            top = math.cos(th - math.pi / 2) > math.cos(0.15)
+            grip = g > 0.35
+            uv = self.swatch_paint if top else (S('rimleather') if grip else S('alcantara'))
+            ring_pts = []
+            for k in range(K):
+                ph = 2 * math.pi * k / K
+                c, sn = math.cos(ph), math.sin(ph)
+                inner = max(0.0, -c)                           # 안쪽 (가운데 쪽) 으로 엄지 받침
+                rr = aw + thumb * inner * (0.5 + 0.5 * max(0.0, sn))
+                px, py, pz = x + nx * c * rr, y + ny * c * rr, sn * ad
+                en = norm((nx * c / rr, ny * c / rr, sn / ad))
+                ring_pts.append(((8 + px, 8 + py, 8 + pz), en, uv))
+            rows.append(ring_pts)
+        for i in range(N):
+            for k in range(K):
+                q = [rows[i][k], rows[i + 1][k], rows[i + 1][(k + 1) % K], rows[i][(k + 1) % K]]
+                t = m.add_vt(q[0][2] if rows[i][k][2] == rows[i + 1][k][2] else rows[i][k][2])
+                m.face('b', [(m.add_v(p_), t, m.add_vn(n_)) for (p_, n_, _) in q])
+        # 스포크 (좌우: 허브에서 림 안쪽까지 넓어지는 판 + 알루미늄 띠, 아래: V 자 두 판)
         for sg in (-1, 1):
-            boxmesh(m, 'b', (8 + sg * 0.45 - (0.6 if sg > 0 else 0) * 0 + min(0, sg) * 0.6, 7.62, 7.86), (8 + sg * 0.45 + max(0, sg) * 0.6, 8.16, 8.14), uv=S('carbon'))
-            x0, x1 = sorted((8 + sg * 0.42, 8 + sg * (R - 0.1)))
-            boxmesh(m, 'b', (x0, 7.78, 7.9), (x1, 7.98, 8.12), uv=S('alu'))
-            for j in range(2):                                                   # 버튼
-                bx = 8 + sg * (0.62 + j * 0.28)
-                boxmesh(m, 'b', (bx - 0.09, 7.98, 8.1), (bx + 0.09, 8.12, 8.2), uv=S('screen' if j == 0 else 'alu'))
-        boxmesh(m, 'b', (8 - 0.16, 8 - R + 0.1, 7.9), (8 + 0.16, 7.6, 8.1), uv=S('carbon'))
-        boxmesh(m, 'b', (8 - 0.07, 8 - R + 0.15, 8.1), (8 + 0.07, 7.6, 8.14), uv=S('alu'))
-        # 허브 (팔각 기둥) + 엠블럼
-        self.prism_z(m, 8, 7.92, 7.75, 8.22, 0.52, S('carbon'), 8)
-        self.prism_z(m, 8, 7.92, 8.22, 8.26, 0.2, S('alu'), 16)
-        # 패들 시프트 (림 뒤)
-        for sg in (-1, 1):
-            x0, x1 = sorted((8 + sg * 0.95, 8 + sg * (R + 0.3)))
-            boxmesh(m, 'b', (x0, 8.05, 7.5), (x1, 8.65, 7.6), uv=S('alu'))
+            rin = abs(self.rim_xy(0)[0]) - 0.16
+            poly = [(0.5, -0.36), (rin, -0.26), (rin, 0.12), (0.5, 0.2)]
+            self.prism_poly(m, [(8 + sg * x, 8 + y) for x, y in poly], 7.86, 8.12, S('carbon'))
+            self.prism_poly(m, [(8 + sg * x, 8 + y) for x, y in [(0.55, 0.06), (rin, 0.02), (rin, 0.09), (0.55, 0.14)]], 8.12, 8.16, S('alu'))
+            for j in range(2):                                                   # 버튼 (둥근)
+                self.prism_z(m, 8 + sg * (0.78 + j * 0.3), 7.86, 8.12, 8.19, 0.085, S('screen' if j == 0 else 'alu'), 12)
+            ybot = self.rim_xy(-math.pi / 2)[1] + 0.16
+            self.prism_poly(m, [(8 + sg * 0.12, 8 - 0.45), (8 + sg * 0.42, 8 - 0.4), (8 + sg * 0.3, 8 + ybot), (8 + sg * 0.06, 8 + ybot)], 7.88, 8.08, S('carbon'))
+        # 허브: 둥근 패드 (앞이 볼록) + 엠블럼 + 회전 표시등 자리 (위)
+        tb = S('carbon')
+        rings = [(0.6, 7.78), (0.6, 8.1), (0.56, 8.2), (0.46, 8.27), (0.3, 8.31), (0.0, 8.32)]
+        n = 24
+        for (r0, z0), (r1, z1) in zip(rings, rings[1:]):
+            for k in range(n):
+                a0_, a1_ = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+                def P(r, z, a):
+                    return (8 + r * math.cos(a), 7.95 + r * 0.82 * math.sin(a), z)
+                nz = (r0 - r1) / max(1e-6, math.hypot(r0 - r1, z1 - z0))
+                nr = (z1 - z0) / max(1e-6, math.hypot(r0 - r1, z1 - z0))
+                q = [(P(r0, z0, a0_), a0_), (P(r0, z0, a1_), a1_), (P(r1, z1, a1_), a1_), (P(r1, z1, a0_), a0_)]
+                t = m.add_vt(tb)
+                m.face('b', [(m.add_v(p_), t, m.add_vn(norm((nr * math.cos(a_), nr * math.sin(a_), nz)))) for p_, a_ in q])
+        self.prism_z(m, 8, 7.95, 8.3, 8.36, 0.17, S('alu'), 20)
+        boxmesh(m, 'b', (8 - 0.55, 8.48, 7.98), (8 + 0.55, 8.72, 8.26), uv=tb)                 # 회전 표시등 자리 (LED 는 게임 안에서)
         m.write(self.NAME + '_steer', {'b': (self.NAME + '_bodytex', False)})
+        # 패들 (왼 · 오른): 경첩이 (8,8,8) 에 오게 따로 저장
+        for sg, nm in ((-1, 'l'), (1, 'r')):
+            mp = Mesh()
+            poly = [(0.0, -0.32), (0.85, -0.3), (1.08, -0.05), (1.0, 0.28), (0.0, 0.32)]
+            self.prism_poly(mp, [(8 + sg * x, 8 + y) for x, y in poly], 7.95, 8.05, S('alu'))
+            mp.write(self.NAME + '_paddle_' + nm, {'b': (self.NAME + '_bodytex', False)})
+
+    def prism_poly(self, m, pts, z0, z1, uv):
+        """볼록 다각형 (x, y) 을 z0..z1 로 밀어낸 판 (옆면 + 앞뒤 뚜껑)"""
+        from meshcar import norm
+        t = m.add_vt(uv)
+        n = len(pts)
+        cx = sum(p[0] for p in pts) / n; cy = sum(p[1] for p in pts) / n
+        for k in range(n):
+            (xa, ya), (xb, yb) = pts[k], pts[(k + 1) % n]
+            ex, ey = xb - xa, yb - ya
+            nn = norm((ey, -ex, 0))
+            if nn[0] * ((xa + xb) / 2 - cx) + nn[1] * ((ya + yb) / 2 - cy) < 0:
+                nn = (-nn[0], -nn[1], 0)
+            v = m.add_vn(nn)
+            m.face('b', [(m.add_v((xa, ya, z0)), t, v), (m.add_v((xb, yb, z0)), t, v), (m.add_v((xb, yb, z1)), t, v), (m.add_v((xa, ya, z1)), t, v)])
+        for z, nz in ((z1, 1), (z0, -1)):
+            v = m.add_vn((0, 0, nz))
+            c = (m.add_v((cx, cy, z)), t, v)
+            for k in range(n):
+                m.face('b', [c, (m.add_v((pts[k][0], pts[k][1], z)), t, v), (m.add_v((pts[(k + 1) % n][0], pts[(k + 1) % n][1], z)), t, v)])
 
     def prism_z(self, m, cx, cy, z0, z1, r, uv, n=8):
         """z 축 각기둥 (앞 뚜껑 포함, 앞 = +z)"""
