@@ -305,7 +305,11 @@ public final class CarCockpit {
         float w = (slim ? 3f : 4f) * PX * THICK * 0.5f, dpt = 4f * PX * THICK * 0.5f;     // 반 폭 · 반 깊이
         for (int side = -1; side <= 1; side += 2) {
             boolean right = side > 0;
-            float phi = ((right ? -4f : 184f) - handDeg) * Mth.DEG_TO_RAD;
+            // 손이 따라가는 각도: 위로 올라가는 손은 ~45° 까지, 아래로 내려가는 손은 ~25° 까지 (부드러운 한계, 그 뒤론 림만 미끄러짐)
+            float down = right ? wheelDeg : -wheelDeg;                               // + 면 이 손이 아래로 감
+            float lim = down > 0 ? 25f : 45f;
+            float follow = lim * (float) Math.tanh(down / lim);
+            float phi = ((right ? -4f : 184f) - (right ? follow : -follow)) * Mth.DEG_TO_RAD;
             Vector3f grip = new Vector3f(rimR(L) * Mth.cos(phi), rimY(L, phi), 0).rotateX(tilt).add(c);
             Vector3f target = new Vector3f(grip);
             float jab = 0f;
@@ -338,14 +342,7 @@ public final class CarCockpit {
             Vector3f zA = new Vector3f(back).sub(new Vector3f(fd).mul(back.dot(fd))).normalize();   // 손등 쪽
             Vector3f xA = new Vector3f(fd).cross(zA).normalize();
             float out = right ? -1f : 1f;                                            // 엄지 쪽 (몸 안쪽)
-            if (jab < 0.35f) {
-                // 엄지: 림 위에 납작하게 누워 손 안쪽으로 감김 (튀어나오지 않게 손등 높이 안에서)
-                Vector3f rad = new Vector3f(Mth.cos(phi), Mth.sin(phi), 0).rotateX(tilt);
-                Vector3f tg = new Vector3f(axis).cross(rad).normalize();
-                if (tg.dot(xA) * out < 0) tg.negate();
-                Vector3f tc = new Vector3f(handEnd).sub(new Vector3f(fd).mul(0.03f)).add(new Vector3f(xA).mul(out * fw * 1.35f)).add(new Vector3f(zA).mul(fdp * 0.35f));
-                box(solid, pose, light, tc, new Vector3f(zA), new Vector3f(tg), new Vector3f(zA).cross(tg).normalize(), fdp * 0.55f, 0.024f, fw * 0.45f, uv, right, 10.5f, 12f, true);
-            } else {
+            if (jab >= 0.35f) {
                 // 누를 땐 주먹 앞 손가락 마디로 꾹
                 Vector3f knuckle = new Vector3f(handEnd).add(new Vector3f(fd).mul(0.01f)).sub(new Vector3f(zA).mul(fdp * 0.3f));
                 box(solid, pose, light, knuckle, xA, fd, zA, fw * 1.15f, 0.012f, fdp * 0.85f, uv, right, 10.5f, 12f, true);
