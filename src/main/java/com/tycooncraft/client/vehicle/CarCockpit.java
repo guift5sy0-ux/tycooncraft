@@ -154,7 +154,7 @@ public final class CarCockpit {
         if (running) d.rpm += (car.tickCount % 2 == 0 ? 1 : -1) * 12f;   // 공회전 떨림
         // 운전대: 앞바퀴 각도 × 조향비 (내가 운전하면 키 입력을 바로 따름 → 서 있어도 돎)
         float frontDeg = localDriver ? -steerIn * 28f : car.steer;
-        float wheelTarget = frontDeg * 5.4f;          // 최대 ±151° (손이 림에서 안 떨어지는 범위)
+        float wheelTarget = frontDeg * 2.2f;          // v0.43.82 조향비 2.2 (레이싱 운전대): 끝까지 꺾어도 ±62° → 작은 움직임으로 크게 돎, 손이 항상 림을 쥔 채 따라감
         d.wheelDeg += (wheelTarget - d.wheelDeg) * (localDriver ? 0.28f : 0.35f);
         // 머리 쏠림: 옆 가속 (선회) · 앞뒤 가속을 스프링-감쇠로 따라감
         float lat = v * car.yawRate * Mth.DEG_TO_RAD * 20f;              // 블록/틱² 단위 비슷한 크기
@@ -295,7 +295,7 @@ public final class CarCockpit {
         Vector3f eye = new Vector3f((float) (ex * cs - ez * sn), (float) ey, (float) (ex * sn + ez * cs));
         Vector3f c = new Vector3f((L.steer()[0] - 8f) / 8f, L.steer()[1] / 8f, (L.steer()[2] - 8f) / 8f);
         float tilt = L.tilt() * Mth.DEG_TO_RAD;
-        float handDeg = Mth.clamp(wheelDeg, -60f, 60f);          // 이보다 더 돌리면 손은 그대로 두고 림만 미끄러짐 (팔이 화면 가운데를 가로지르거나 엇갈리지 않게)
+        float handDeg = Mth.clamp(wheelDeg, -65f, 65f);          // 이보다 더 돌리면 손은 그대로 두고 림만 미끄러짐 (팔이 화면 가운데를 가로지르거나 엇갈리지 않게)
         boolean slim = "slim".equals(pl.getSkin().model().id());
         Vector3f axis = new Vector3f(0, 0, 1).rotateX(tilt);                       // 운전대 축 (운전자 쪽)
         Drive d = drive(car);
