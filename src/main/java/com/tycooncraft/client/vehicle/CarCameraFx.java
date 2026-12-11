@@ -58,6 +58,11 @@ public final class CarCameraFx {
     }
 
     @SubscribeEvent
+    public static void onLevelStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent e) {
+        if (e.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL) CarCockpit.drawPendingHands(e.getModelViewMatrix());
+    }
+
+    @SubscribeEvent
     public static void onHand(RenderHandEvent e) {
         if (CarCockpit.hideVanillaHand(e.getHand())) e.setCanceled(true);
     }
