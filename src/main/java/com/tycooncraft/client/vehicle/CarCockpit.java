@@ -295,7 +295,7 @@ public final class CarCockpit {
         Vector3f eye = new Vector3f((float) (ex * cs - ez * sn), (float) ey, (float) (ex * sn + ez * cs));
         Vector3f c = new Vector3f((L.steer()[0] - 8f) / 8f, L.steer()[1] / 8f, (L.steer()[2] - 8f) / 8f);
         float tilt = L.tilt() * Mth.DEG_TO_RAD;
-        float handDeg = Mth.clamp(wheelDeg, -150f, 150f);
+        float handDeg = Mth.clamp(wheelDeg, -60f, 60f);          // 이보다 더 돌리면 손은 그대로 두고 림만 미끄러짐 (팔이 화면 가운데를 가로지르거나 엇갈리지 않게)
         boolean slim = "slim".equals(pl.getSkin().model().id());
         Vector3f axis = new Vector3f(0, 0, 1).rotateX(tilt);                       // 운전대 축 (운전자 쪽)
         Drive d = drive(car);
@@ -315,7 +315,7 @@ public final class CarCockpit {
                 if (u < PRESS_REACH) { travel = easeInOut(u / PRESS_REACH); push = 0; }
                 else if (u < PRESS_REACH + 3f) { travel = 1; push = Mth.sin(Mth.PI * Math.min(1f, (u - PRESS_REACH) / 3f)); }
                 else { travel = easeInOut(1f - (u - PRESS_REACH - 3f) / (PRESS_T - PRESS_REACH - 3f)); push = 0; }
-                Vector3f contact = new Vector3f(btn).add(0, 0, 0.02f - push * 0.03f);      // 손끝이 닿는 곳
+                Vector3f contact = new Vector3f(btn).add(0, 0.005f, 0.035f - push * 0.03f);  // 주먹 앞 (손가락 마디) 이 닿는 곳
                 Vector3f p1 = new Vector3f(grip).add(new Vector3f(axis).mul(0.14f)).add(0, 0.06f, 0);
                 Vector3f p2 = new Vector3f(contact).add(0.02f, 0.06f, 0.16f);
                 target = bezier(grip, p1, p2, contact, travel);
@@ -325,34 +325,58 @@ public final class CarCockpit {
             Vector3f restGrip = new Vector3f(rimR(L) * Mth.cos(((right ? -4f : 184f)) * Mth.DEG_TO_RAD), rimY(L, (right ? -4f : 184f) * Mth.DEG_TO_RAD), 0).rotateX(tilt).add(c);
             Vector3f elbow = new Vector3f(eye).add(side * 0.34f, -0.52f, -0.06f).add(new Vector3f(target).sub(restGrip).mul(0.45f));
             Vector3f fd = new Vector3f(target).sub(elbow).normalize();              // 아랫팔 방향
-            Vector3f end = new Vector3f(target).add(new Vector3f(fd).mul(HAND_IN * (1f - jab)));   // 손끝 (림이 손 안을 지남)
             Vector3f back = new Vector3f(0, 1, 0).add(new Vector3f(axis).mul(0.6f));             // 손등 · 팔등이 위·운전자 쪽
             var pose = ps.last();
             VertexConsumer solid = buffers.getBuffer(RenderType.entitySolid(skinTex));
             ArmUV uv = ArmUV.of(right, slim);
             float fw = (slim ? 3f : 4f) * PX * 0.5f * 0.55f, fdp = 4f * PX * 0.5f * 0.55f;        // 아랫팔 반 굵기 (마크 팔의 0.55배)
-            float handLen = 0.075f;
-            Vector3f wrist = new Vector3f(end).sub(new Vector3f(fd).mul(handLen));
+            // 손: 아랫팔에서 그대로 이어지고 (조금 넓고 두툼), 림이 손 끝 안쪽을 지나감 → 쥔 모양
+            Vector3f handEnd = new Vector3f(target).add(new Vector3f(fd).mul(HAND_IN * (1f - jab)));
+            Vector3f wrist = new Vector3f(handEnd).sub(new Vector3f(fd).mul(0.075f));
             limb(solid, pose, light, elbow, wrist, fw, fdp, uv, right, 3f, 9.5f, back, 0f, 0f);
-            // 손: 아랫팔과 같은 방향, 조금 넓고 두툼 (주먹 쥔 손), 끝 부분이 림을 감쌈
-            limb(solid, pose, light, new Vector3f(wrist).sub(new Vector3f(fd).mul(0.01f)), end, fw * 1.22f, fdp * 1.3f, uv, right, 9.5f, 12f, back, 0f, 0f);
-            // 엄지: 손등 쪽 위로 림에 걸침 (버튼 누를 땐 접음) / 검지: 누를 때 앞으로 폄
-            Vector3f zA = new Vector3f(back).sub(new Vector3f(fd).mul(back.dot(fd))).normalize();
+            limb(solid, pose, light, new Vector3f(wrist).sub(new Vector3f(fd).mul(0.01f)), handEnd, fw * 1.2f, fdp * 1.25f, uv, right, 9.5f, 12f, back, 0f, 0f);
+            Vector3f zA = new Vector3f(back).sub(new Vector3f(fd).mul(back.dot(fd))).normalize();   // 손등 쪽
             Vector3f xA = new Vector3f(fd).cross(zA).normalize();
-            if (jab < 0.5f) {
-                Vector3f tc = new Vector3f(end).sub(new Vector3f(fd).mul(0.035f)).add(new Vector3f(zA).mul(fdp * 1.3f + 0.008f)).add(new Vector3f(xA).mul((right ? -1 : 1) * fw * 0.6f));
-                box(solid, pose, light, tc, xA, fd, zA, fw * 0.45f, 0.028f, 0.009f, uv, right, 10.5f, 12f, true);
+            float out = right ? -1f : 1f;                                            // 엄지 쪽 (몸 안쪽)
+            if (jab < 0.35f) {
+                // 엄지: 림 위에 납작하게 누워 손 안쪽으로 감김 (튀어나오지 않게 손등 높이 안에서)
+                Vector3f rad = new Vector3f(Mth.cos(phi), Mth.sin(phi), 0).rotateX(tilt);
+                Vector3f tg = new Vector3f(axis).cross(rad).normalize();
+                if (tg.dot(xA) * out < 0) tg.negate();
+                Vector3f tc = new Vector3f(handEnd).sub(new Vector3f(fd).mul(0.03f)).add(new Vector3f(xA).mul(out * fw * 1.35f)).add(new Vector3f(zA).mul(fdp * 0.35f));
+                box(solid, pose, light, tc, new Vector3f(zA), new Vector3f(tg), new Vector3f(zA).cross(tg).normalize(), fdp * 0.55f, 0.024f, fw * 0.45f, uv, right, 10.5f, 12f, true);
             } else {
-                Vector3f fc = new Vector3f(end).add(new Vector3f(fd).mul(0.022f)).add(new Vector3f(zA).mul(fdp * 0.5f));
-                box(solid, pose, light, fc, xA, fd, zA, fw * 0.4f, 0.024f, fdp * 0.4f, uv, right, 10.5f, 12f, true);
+                // 누를 땐 주먹 앞 손가락 마디로 꾹
+                Vector3f knuckle = new Vector3f(handEnd).add(new Vector3f(fd).mul(0.01f)).sub(new Vector3f(zA).mul(fdp * 0.3f));
+                box(solid, pose, light, knuckle, xA, fd, zA, fw * 1.15f, 0.012f, fdp * 0.85f, uv, right, 10.5f, 12f, true);
             }
             if (pl.isModelPartShown(right ? net.minecraft.world.entity.player.PlayerModelPart.RIGHT_SLEEVE : net.minecraft.world.entity.player.PlayerModelPart.LEFT_SLEEVE)) {
                 VertexConsumer tr = buffers.getBuffer(RenderType.entityTranslucent(skinTex));
                 float inf = 0.12f * PX;
                 limb(tr, ps.last(), light, elbow, wrist, fw + inf, fdp + inf, ArmUV.sleeve(right, slim), right, 3f, 9.5f, back, 0f, 0f);
             }
+            segA[right ? 1 : 0] = new Vector3f(elbow);
+            segB[right ? 1 : 0] = new Vector3f(handEnd);
             handFrames++;
         }
+        // 자동 검사: 두 아랫팔 (선분) 사이 최소 거리 - 굵기 합 → 음수면 겹침
+        if (segA[0] != null && segA[1] != null) {
+            float gap = segDist(segA[0], segB[0], segA[1], segB[1]) - 2 * (4f * PX * 0.5f * 0.55f * 1.15f);
+            minArmGap = Math.min(minArmGap, gap);
+        }
+    }
+
+    public static float minArmGap = 99f;
+    static final Vector3f[] segA = new Vector3f[2], segB = new Vector3f[2];
+
+    /** 두 선분 사이 최소 거리 (표본으로 근사, 검사용) */
+    static float segDist(Vector3f a0, Vector3f a1, Vector3f b0, Vector3f b1) {
+        float best = Float.MAX_VALUE;
+        for (int i = 0; i <= 20; i++) {
+            Vector3f p = new Vector3f(a0).lerp(a1, i / 20f);
+            for (int j = 0; j <= 20; j++) best = Math.min(best, p.distance(new Vector3f(b0).lerp(b1, j / 20f)));
+        }
+        return best;
     }
 
     static float easeInOut(float x) {

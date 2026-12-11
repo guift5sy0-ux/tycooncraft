@@ -70,9 +70,9 @@ public final class AutoTestClient {
     private static void logDrive(Minecraft mc, String tag) {
         if (mc.player.getVehicle() instanceof com.tycooncraft.vehicle.CarEntity car) {
             var d = com.tycooncraft.client.vehicle.CarCockpit.drive(car);
-            System.out.printf("[AUTOTEST] v4376 drive %s kmh=%.1f gear=%d rpm=%.0f wheel=%.1f lat=%.2f lon=%.2f roll=%.2f pitch=%.2f shader=%s frames=%d hands=%d%n", tag, d.kmh, d.gear, d.rpm, d.wheelDeg,
+            System.out.printf("[AUTOTEST] v4376 drive %s kmh=%.1f gear=%d rpm=%.0f wheel=%.1f lat=%.2f lon=%.2f roll=%.2f pitch=%.2f shader=%s frames=%d hands=%d armGap=%.3f%n", tag, d.kmh, d.gear, d.rpm, d.wheelDeg,
                     d.latG, d.lonG, com.tycooncraft.client.vehicle.CarCameraFx.lastRoll, com.tycooncraft.client.vehicle.CarCameraFx.lastPitch,
-                    com.tycooncraft.client.vehicle.CarShaders.active(), com.tycooncraft.client.vehicle.CarShaders.frames, com.tycooncraft.client.vehicle.CarCockpit.handFrames);
+                    com.tycooncraft.client.vehicle.CarShaders.active(), com.tycooncraft.client.vehicle.CarShaders.frames, com.tycooncraft.client.vehicle.CarCockpit.handFrames, com.tycooncraft.client.vehicle.CarCockpit.minArmGap);
         }
     }
 
