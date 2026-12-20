@@ -190,7 +190,7 @@ public final class Ballistics {
             try { landed = target.hurt(src, d); } finally { BULLET_HIT = false; }
             if (landed) {
                 if (onHit != null) onHit.accept(target);
-                if (target instanceof LivingEntity lt) com.tycooncraft.gear.Injuries.onBullet(lt, impact, d, nextPiercing);   // v0.43.48 관통상(관통탄만)·다리 부상
+                if (target instanceof LivingEntity lt) com.tycooncraft.gear.Injuries.onBullet(lt, impact, d, nextPiercing);   // v0.43.48 관통상(관통탄만)
                 if (fire) target.igniteForSeconds(4);
                 if (head) {
                     if (shooter instanceof Player p) {

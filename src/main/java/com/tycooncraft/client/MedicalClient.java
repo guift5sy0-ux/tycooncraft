@@ -34,7 +34,6 @@ import static com.tycooncraft.client.InjuryPose.kf;
  * 붕대: 반대팔을 가슴 앞에 가로로 들고, 붕대를 쥔 손이 팔뚝을 세 바퀴 감은 뒤 끝을 바깥으로 당겨 끊음 (1인칭에서 반대팔도 보임)
  * 구급상자: 들어 올려 → 뚜껑 열고(이쪽으로 기울임) → 고개를 숙여 거즈를 꺼내 상처를 세 번 눌러 처치 → 닫고 내림
  * 진통제: 얼굴 앞으로 → 뚜껑을 비틀어 열고 → 고개를 젖혀 털어 넣고 → 삼키고(꿀꺽) 내림
- * 부목: 쪼그려 앉아 다친 다리를 내려다보며 → 부목을 정강이에 대고 → 띠 두 개를 감아 조임 → 일어섬
  */
 @EventBusSubscriber(modid = TycoonCraft.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class MedicalClient {
@@ -44,8 +43,6 @@ public final class MedicalClient {
             (IArmPoseTransformer) (m, e, arm) -> medkit(m, e, arm));
     public static final EnumProxy<HumanoidModel.ArmPose> PILLS_PROXY = new EnumProxy<>(HumanoidModel.ArmPose.class, false,
             (IArmPoseTransformer) (m, e, arm) -> pills(m, e, arm));
-    public static final EnumProxy<HumanoidModel.ArmPose> SPLINT_PROXY = new EnumProxy<>(HumanoidModel.ArmPose.class, true,
-            (IArmPoseTransformer) (m, e, arm) -> splint(m, e, arm));
     public static int fpFrames, tpFrames, offArmFrames;
 
     static float useT(LivingEntity e) {
@@ -116,24 +113,6 @@ public final class MedicalClient {
         tpFrames++;
     }
 
-    static void splint(HumanoidModel<?> m, LivingEntity e, HumanoidArm arm) {
-        float t = useT(e), p = t / MedicalItem.Kind.SPLINT.ticks;
-        boolean right = arm == HumanoidArm.RIGHT;
-        float side = right ? 1 : -1;
-        ModelPart g = right ? m.rightArm : m.leftArm, s = right ? m.leftArm : m.rightArm;
-        float down = kf(p, 0f, 0f, 0.15f, 1f, 0.9f, 1f, 1f, 0f);
-        // 두 손이 앞으로 뻗은 다친 다리(정강이)로: 부목을 대고 띠를 두 번 감아 조임
-        float strap = 0;
-        if (p > 0.3f && p < 0.85f) strap = Mth.sin((p - 0.3f) / 0.55f * Mth.PI * 4);
-        g.xRot = Mth.lerp(down, g.xRot, -0.15f + 0.15f * strap);
-        g.yRot = Mth.lerp(down, g.yRot, 0.12f * side + 0.15f * strap * side);
-        g.zRot = 0;
-        s.xRot = Mth.lerp(down, s.xRot, -0.1f - 0.1f * strap);
-        s.yRot = Mth.lerp(down, s.yRot, 0.35f * side);
-        s.zRot = 0;
-        tpFrames++;
-    }
-
     // ── 1인칭 ──
     static boolean fp(PoseStack ps, LocalPlayer pl, HumanoidArm arm, ItemStack stack, float pt, float equip, MedicalItem.Kind kind) {
         int side = arm == HumanoidArm.RIGHT ? 1 : -1;
@@ -170,19 +149,11 @@ public final class MedicalClient {
                 ps.scale(1 - 0.35f * up, 1 - 0.35f * up, 1 - 0.35f * up);
                 if (p > 0.18f && p < 0.32f) ps.mulPose(Axis.YP.rotation(0.6f * Mth.sin(t * 2.6f)));   // 뚜껑 비틀기
             }
-            case SPLINT -> {
-                float down = kf(p, 0f, 0f, 0.15f, 1f, 0.9f, 1f, 1f, 0f);
-                float strap = p > 0.3f && p < 0.85f ? Mth.sin((p - 0.3f) / 0.55f * Mth.PI * 4) : 0;
-                // 시선이 다리로 내려가니 부목은 화면 아래 가운데에 세로로 (정강이를 따라)
-                ps.translate(-side * 0.48f * down, -0.05f * down + 0.04f * strap, -0.15f * down);
-                ps.mulPose(Axis.XP.rotation(-0.9f * down));
-                ps.mulPose(Axis.ZP.rotation(side * 0.12f * strap));
-            }
         }
         return true;
     }
 
-    /** 1인칭 시선: 처치할 곳을 내려다보거나(구급상자·부목·붕대) 고개를 젖힘(진통제) */
+    /** 1인칭 시선: 처치할 곳을 내려다보거나(구급상자·붕대) 고개를 젖힘(진통제) */
     public static float camPitch(LocalPlayer pl, float pt) {
         if (!pl.isUsingItem() || !(pl.getUseItem().getItem() instanceof MedicalItem mi)) return 0;
         float p = (pl.getTicksUsingItem() + pt) / mi.kind.ticks;
@@ -190,7 +161,6 @@ public final class MedicalClient {
             case BANDAGE -> 14f * kf(p, 0f, 0f, 0.14f, 1f, 0.88f, 1f, 1f, 0f);
             case MEDKIT -> 12f * kf(p, 0f, 0f, 0.12f, 0.5f, 0.26f, 1f, 0.8f, 1f, 0.9f, 0f) + 3f * (p > 0.24f && p < 0.8f ? Math.abs(Mth.sin((p - 0.24f) / 0.56f * Mth.PI * 3)) : 0);
             case PAINKILLER -> -22f * kf(p, 0.3f, 0f, 0.42f, 1f, 0.62f, 1f, 0.72f, 0f) + 2.5f * kf(p, 0.7f, 0f, 0.75f, 1f, 0.82f, 0f);   // 젖혔다가 꿀꺽
-            case SPLINT -> 42f * kf(p, 0f, 0f, 0.15f, 1f, 0.9f, 1f, 1f, 0f);
         };
     }
 
@@ -233,7 +203,7 @@ public final class MedicalClient {
 
     @SubscribeEvent
     public static void registerExtensions(RegisterClientExtensionsEvent event) {
-        for (var h : new net.neoforged.neoforge.registries.DeferredItem<?>[]{ModItems.BANDAGE, ModItems.MEDKIT, ModItems.PAINKILLER, ModItems.SPLINT}) {
+        for (var h : new net.neoforged.neoforge.registries.DeferredItem<?>[]{ModItems.BANDAGE, ModItems.MEDKIT, ModItems.PAINKILLER}) {
             MedicalItem item = (MedicalItem) h.get();
             event.registerItem(new IClientItemExtensions() {
                 @Override
@@ -243,7 +213,6 @@ public final class MedicalClient {
                         case BANDAGE -> BANDAGE_PROXY.getValue();
                         case MEDKIT -> MEDKIT_PROXY.getValue();
                         case PAINKILLER -> PILLS_PROXY.getValue();
-                        case SPLINT -> SPLINT_PROXY.getValue();
                     };
                 }
 

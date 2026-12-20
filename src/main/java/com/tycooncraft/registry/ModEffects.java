@@ -24,13 +24,7 @@ public final class ModEffects {
                     net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     /** v0.43.48 출혈: 전기톱에 베이면. 단계마다 더 자주 피가 남 (I 3초·II 2초·III 1초마다 1). 붕대·구급상자로만 멈춤 */
     public static final DeferredHolder<MobEffect, MobEffect> BLEEDING = EFFECTS.register("bleeding", Bleeding::new);
-    /** v0.43.48 다리 부상: 다리에 맞거나 크게 떨어지면. 이동 -15%, 점프 -20%, 절뚝거림. 부목으로 낫고 진통제로 잠시 무시 */
-    public static final DeferredHolder<MobEffect, MobEffect> LEG_INJURY = EFFECTS.register("leg_injury", () -> new Uncurable(MobEffectCategory.HARMFUL, 0x7A5230)
-            .addAttributeModifier(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, TycoonCraft.id("leg_injury_slow"), -0.15,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
-            .addAttributeModifier(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH, TycoonCraft.id("leg_injury_jump"), -0.2,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-    /** v0.43.48 진통제: 30초 동안 3초마다 체력 1, 다리 부상 무시 */
+    /** v0.43.48 진통제: 30초 동안 3초마다 체력 1 */
     public static final DeferredHolder<MobEffect, MobEffect> PAINKILLER = EFFECTS.register("painkiller", Painkiller::new);
 
     static class Uncurable extends MobEffect {

@@ -169,7 +169,6 @@ public final class ModItems {
         return ITEMS.register("spray_" + (skin.isEmpty() ? "remover" : skin), () -> new com.tycooncraft.gear.SprayCanItem(new Item.Properties().stacksTo(16), skin));
     }
 
-    public static final DeferredItem<com.tycooncraft.gear.MedicalItem> SPLINT = ITEMS.register("splint", () -> new com.tycooncraft.gear.MedicalItem(new Item.Properties().stacksTo(4), com.tycooncraft.gear.MedicalItem.Kind.SPLINT));
     public static final DeferredItem<com.tycooncraft.gear.ChainsawItem> CHAINSAW = ITEMS.register("chainsaw", () -> new com.tycooncraft.gear.ChainsawItem(new Item.Properties().durability(600)
             .attributes(com.tycooncraft.gear.ChainsawItem.attributes())));
     public static final DeferredItem<FlareItem> CARTEL_FLARE = ITEMS.register("cartel_flare", () -> new FlareItem(new Item.Properties()));

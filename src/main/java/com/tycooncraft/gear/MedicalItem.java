@@ -20,11 +20,11 @@ import java.util.List;
 /**
  * v0.43.48 의료품. 쓰는 동안 느려지고(바닐라 사용 감속), 다 쓰면 효과.
  * 붕대 2초: 출혈 멈춤, 관통상 한 단계 + 체력 2 / 구급상자 5초: 출혈·관통상 치료 + 체력 10 (맞으면 끊김) /
- * 진통제 1.2초: 30초 회복 + 다리 부상을 잠시 덮음 (재사용 30초) / 부목 3.5초: 다리 부상 치료 (맞으면 끊김)
+ * 진통제 1.2초: 30초 회복 (재사용 30초). v0.43.87 부목(다리 부상 치료)은 다리 부상과 함께 삭제
  */
 public class MedicalItem extends Item {
     public enum Kind {
-        BANDAGE(40), MEDKIT(100), PAINKILLER(24), SPLINT(70);
+        BANDAGE(40), MEDKIT(100), PAINKILLER(24);
 
         public final int ticks;
 
@@ -57,7 +57,6 @@ public class MedicalItem extends Item {
             case BANDAGE -> hurt || p.hasEffect(ModEffects.BLEEDING) || p.hasEffect(ModEffects.GUNSHOT_WOUND);
             case MEDKIT -> hurt || p.hasEffect(ModEffects.BLEEDING) || p.hasEffect(ModEffects.GUNSHOT_WOUND);
             case PAINKILLER -> true;
-            case SPLINT -> p.hasEffect(ModEffects.LEG_INJURY) || p.getPersistentData().getInt(Injuries.LEG_LEFT) > 0;
         };
     }
 
@@ -74,7 +73,6 @@ public class MedicalItem extends Item {
                 case BANDAGE -> ModSounds.MED_BANDAGE;
                 case MEDKIT -> ModSounds.MED_KIT;
                 case PAINKILLER -> ModSounds.MED_PILLS;
-                case SPLINT -> ModSounds.MED_SPLINT;
             };
             level.playSound(null, p.getX(), p.getY(), p.getZ(), snd.get(), SoundSource.PLAYERS, 0.9f, 0.95f + level.random.nextFloat() * 0.1f);
         }
@@ -115,12 +113,7 @@ public class MedicalItem extends Item {
                 e.heal(10f);
             }
             case PAINKILLER -> {
-                if (e instanceof Player p) Injuries.numbLeg(p);
                 e.addEffect(Injuries.quiet(ModEffects.PAINKILLER, 600, 0));
-            }
-            case SPLINT -> {
-                if (e instanceof Player p) Injuries.splint(p);
-                else e.removeEffect(ModEffects.LEG_INJURY);
             }
         }
     }

@@ -12,7 +12,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
-/** v0.43.48 1인칭: 의료품 쓸 때 시선, 절뚝일 때 화면이 다친 쪽으로 처짐, 붕대 감을 때 반대팔, 전기톱 소리 */
+/** v0.43.48 1인칭: 의료품 쓸 때 시선, 붕대 감을 때 반대팔, 전기톱 소리 */
 @EventBusSubscriber(modid = TycoonCraft.MODID, value = Dist.CLIENT)
 public final class InjuryClientEvents {
     public static int camFrames;
@@ -24,13 +24,6 @@ public final class InjuryClientEvents {
         if (pl == null || !mc.options.getCameraType().isFirstPerson() || e.getCamera().getEntity() != pl) return;
         float pt = (float) e.getPartialTick();
         float dp = MedicalClient.camPitch(pl, pt);
-        if (pl.hasEffect(ModEffects.LEG_INJURY) && pl.onGround()) {
-            float walk = pl.walkDist + (pl.walkDist - pl.walkDistO) * pt;
-            float bob = Mth.lerp(pt, pl.oBob, pl.bob);
-            float lurch = Math.max(0, Mth.sin(walk * Mth.PI));   // 다친 다리에 체중이 실리는 걸음마다
-            e.setRoll(e.getRoll() + 4.5f * lurch * Math.min(1, bob * 12));
-            dp += 2.5f * lurch * Math.min(1, bob * 12);
-        }
         if (pl.getMainHandItem().getItem() instanceof com.tycooncraft.gear.ChainsawItem) {   // 전기톱 진동이 손을 타고 올라옴
             float rev = ChainsawClient.revOf(pl, pt);
             boolean contact = rev > 0.3f && mc.hitResult != null && mc.hitResult.getType() != net.minecraft.world.phys.HitResult.Type.MISS

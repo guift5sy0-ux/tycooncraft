@@ -669,12 +669,6 @@
     ],
     "subtitle": "subtitles.tycooncraft.med.pills"
   },
-  "med.splint": {
-    "sounds": [
-      "tycooncraft:med/splint"
-    ],
-    "subtitle": "subtitles.tycooncraft.med.splint"
-  },
   "chainsaw.start": {
     "sounds": [
       "tycooncraft:chainsaw/start"

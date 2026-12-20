@@ -74,15 +74,6 @@
     },
     {
       "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
-      "name": "TYCOONCRAFT_SPLINT",
-      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
-      "parameters": {
-        "class": "com/tycooncraft/client/MedicalClient",
-        "field": "SPLINT_PROXY"
-      }
-    },
-    {
-      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
       "name": "TYCOONCRAFT_CHAINSAW",
       "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
       "parameters": {

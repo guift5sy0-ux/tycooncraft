@@ -252,9 +252,9 @@ public final class AutoTestClient {
         serverKeep(mc, sp -> System.out.println("[AUTOTEST] v4348 " + tag + " hp=" + sp.getHealth()
                 + " bleed=" + (sp.getEffect(com.tycooncraft.registry.ModEffects.BLEEDING) == null ? -1 : sp.getEffect(com.tycooncraft.registry.ModEffects.BLEEDING).getAmplifier())
                 + " wound=" + (sp.getEffect(com.tycooncraft.registry.ModEffects.GUNSHOT_WOUND) == null ? -1 : sp.getEffect(com.tycooncraft.registry.ModEffects.GUNSHOT_WOUND).getAmplifier())
-                + " leg=" + sp.hasEffect(com.tycooncraft.registry.ModEffects.LEG_INJURY) + " legLeft=" + sp.getPersistentData().getInt("tycooncraft_leg_left") + " pk=" + sp.hasEffect(com.tycooncraft.registry.ModEffects.PAINKILLER)
+                + " pk=" + sp.hasEffect(com.tycooncraft.registry.ModEffects.PAINKILLER)
                 + " using=" + sp.isUsingItem() + " held=" + sp.getMainHandItem() + " used=" + com.tycooncraft.gear.MedicalItem.used
-                + " interrupted=" + com.tycooncraft.gear.MedicalItem.interrupted + " bleeds=" + com.tycooncraft.gear.Injuries.bleeds + " legs=" + com.tycooncraft.gear.Injuries.legs
+                + " interrupted=" + com.tycooncraft.gear.MedicalItem.interrupted + " bleeds=" + com.tycooncraft.gear.Injuries.bleeds
                 + " fp=" + com.tycooncraft.client.MedicalClient.fpFrames + " tp=" + com.tycooncraft.client.MedicalClient.tpFrames
                 + " pkCd=" + sp.getCooldowns().isOnCooldown(com.tycooncraft.registry.ModItems.PAINKILLER.get()) + " lastInt=" + com.tycooncraft.gear.Injuries.lastInterrupt));
     }
@@ -304,7 +304,6 @@ public final class AutoTestClient {
         sp.setHealth(10f);
         sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.tycooncraft.registry.ModEffects.BLEEDING, 400, 1, false, false, true));
         sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.tycooncraft.registry.ModEffects.GUNSHOT_WOUND, 2400, 1, false, false, true));
-        sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.tycooncraft.registry.ModEffects.LEG_INJURY, 600, 0, false, false, true));
     }
 
     /** v0.43.40 쌍권총: 서버처럼 왼쪽/오른쪽 총구 쪽에서 한 발 */
@@ -1167,27 +1166,8 @@ public final class AutoTestClient {
             case 4319 -> sideCam(mc, true, 70);
             case 4323 -> { shot(mc, "med6_tp_pills"); sideCam(mc, false, 0); }
             case 4336 -> { key(o.keyUse, false); medLog(mc, "pillsDone"); o.setCameraType(CameraType.FIRST_PERSON); }
-            // 부목: 진통제로 덮어 둔 다리 부상도 고침
-            case 4338 -> serverKeep(mc, sp -> { sp.setInvulnerable(true);   // 테스트 세계의 몹이 때려 끊기지 않게
-                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.SPLINT.get(), 2)); });
-            case 4340 -> key(o.keyUse, true);
-            case 4356 -> shot(mc, "med7_fp_splint");
-            case 4370 -> shot(mc, "med7b_fp_splint_strap");
-            case 4372 -> sideCam(mc, true, 75);
-            case 4380 -> { shot(mc, "med8_tp_splint"); sideCam(mc, false, 0); }
-            case 4414 -> { key(o.keyUse, false); medLog(mc, "splintDone"); serverKeep(mc, sp -> sp.setInvulnerable(false)); }
-            // 절뚝거림: 다리 부상 걸고 걷기 (3인칭 옆에서·1인칭)
-            case 4416 -> serverKeep(mc, sp -> { sp.removeAllEffects(); sp.setHealth(sp.getMaxHealth()); sp.getPersistentData().remove("tycooncraft_leg_left");
-                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.tycooncraft.registry.ModEffects.LEG_INJURY, 600, 0, false, false, true));
-                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY); });
-            case 4418 -> { sideCam(mc, true, 90); key(o.keyUp, true); }
-            case 4426, 4427, 4428, 4429, 4430, 4431, 4432, 4433 -> sideCam(mc, true, 90);   // 걷는 동안 따라감
-            case 4425 -> shot(mc, "med9_tp_limp_a");
-            case 4434 -> { shot(mc, "med9_tp_limp_b"); sideCam(mc, false, 0); }
-            case 4436 -> {}
-            case 4442 -> shot(mc, "med10_fp_limp");
-            case 4446 -> { key(o.keyUp, false); medLog(mc, "limp"); }
-            // 관통탄: 일반 탄 20발엔 관통상 없음, 관통탄 20발엔 있음 / 다리 높이라 다리 부상
+            // v0.43.87 부목 · 절뚝거림 장면은 다리 부상과 함께 삭제 (4338~4446 비움)
+            // 관통탄: 일반 탄 20발엔 관통상 없음, 관통탄 20발엔 있음 (다리 높이에 맞아도 다리 부상 없음)
             case 4448 -> serverKeep(mc, sp -> {
                 sp.removeAllEffects();
                 for (int k = 0; k < 2; k++) {
@@ -1199,16 +1179,15 @@ public final class AutoTestClient {
                         com.tycooncraft.gun.Ballistics.shoot(sp.serverLevel(), null, c.add(3, 0, 0), new net.minecraft.world.phys.Vec3(-1, 0, 0), 6, 4f, 0, 1.5f, false, false, sp.damageSources().cactus(), e -> e == sp);
                     }
                     System.out.println("[AUTOTEST] v4348 bullets piercing=" + (k == 1) + " wound=" + sp.hasEffect(com.tycooncraft.registry.ModEffects.GUNSHOT_WOUND)
-                            + " wounds=" + com.tycooncraft.gear.Injuries.wounds + " legs=" + com.tycooncraft.gear.Injuries.legs);
+                            + " wounds=" + com.tycooncraft.gear.Injuries.wounds + " slow=" + sp.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
                 }
             });
             // 그냥 들고 있을 때 (1인칭·3인칭 옆): 바꿔 든 뒤 꺼내는 동작이 끝나고 찍음
-            case 4496, 4511, 4526, 4541 -> serverKeep(mc, sp -> { sp.removeAllEffects(); sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(
-                    new net.minecraft.world.item.Item[]{com.tycooncraft.registry.ModItems.BANDAGE.get(), com.tycooncraft.registry.ModItems.MEDKIT.get(), com.tycooncraft.registry.ModItems.PAINKILLER.get(),
-                            com.tycooncraft.registry.ModItems.SPLINT.get()}[(phaseT - 4496) / 15])); });
-            case 4507, 4522, 4537, 4552 -> shot(mc, "hold" + (phaseT - 4507) / 15 + "_fp");
-            case 4508, 4523, 4538, 4553 -> sideCam(mc, true, 65);
-            case 4510, 4525, 4540, 4555 -> { shot(mc, "hold" + (phaseT - 4510) / 15 + "_tp"); sideCam(mc, false, 0); }
+            case 4496, 4511, 4526 -> serverKeep(mc, sp -> { sp.removeAllEffects(); sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(
+                    new net.minecraft.world.item.Item[]{com.tycooncraft.registry.ModItems.BANDAGE.get(), com.tycooncraft.registry.ModItems.MEDKIT.get(), com.tycooncraft.registry.ModItems.PAINKILLER.get()}[(phaseT - 4496) / 15])); });
+            case 4507, 4522, 4537 -> shot(mc, "hold" + (phaseT - 4507) / 15 + "_fp");
+            case 4508, 4523, 4538 -> sideCam(mc, true, 65);
+            case 4510, 4525, 4540 -> { shot(mc, "hold" + (phaseT - 4510) / 15 + "_tp"); sideCam(mc, false, 0); }
             // ── 전기톱: 꺼내며 시동(줄 당김) → 공회전 → 회전 올림 → 좀비에 파고듦 → 휘두르기 → 달리기, 1·3인칭 ──
             case 4560 -> serverKeep(mc, sp -> { sp.removeAllEffects(); sp.setHealth(sp.getMaxHealth()); sp.setXRot(8f);
                 sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.CHAINSAW.get())); });
@@ -1254,8 +1233,7 @@ public final class AutoTestClient {
                 com.tycooncraft.gear.Injuries.bleed(sp, 200); com.tycooncraft.gear.Injuries.bleed(sp, 200);
                 sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY); }); }
             case 4698 -> { medLog(mc, "sawStopped"); shot(mc, "saw12_bleeding_hud"); }
-            case 4700 -> serverKeep(mc, sp -> System.out.println("[AUTOTEST] v4348 sawLoopsStopped=" + com.tycooncraft.client.ChainsawClient.loopsStopped + " limpFrames=" + com.tycooncraft.client.InjuryPose.limpFrames
-                    + " splintFrames=" + com.tycooncraft.client.InjuryPose.splintFrames + " offArm=" + com.tycooncraft.client.MedicalClient.offArmFrames + " cam=" + com.tycooncraft.client.InjuryClientEvents.camFrames));
+            case 4700 -> serverKeep(mc, sp -> System.out.println("[AUTOTEST] v4348 sawLoopsStopped=" + com.tycooncraft.client.ChainsawClient.loopsStopped + " offArm=" + com.tycooncraft.client.MedicalClient.offArmFrames + " cam=" + com.tycooncraft.client.InjuryClientEvents.camFrames));
             case 4702 -> { medLog(mc, "end"); serverKeep(mc, sp -> { sp.removeAllEffects(); sp.setHealth(sp.getMaxHealth()); if (medPrevMode != null) sp.setGameMode(medPrevMode);
                 if (medPrevDiff != null) sp.server.setDifficulty(medPrevDiff, true); sp.getInventory().selected = 0; }); }
             // ── v0.43.49 화물차·차량 보호구 ──
