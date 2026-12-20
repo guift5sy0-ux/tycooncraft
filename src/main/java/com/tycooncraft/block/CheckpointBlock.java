@@ -21,16 +21,13 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -41,26 +38,62 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * v0.43.38 검문대 (금속 탐지 문): 두 칸 높이의 문틀. 가운데를 지나가는 사람·몹의 인벤토리에서
- * 총·탄약·폭발물(아이템 태그 tycooncraft:checkpoint_contraband 또는 총기)을 찾으면 경보 + 빨간 불 + 레드스톤 신호.
- * 셜커 상자 안은 들여다보지 않음 (상자째로는 위험물이 아님). 꾸러미(bundle) 안은 봄.
+ * v0.43.38 검문대 (금속 탐지 문). v0.43.86: 3칸 너비 × 3칸 높이로 커져 가운데 통로를 사람·몹이 그대로 걸어서 지나감.
+ * 가운데 바닥 칸을 지나가는 사람·몹의 인벤토리에서 총·탄약·폭발물(아이템 태그 tycooncraft:checkpoint_contraband 또는 총기)을
+ * 찾으면 경보 + 빨간 불 + 레드스톤 신호. 셜커 상자 안은 들여다보지 않음 (상자째로는 위험물이 아님). 꾸러미(bundle) 안은 봄.
+ * 칸: COL 0/2 = 양쪽 기둥, 1 = 통로 · ROW 0 = 바닥 칸. 아이템은 가운데 바닥 칸(1,0)에서만 떨어짐.
  */
 public class CheckpointBlock extends HorizontalDirectionalBlock {
     public static final com.mojang.serialization.MapCodec<CheckpointBlock> CODEC = simpleCodec(CheckpointBlock::new);
-    public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
+    public static final IntegerProperty COL = IntegerProperty.create("col", 0, 2);
+    public static final IntegerProperty ROW = IntegerProperty.create("row", 0, 2);
     public static final BooleanProperty ALARM = BooleanProperty.create("alarm");
     public static final TagKey<Item> CONTRABAND = TagKey.create(net.minecraft.core.registries.Registries.ITEM, com.tycooncraft.TycoonCraft.id("checkpoint_contraband"));
-    private static final VoxelShape NS = Shapes.or(box(0, 0, 4, 3, 16, 12), box(13, 0, 4, 16, 16, 12));
-    private static final VoxelShape EW = Shapes.or(box(4, 0, 0, 12, 16, 3), box(4, 0, 13, 12, 16, 16));
-    private static final VoxelShape NS_TOP = Shapes.or(NS, box(0, 12, 4, 16, 16, 12));
-    private static final VoxelShape EW_TOP = Shapes.or(EW, box(4, 12, 0, 12, 16, 16));
+    /** [방향 0..3 (북동남서)][col][row] */
+    private static final VoxelShape[][][] SHAPES = new VoxelShape[4][3][3];
     private static final Map<UUID, Long> LAST = new HashMap<>();
     public static int alarms, clears;
     public static String lastReport = "";
 
+    static {
+        for (int f = 0; f < 4; f++)
+            for (int c = 0; c < 3; c++)
+                for (int r = 0; r < 3; r++) {
+                    VoxelShape s = Shapes.empty();
+                    for (double[] b : boxes(c, r)) s = Shapes.or(s, rotated(b, f));
+                    SHAPES[f][c][r] = s;
+                }
+    }
+
+    /** 북쪽을 볼 때 칸 모양 (tools/checkpoint_gen.py 와 같음) */
+    private static double[][] boxes(int col, int row) {
+        if (col == 1) {
+            if (row == 0) return new double[][]{{0, 0, 0, 16, 0.5, 16}};
+            if (row == 2) return new double[][]{{0, 5, 1, 16, 16, 15}};
+            return new double[0][];        // 통로: 아무것도 없음
+        }
+        double[][] b = switch (row) {
+            case 0 -> new double[][]{{5, 0, 0, 16, 1.5, 16}, {9, 1.5, 2, 16, 16, 14}};
+            case 1 -> new double[][]{{9, 0, 2, 16, 16, 14}};
+            default -> new double[][]{{9, 0, 2, 16, 5, 14}, {9, 5, 1, 16, 16, 15}};
+        };
+        if (col == 2) for (double[] a : b) { double x0 = a[0]; a[0] = 16 - a[3]; a[3] = 16 - x0; }
+        return b;
+    }
+
+    /** 위에서 볼 때 시계 방향으로 f × 90° (블록 상태 모델 y 회전과 같음): (x, z) → (16 - z, x) */
+    private static VoxelShape rotated(double[] b, int f) {
+        double x0 = b[0], z0 = b[2], x1 = b[3], z1 = b[5];
+        for (int i = 0; i < f; i++) {
+            double nx0 = 16 - z1, nx1 = 16 - z0, nz0 = x0, nz1 = x1;
+            x0 = nx0; x1 = nx1; z0 = nz0; z1 = nz1;
+        }
+        return box(x0, b[1], z0, x1, b[4], z1);
+    }
+
     public CheckpointBlock(Properties p) {
         super(p);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER).setValue(ALARM, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(COL, 1).setValue(ROW, 0).setValue(ALARM, false));
     }
 
     @Override
@@ -70,49 +103,91 @@ public class CheckpointBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(FACING, HALF, ALARM);
+        b.add(FACING, COL, ROW, ALARM);
+    }
+
+    /** 가운데 바닥 칸 기준 (col, row) 칸의 위치 */
+    public static BlockPos partPos(BlockPos center, Direction facing, int col, int row) {
+        return center.relative(facing.getClockWise(), col - 1).above(row);
+    }
+
+    /** 이 칸에서 가운데 바닥 칸으로 */
+    public static BlockPos centerOf(BlockPos p, BlockState s) {
+        return p.relative(s.getValue(FACING).getClockWise(), 1 - s.getValue(COL)).below(s.getValue(ROW));
+    }
+
+    public static boolean isMaster(BlockState s) {
+        return s.getValue(COL) == 1 && s.getValue(ROW) == 0;
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         BlockPos p = ctx.getClickedPos();
-        if (p.getY() >= ctx.getLevel().getMaxBuildHeight() - 1 || !ctx.getLevel().getBlockState(p.above()).canBeReplaced(ctx)) return null;
-        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection());   // 지나가는 방향 = 바라본 방향
+        Direction f = ctx.getHorizontalDirection();   // 지나가는 방향 = 바라본 방향
+        Level l = ctx.getLevel();
+        if (p.getY() + 2 >= l.getMaxBuildHeight()) return null;
+        for (int c = 0; c < 3; c++)
+            for (int r = 0; r < 3; r++) {
+                BlockPos q = partPos(p, f, c, r);
+                if (!l.getBlockState(q).canBeReplaced(ctx) || !l.getWorldBorder().isWithinBounds(q)) return null;
+            }
+        return defaultBlockState().setValue(FACING, f);
     }
 
     @Override
     public void setPlacedBy(Level l, BlockPos p, BlockState s, LivingEntity by, ItemStack st) {
-        l.setBlock(p.above(), s.setValue(HALF, DoubleBlockHalf.UPPER), 3);
+        placeParts(l, p, s);
     }
 
+    /** 가운데 바닥 칸 (이미 놓인) 둘레 8칸을 채움 */
+    public static void placeParts(Level l, BlockPos center, BlockState master) {
+        Direction f = master.getValue(FACING);
+        for (int r = 0; r < 3; r++)
+            for (int c = 0; c < 3; c++)
+                if (c != 1 || r != 0) l.setBlock(partPos(center, f, c, r), master.setValue(COL, c).setValue(ROW, r), 3);
+    }
+
+    /** 시험용: 9칸 한꺼번에 놓기 */
+    public static void placeAll(Level l, BlockPos center, Direction f) {
+        BlockState m = com.tycooncraft.registry.ModBlocks.CHECKPOINT.get().defaultBlockState().setValue(FACING, f);
+        l.setBlock(center, m, 3);
+        placeParts(l, center, m);
+    }
+
+    /** 이웃 칸이 바뀌었을 때: 그 쪽에 있어야 할 짝 칸이 없어졌으면 이 칸도 사라짐 (부서지면 전체가 함께 없어짐) */
     @Override
     protected BlockState updateShape(BlockState s, Direction d, BlockState n, LevelAccessor l, BlockPos p, BlockPos np) {
-        DoubleBlockHalf h = s.getValue(HALF);
-        if (d.getAxis() == Direction.Axis.Y && (h == DoubleBlockHalf.LOWER) == (d == Direction.UP))
-            return n.is(this) && n.getValue(HALF) != h ? s.setValue(ALARM, n.getValue(ALARM)) : Blocks.AIR.defaultBlockState();
-        return super.updateShape(s, d, n, l, p, np);
+        Direction f = s.getValue(FACING);
+        int c = s.getValue(COL), r = s.getValue(ROW), ec = c, er = r;
+        if (d == Direction.UP) er = r + 1;
+        else if (d == Direction.DOWN) er = r - 1;
+        else if (d == f.getClockWise()) ec = c + 1;
+        else if (d == f.getCounterClockWise()) ec = c - 1;
+        else return s;
+        if (ec < 0 || ec > 2 || er < 0 || er > 2) return s;
+        boolean ok = n.is(this) && n.getValue(FACING) == f && n.getValue(COL) == ec && n.getValue(ROW) == er;
+        return ok ? s : Blocks.AIR.defaultBlockState();
     }
 
     @Override
     public BlockState playerWillDestroy(Level l, BlockPos p, BlockState s, Player pl) {
-        if (!l.isClientSide && pl.isCreative() && s.getValue(HALF) == DoubleBlockHalf.UPPER) {   // 창작 모드로 윗칸을 부숴도 아랫칸이 떨어뜨리지 않게
-            BlockPos lo = p.below();
-            if (l.getBlockState(lo).is(this)) l.setBlock(lo, Blocks.AIR.defaultBlockState(), 35);
+        if (!l.isClientSide && pl.isCreative() && !isMaster(s)) {   // 창작 모드로 다른 칸을 부숴도 가운데 칸이 아이템을 떨어뜨리지 않게
+            BlockPos c = centerOf(p, s);
+            if (l.getBlockState(c).is(this)) l.setBlock(c, Blocks.AIR.defaultBlockState(), 35);
         }
         return super.playerWillDestroy(l, p, s, pl);
     }
 
     @Override
-    protected boolean canSurvive(BlockState s, LevelReader l, BlockPos p) {
-        if (s.getValue(HALF) == DoubleBlockHalf.UPPER) return l.getBlockState(p.below()).is(this);
-        return true;
+    protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+        int f = switch (s.getValue(FACING)) { case EAST -> 1; case SOUTH -> 2; case WEST -> 3; default -> 0; };
+        return SHAPES[f][s.getValue(COL)][s.getValue(ROW)];
     }
 
+    /** 통로 바닥 매트는 고를 수만 있고 걸리지 않음 (얇은 턱에 막히지 않게) */
     @Override
-    protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
-        boolean ns = s.getValue(FACING).getAxis() == Direction.Axis.Z;
-        boolean top = s.getValue(HALF) == DoubleBlockHalf.UPPER;
-        return ns ? (top ? NS_TOP : NS) : (top ? EW_TOP : EW);
+    protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+        return s.getValue(COL) == 1 && s.getValue(ROW) == 0 ? Shapes.empty() : getShape(s, l, p, c);
     }
 
     @Override
@@ -151,10 +226,7 @@ public class CheckpointBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void entityInside(BlockState s, Level l, BlockPos p, Entity e) {
-        if (l.isClientSide || !(e instanceof LivingEntity le) || e.isSpectator() || s.getValue(HALF) != DoubleBlockHalf.LOWER) return;
-        // 가운데(통로)를 지날 때만
-        double side = s.getValue(FACING).getAxis() == Direction.Axis.Z ? e.getX() - (p.getX() + 0.5) : e.getZ() - (p.getZ() + 0.5);
-        if (Math.abs(side) > 0.35) return;
+        if (l.isClientSide || !(e instanceof LivingEntity le) || e.isSpectator() || !isMaster(s)) return;   // 가운데 통로 바닥 칸을 지날 때만
         long now = l.getGameTime();
         Long last = LAST.get(e.getUUID());
         if (last != null && now - last < 40) return;
@@ -181,24 +253,27 @@ public class CheckpointBlock extends HorizontalDirectionalBlock {
         }
     }
 
-    static void setAlarm(ServerLevel l, BlockPos lower, BlockState s, boolean on) {
-        l.setBlock(lower, s.setValue(ALARM, on), 3);
-        BlockState up = l.getBlockState(lower.above());
-        if (up.getBlock() instanceof CheckpointBlock) l.setBlock(lower.above(), up.setValue(ALARM, on), 3);
-        l.updateNeighborsAt(lower, s.getBlock());
-        l.updateNeighborsAt(lower.above(), s.getBlock());
+    static void setAlarm(ServerLevel l, BlockPos center, BlockState s, boolean on) {
+        Direction f = s.getValue(FACING);
+        for (int r = 0; r < 3; r++)
+            for (int c = 0; c < 3; c++) {
+                BlockPos q = partPos(center, f, c, r);
+                BlockState st = l.getBlockState(q);
+                if (st.getBlock() instanceof CheckpointBlock && st.getValue(ALARM) != on) l.setBlock(q, st.setValue(ALARM, on), 3);
+                l.updateNeighborsAt(q, s.getBlock());
+            }
     }
 
     @Override
     protected void tick(BlockState s, ServerLevel l, BlockPos p, RandomSource r) {
-        if (s.getValue(ALARM) && s.getValue(HALF) == DoubleBlockHalf.LOWER) setAlarm(l, p, s, false);
+        if (s.getValue(ALARM) && isMaster(s)) setAlarm(l, p, s, false);
     }
 
-    /** 경보 중: 윗칸 표시등에서 빨간 빛이 번쩍 */
+    /** 경보 중: 머리 경광등에서 빨간 빛이 번쩍 */
     @Override
     public void animateTick(BlockState s, Level l, BlockPos p, RandomSource r) {
-        if (!s.getValue(ALARM) || s.getValue(HALF) != DoubleBlockHalf.UPPER || (l.getGameTime() / 4) % 2 == 0) return;
-        for (int i = 0; i < 3; i++)
-            l.addParticle(new DustParticleOptions(new Vector3f(1f, 0.1f, 0.05f), 1.2f), p.getX() + 0.2 + r.nextDouble() * 0.6, p.getY() + 0.9, p.getZ() + 0.2 + r.nextDouble() * 0.6, 0, 0.02, 0);
+        if (!s.getValue(ALARM) || s.getValue(COL) != 1 || s.getValue(ROW) != 2 || (l.getGameTime() / 4) % 2 == 0) return;
+        for (int i = 0; i < 4; i++)
+            l.addParticle(new DustParticleOptions(new Vector3f(1f, 0.1f, 0.05f), 1.2f), p.getX() + 0.3 + r.nextDouble() * 0.4, p.getY() + 1.1, p.getZ() + 0.3 + r.nextDouble() * 0.4, 0, 0.03, 0);
     }
 }

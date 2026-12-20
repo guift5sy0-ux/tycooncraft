@@ -40,11 +40,16 @@ public final class CarCockpit {
         BY_SKIN.put(skin, new Layout(CarSkins.id(skin + "_steer"), CarSkins.id(skin + "_glow"), CarSkins.id(skin + "_paddle_l"), CarSkins.id(skin + "_paddle_r"), steer, 1.55f, 24f, cluster, 3.3f, ch, screen, 2.3f, 1.25f, button, vmax));
     }
 
-    static {   // tools/meshbody.py 의 COCKPIT · BUTTON 출력
-        add("lux_sport", new float[]{4.4f, 6.4f, 3.6f}, new float[]{4.4f, 7.423f, 2.66f}, 0.745f, new float[]{8f, 5.4f, 2.46f}, new float[]{2.0f, 5.8f, 2.54f}, 96f);
+    static {   // tools/meshbody.py 의 COCKPIT · BUTTON 출력 (v0.43.86 실내 재작업 · 기본 차 5종 추가: tools/objcars3.py)
+        add("lux_sport", new float[]{4.4f, 6.4f, 3.6f}, new float[]{4.4f, 7.389f, 2.66f}, 0.678f, new float[]{8f, 5.4f, 2.46f}, new float[]{2.0f, 5.8f, 2.54f}, 96f);
         add("mini_cross", new float[]{4.6f, 8.9f, 4.7f}, new float[]{4.6f, 10.08f, 3.76f}, 1.06f, new float[]{8f, 7.9f, 3.56f}, new float[]{2.2f, 8.3f, 3.64f}, 58f);
-        add("car_wagon", new float[]{4.4f, 8.2f, 5.95f}, new float[]{4.4f, 9.275f, 5.01f}, 0.851f, new float[]{8f, 7.2f, 4.81f}, new float[]{2.0f, 7.6f, 4.89f}, 69f);
+        add("car_wagon", new float[]{4.4f, 8.2f, 5.95f}, new float[]{4.4f, 9.235f, 5.01f}, 0.77f, new float[]{8f, 7.2f, 4.81f}, new float[]{2.0f, 7.6f, 4.89f}, 69f);
         add("lux_wedge", new float[]{4.2f, 10.3f, 3.6f}, new float[]{4.2f, 11.48f, 2.66f}, 1.06f, new float[]{8f, 9.3f, 2.46f}, new float[]{1.8f, 9.7f, 2.54f}, 83f);
+        add("mini", new float[]{4.72f, 7.06f, 4.7f}, new float[]{4.72f, 8.24f, 3.76f}, 1.06f, new float[]{8f, 6.06f, 3.56f}, new float[]{2.32f, 6.46f, 3.64f}, 58f);
+        add("car", new float[]{4.5f, 8.96f, 5.95f}, new float[]{4.5f, 10.14f, 5.01f}, 1.06f, new float[]{8f, 7.96f, 4.81f}, new float[]{2.1f, 8.36f, 4.89f}, 69f);
+        add("lux", new float[]{4.4f, 7.66f, 3.58f}, new float[]{4.4f, 8.84f, 2.64f}, 1.06f, new float[]{8f, 6.66f, 2.44f}, new float[]{2.0f, 7.06f, 2.52f}, 83f);
+        add("suv", new float[]{4.4f, 9.46f, 3.18f}, new float[]{4.4f, 10.64f, 2.24f}, 1.06f, new float[]{8f, 8.46f, 2.04f}, new float[]{2.0f, 8.86f, 2.12f}, 69f);
+        add("pickup", new float[]{4.4f, 9.46f, 0.78f}, new float[]{4.4f, 10.64f, -0.16f}, 1.06f, new float[]{8f, 8.46f, -0.36f}, new float[]{2.0f, 8.86f, -0.28f}, 65f);
     }
 
     public static Layout layout(CarSkins.Skin skin) {

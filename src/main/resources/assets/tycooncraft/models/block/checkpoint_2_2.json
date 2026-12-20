@@ -1,0 +1,80 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "tycooncraft:block/checkpoint_panel",
+  "frame": "tycooncraft:block/checkpoint_frame",
+  "panel": "tycooncraft:block/checkpoint_panel",
+  "inner": "tycooncraft:block/checkpoint_inner",
+  "display": "tycooncraft:block/checkpoint_display",
+  "led": "tycooncraft:block/checkpoint_led",
+  "mat": "tycooncraft:block/checkpoint_mat",
+  "grill": "tycooncraft:block/checkpoint_grill"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    2
+   ],
+   "to": [
+    7,
+    5,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#panel"
+    },
+    "south": {
+     "texture": "#panel"
+    },
+    "east": {
+     "texture": "#panel"
+    },
+    "west": {
+     "texture": "#inner"
+    },
+    "up": {
+     "texture": "#panel"
+    },
+    "down": {
+     "texture": "#panel"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    5,
+    1
+   ],
+   "to": [
+    7,
+    16,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#grill"
+    },
+    "south": {
+     "texture": "#grill"
+    },
+    "east": {
+     "texture": "#panel"
+    },
+    "west": {
+     "texture": "#panel"
+    },
+    "up": {
+     "texture": "#panel"
+    },
+    "down": {
+     "texture": "#frame"
+    }
+   }
+  }
+ ]
+}

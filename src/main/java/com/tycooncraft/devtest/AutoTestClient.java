@@ -555,7 +555,8 @@ public final class AutoTestClient {
                 sp.teleportTo(sp.serverLevel(), -21.5, g + 5.5, 37.5, 160f, 38f);
             });
             case 775 -> shot(mc, "30_miner");
-            case 776 -> serverDo(mc, sp -> sp.teleportTo(sp.serverLevel(), -22.5, g + 1.8, 38.5, 180f, 8f));   // v0.43.38 검문대 정면
+            case 776 -> serverDo(mc, sp -> { com.tycooncraft.block.CheckpointBlock.placeAll(sp.serverLevel(), new net.minecraft.core.BlockPos(-22, (int) g, 34), net.minecraft.core.Direction.SOUTH);
+                sp.teleportTo(sp.serverLevel(), -20.0, g + 1.6, 39.5, 155f, 10f); });   // v0.43.86 검문대 (3×3) 비스듬히 정면
             case 779 -> shot(mc, "30b_checkpoint");
             case 780 -> serverDo(mc, sp -> {
                 sp.getInventory().setItem(4, new net.minecraft.world.item.ItemStack(com.tycooncraft.registry.ModItems.SMOKE_GRENADE.get(), 4));
@@ -1750,7 +1751,46 @@ public final class AutoTestClient {
             case 9055 -> { shot(mc, "config_screen"); if (mc.screen != null) { var w = mc.screen.children().stream().filter(x -> x instanceof net.minecraft.client.gui.components.Button).findFirst(); w.ifPresent(b -> ((net.minecraft.client.gui.components.Button) b).onPress()); } }
             case 9058 -> { shot(mc, "config_client"); mc.setScreen(null); }
             case 9059 -> serverKeep(mc, CarSkinTest::logic);
-            case 9062 -> next(12);
+            default -> {
+                if (phaseT >= 9064 && phaseT < 9194) baseCars(mc, phaseT - 9064);
+                else if (phaseT == 9198) next(12);
+            }
+        }
+    }
+
+    /** v0.43.86 기본 승용차 5종 (곡면 메쉬 · 새 실내): 차마다 26틱 — 앞 · 뒤 · 창 너머 실내 · 1인칭 운전석 · 옆 보기 */
+    static void baseCars(Minecraft mc, int t) {
+        int k = t / 26, u = t % 26;
+        var o = mc.options;
+        var types = java.util.List.of(com.tycooncraft.registry.ModEntities.CAR_MINI.get(), com.tycooncraft.registry.ModEntities.CAR.get(), com.tycooncraft.registry.ModEntities.CAR_LUX.get(),
+                com.tycooncraft.registry.ModEntities.SUV.get(), com.tycooncraft.registry.ModEntities.PICKUP.get());
+        switch (u) {
+            case 0 -> serverKeep(mc, sp -> {
+                var sl = sp.serverLevel();
+                if (sp.getVehicle() != null) sp.stopRiding();
+                sl.getEntitiesOfClass(com.tycooncraft.vehicle.CarEntity.class, sp.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+                var c = types.get(k).create(sl);
+                c.moveTo(hill.getX() + 0.5, hill.getY(), hill.getZ() - 12.5, 0f, 0f);
+                c.setYRot(0f);
+                sl.addFreshEntity(c);
+                c.setFuel(c.maxFuel());
+                hillVeh = c.getId();
+                if (k == 0) com.tycooncraft.block.CheckpointBlock.placeAll(sl, new net.minecraft.core.BlockPos(hill.getX() - 4, hill.getY(), hill.getZ() - 16), net.minecraft.core.Direction.EAST);   // v0.43.86 검문대 (앞 사진 뒤쪽)
+                sp.teleportTo(sl, hill.getX() + 0.5, hill.getY() + 1, hill.getZ() - 2.5, 180f, 10f);
+            });
+            case 3, 4 -> camAt(mc, hillVeh, 4.4, 1.7, 5.4);
+            case 5 -> shot(mc, "base" + k + "_front");
+            case 6, 7 -> camAt(mc, hillVeh, -4.4, 2.0, -5.6);
+            case 8 -> shot(mc, "base" + k + "_rear");
+            case 9, 10 -> camAt(mc, hillVeh, 2.9, 1.25, 0.2);
+            case 11 -> shot(mc, "base" + k + "_window");
+            case 12 -> { sideCam(mc, false, 0); serverKeep(mc, sp -> { var c = sp.serverLevel().getEntity(hillVeh); if (c != null) sp.startRiding(c, true); }); }
+            case 15, 17, 19 -> { o.setCameraType(CameraType.FIRST_PERSON); o.hideGui = true; var v = mc.player.getVehicle(); mc.player.setYRot(v != null ? v.getYRot() : 0); mc.player.yRotO = mc.player.getYRot(); mc.player.setXRot(12); }
+            case 20 -> { shot(mc, "base" + k + "_fp"); var v = mc.player.getVehicle();
+                System.out.printf("[AUTOTEST] v4386 base%d riding=%s ign=%d eye=%.2f units%n", k, v != null, v instanceof com.tycooncraft.vehicle.VehicleEntity ve ? ve.ignition() : -1, v == null ? -1 : (mc.player.getEyeY() - v.getY()) * 8); }
+            case 21 -> mc.player.setYRot(mc.player.getYRot() + 62);
+            case 23 -> shot(mc, "base" + k + "_fp_side");
+            case 24 -> { o.hideGui = false; serverKeep(mc, sp -> { if (sp.getVehicle() != null) { var v = sp.getVehicle(); sp.stopRiding(); v.discard(); } }); }
             default -> {
             }
         }

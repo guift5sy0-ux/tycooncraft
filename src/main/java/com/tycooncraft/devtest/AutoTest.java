@@ -45,9 +45,22 @@ public final class AutoTest {
         BlockPos p = new BlockPos(-22, gy, 34);
         var cb = (com.tycooncraft.block.CheckpointBlock) com.tycooncraft.registry.ModBlocks.CHECKPOINT.get();
         if (t == 120) {
-            level.setBlockAndUpdate(p, cb.defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.SOUTH));
-            level.setBlockAndUpdate(p.above(), cb.defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.SOUTH)
-                    .setValue(com.tycooncraft.block.CheckpointBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+            for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy <= 3; dy++) for (int dz = -3; dz <= 3; dz++)
+                level.setBlockAndUpdate(p.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            com.tycooncraft.block.CheckpointBlock.placeAll(level, p, net.minecraft.core.Direction.SOUTH);
+            int parts = 0;
+            for (int dx = -1; dx <= 1; dx++) for (int dy = 0; dy <= 2; dy++) if (level.getBlockState(p.offset(dx, dy, 0)).is(cb)) parts++;
+            // v0.43.86 사람 크기 (0.6 × 1.8) 가 통로를 막힘 없이 걸어서 지나가는지 (move = 실제 충돌 계산)
+            var w = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+            w.moveTo(p.getX() + 0.5, p.getY(), p.getZ() - 2.0, 0, 0);
+            w.setNoAi(true);
+            level.addFreshEntity(w);
+            double z0 = w.getZ();
+            for (int i = 0; i < 20; i++) w.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(0, 0, 0.25));
+            boolean free = level.noCollision(null, new net.minecraft.world.phys.AABB(p.getX() + 0.2, p.getY() + 0.01, p.getZ() + 0.2, p.getX() + 0.8, p.getY() + 1.81, p.getZ() + 0.8));
+            boolean postBlocks = !level.noCollision(null, new net.minecraft.world.phys.AABB(p.getX() + 1.2, p.getY() + 0.5, p.getZ() + 0.2, p.getX() + 1.8, p.getY() + 1.5, p.getZ() + 0.8));
+            System.out.printf("[AUTOTEST] v4386 checkpoint parts=%d walked=%.2f/5.00 passFree=%s postBlocks=%s clears=%d%n", parts, w.getZ() - z0, free, postBlocks, com.tycooncraft.block.CheckpointBlock.clears);
+            w.discard();
             var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
             z.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
             z.setNoAi(true);

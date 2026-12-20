@@ -12,7 +12,8 @@
               "condition": "minecraft:block_state_property",
               "block": "tycooncraft:checkpoint",
               "properties": {
-                "half": "lower"
+                "col": "1",
+                "row": "0"
               }
             }
           ]

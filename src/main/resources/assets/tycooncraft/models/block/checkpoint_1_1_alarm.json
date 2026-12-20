@@ -1,0 +1,15 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "tycooncraft:block/checkpoint_panel",
+  "frame": "tycooncraft:block/checkpoint_frame",
+  "panel": "tycooncraft:block/checkpoint_panel",
+  "inner": "tycooncraft:block/checkpoint_inner_alarm",
+  "display": "tycooncraft:block/checkpoint_display_alarm",
+  "led": "tycooncraft:block/checkpoint_led_alarm",
+  "mat": "tycooncraft:block/checkpoint_mat",
+  "grill": "tycooncraft:block/checkpoint_grill"
+ },
+ "elements": []
+}

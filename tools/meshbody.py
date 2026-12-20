@@ -89,6 +89,9 @@ class Spec:
                 step = 0.5
             z += step
         zs.append(self.ZR)
+        for z0, z1, st in getattr(self, 'ZDENSE', []):            # v0.43.86 촘촘히 (픽업 짐칸 시작 등 급한 변화)
+            zs += list(np.arange(z0, z1, st))
+        zs = sorted(set(round(float(v), 4) for v in zs))
         return zs
 
     def extras(self, m):
@@ -97,7 +100,11 @@ class Spec:
     # ── 재질 · 그림자 ─────────────────────────────────────────
     SW = {'interior': (74, 70, 68), 'leather': (112, 50, 34), 'dash': (44, 44, 48), 'screen': (60, 120, 170), 'alu': (175, 178, 184), 'black': (16, 16, 18), 'metal': (150, 152, 158),
           'well': (12, 12, 13), 'mirror': (70, 84, 104), 'chrome': (200, 204, 210), 'red': (200, 20, 24),
-          'rimleather': (24, 24, 26), 'alcantara': (44, 44, 48), 'lred': (255, 40, 30), 'lamber': (255, 140, 24), 'lwhite': (255, 250, 238), 'smoke': (40, 10, 12), 'carbon': (30, 30, 34), 'exin': (8, 8, 8)}
+          'rimleather': (24, 24, 26), 'alcantara': (44, 44, 48), 'lred': (255, 40, 30), 'lamber': (255, 140, 24), 'lwhite': (255, 250, 238), 'smoke': (40, 10, 12), 'carbon': (30, 30, 34), 'exin': (8, 8, 8),
+          # v0.43.86 실내 색 (차마다 THEME 로 바꿈)
+          'dashtop': (34, 34, 37), 'dashmid': (70, 66, 62), 'dashlow': (46, 46, 49), 'accent': (150, 154, 160), 'insert': (60, 30, 22), 'piano': (9, 9, 11),
+          'vent': (14, 14, 15), 'carpet': (30, 30, 32), 'headliner': (168, 164, 156), 'doorlow': (40, 40, 43)}
+    THEME = {}
     GLOWSW = ('lred', 'lamber', 'lwhite')
     GLOW = ('lamp', 'drl', 'tail', 'tailbar')
 
@@ -133,7 +140,8 @@ class Spec:
 
     # 재질 코드 (텍스처 알파): 게임 안 반사 셰이더가 읽음 (tycooncraft:car_paint). 255 무광 · 254 도장 · 253 금속 · 252 반광 · 251 렌즈 · <250 유리
     CODE = {'paint': 254, 'chrome': 253, 'trim': 252, 'lens': 251}
-    SWCODE = {'rimleather': 252, 'paint': 254, 'chrome': 253, 'alu': 253, 'metal': 253, 'mirror': 253, 'carbon': 252, 'black': 252, 'smoke': 251, 'leather': 252, 'screen': 251}
+    SWCODE = {'rimleather': 252, 'paint': 254, 'chrome': 253, 'alu': 253, 'metal': 253, 'mirror': 253, 'carbon': 252, 'black': 252, 'smoke': 251, 'leather': 252, 'screen': 251,
+              'accent': 253, 'piano': 252, 'insert': 252, 'dashmid': 252}
 
     def finish(self, kind, rgb, X, Y, Z, n):
         """재질별 바탕색 + 가림(AO) + 재질 코드 (RGBA). 반사 · 하이라이트는 게임 안 셰이더가 시점에 따라 계산"""
@@ -163,6 +171,7 @@ class Spec:
     def build_body(self):
         from meshcar import norm, lathe
         self.SW = dict(Spec.SW, paint=tuple(int(v) for v in self.P))
+        self.SW.update(self.THEME)
         self.swatch_paint = self.swatch('paint')
         grid = [[(h, y, z) for (h, y) in self.section(z)] for z in self.zsamples()]
         L = Loft(grid)
@@ -206,8 +215,7 @@ class Spec:
         m = Mesh()
         L.emit(m, 'b', cap_front=False, cap_back=False, flat=self.flat)
         # 안쪽 면 (불투명 칸만, 뒤집어서): 문 안쪽 · 천장 · 바닥이 생김 → 유리 너머·1인칭에서 속이 비어 보이지 않음
-        iu = self.swatch('interior')
-        ti = m.add_vt(iu)
+        tiv = {k: m.add_vt(self.swatch(k)) for k in ('headliner', 'dashmid', 'doorlow', 'carpet', 'interior')}
         for side in (-1, 1):
             for i in range(nz_ - 1):
                 for j in range(np_ - 1):
@@ -219,6 +227,17 @@ class Spec:
                     pts = [G[a_, b_] - N[a_, b_] * 0.14 for a_, b_ in q]
                     if np.linalg.norm(np.cross(pts[2] - pts[0], pts[3] - pts[1])) < 1e-6:
                         continue
+                    pc = sum(pts) / 4
+                    nin = -sum(N[a_, b_] for a_, b_ in q) / 4       # 안쪽 면의 법선 (차 안을 봄)
+                    bt_ = self.belt(pc[2])
+                    if nin[1] > 0.55:
+                        ti = tiv['carpet']                           # 바닥
+                    elif nin[1] < -0.45 or pc[1] > bt_ + 0.15:
+                        ti = tiv['headliner']                        # 천장 · 기둥
+                    elif pc[1] > bt_ - 1.15:
+                        ti = tiv['dashmid']                          # 문 윗부분 (부드러운 재질)
+                    else:
+                        ti = tiv['doorlow']
                     vids = []
                     for (a_, b_), p in zip(q, pts):
                         nn = -N[a_, b_]
@@ -245,12 +264,18 @@ class Spec:
                     m.face('g', vids)
         self._G = G
         self.wells(m)
+        n0 = len(m.groups.get('b', []))
         self.interior(m)
+        n1 = len(m.groups.get('b', []))
         self.extras(m)
         mats = {'b': (self.NAME + '_bodytex', False), 'g': (self.NAME + '_glowtex', True)}
         m.warp_z(self.zmap, self.zmap_d)                      # v0.43.84 앞 오버행 줄이기 (앞바퀴 아치 앞쪽만)
         m.write(self.NAME + '_body', mats, only={'b'})
         m.write(self.NAME + '_glow', mats, only={'g'})      # 등: 시동이 걸려야 켜짐 (게임 안에서 따로 그림)
+        fb = m.groups['b']                                   # v0.43.86 아이템 모델용 겉모양 (실내 빼고 → 가벼움)
+        m.groups['b'] = fb[:n0] + fb[n1:]
+        m.write(self.NAME + '_shell', mats, only={'b'})
+        m.groups['b'] = fb
 
     def wells(self, m):
         """휠하우스: 아치 안쪽 반원통 (안을 봄, 높이는 보닛 아래로 제한) + 가운데 쪽 벽"""
@@ -288,51 +313,23 @@ class Spec:
                     m.face('b', tri)
 
     def interior(self, m):
-        """기본 실내: 대시보드 · 운전대 · 센터콘솔 · 앞좌석 2 · 뒷좌석 (spec.cab = dict(floor, seat_x, seat_z, rear_z, dash_z, dash_y, dash_h))"""
+        """v0.43.86 실내 (tools/interior.py): 곡면 대시보드 · 계기판 후드 · 콘솔 · 조형 시트 · 도어 트림 · 천장 부품.
+        spec.cab = dict(floor, seat_x, seat_z, rear_z, dash_z, dash_y, dash_h)"""
         c = getattr(self, 'cab', None)
         if not c:
             return
-        td, tl, tb, tm = self.swatch('dash'), self.swatch('leather'), self.swatch('black'), self.swatch('metal')
-        f, sx, sz, dz, dy, dh = c['floor'], c['seat_x'], c['seat_z'], c['dash_z'], c['dash_y'], c['dash_h']
-        boxmesh(m, 'b', (8 - dh, dy - 1.6, dz), (8 + dh, dy, dz + 1.8), uv=td)                       # 대시보드
-        boxmesh(m, 'b', (8 - dh + 0.4, dy - 0.25, dz - 0.4), (8 + dh - 0.4, dy + 0.05, dz + 1.0), uv=td)
-        boxmesh(m, 'b', (8 - 1.0, f, dz + 1.2), (8 + 1.0, f + 1.9, sz + 2.8), uv=td)                 # 센터콘솔
-        ts, ta = self.swatch('screen'), self.swatch('alu')
-        cx = 8 - sx
-        # 계기판 후드 (문자판 · 바늘은 게임 안에서 움직이게 그림: CarCockpit)
-        # 계기판: 운전대 바로 앞에 넓게 (운전대 림 위로 보이게), 높이는 앞유리 아래로 제한
-        zf = dz + 2.05
-        lim = min(self.surf_top(sx + 1.9, z) for z in (dz + 1.5, dz + 1.8, zf)) - 0.18
-        ctop = min(dy + 2.05, lim)
-        cbot = dy + 0.85
-        boxmesh(m, 'b', (cx - 1.8, dy - 0.05, dz + 1.45), (cx + 1.8, ctop, zf - 0.02), uv=tb)              # 계기판 몸통
-        boxmesh(m, 'b', (cx - 1.85, ctop - 0.12, zf - 0.6), (cx + 1.85, ctop + 0.05, zf + 0.32), uv=tb)    # 차양
-        self.cluster_box = (cbot, ctop - 0.14, zf)
-        boxmesh(m, 'b', (8 - 1.25, dy - 1.5, dz + 1.75), (8 + 1.25, dy - 0.1, dz + 1.85), uv=tb)            # 가운데 화면 테
-        boxmesh(m, 'b', (8 - dh + 0.4, dy - 1.72, dz + 1.8), (8 + dh - 0.4, dy - 1.6, dz + 1.9), uv=ta)    # 알루미늄 띠 (화면 아래)
-        # 운전대 기둥 (운전대 자체는 따로: NAME_steer.obj, 게임 안에서 조향에 따라 돎)
+        from interior import Interior, prism_zr
+        Interior(self, m).build()
+        dz, dy = c['dash_z'], c['dash_y']
+        cx = 8 - c['seat_x']
         wc = self.steer_center()
-        for k in range(4):
-            t = k / 4
-            zc = dz + 1.0 + (wc[2] - 0.35 - dz - 1.0) * t
-            yc = wc[1] - 0.15 - (1 - t) * 0.5
-            boxmesh(m, 'b', (cx - 0.26, yc - 0.26, zc), (cx + 0.26, yc + 0.26, zc + (wc[2] - 0.35 - dz - 1.0) / 4 + 0.05), uv=tb)
+        ta, tb = self.swatch('alu'), self.swatch('black')
         # 시동 버튼 (운전대 왼쪽 대시): 테두리만 모델, 불빛은 게임 안에서 상태에 따라
         bx, by = cx - self.STEER_R - 0.85, dy - 0.4      # 운전대 왼쪽 (왼손으로 누름)
-        self.prism_z(m, bx, by, dz + 1.75, dz + 1.9, 0.36, ta, 20)
-        self.prism_z(m, bx, by, dz + 1.75, dz + 1.93, 0.27, tb, 20)
+        prism_zr(m, bx, by, dz + 1.55, dz + 1.9, 0.36, ta, 20)
+        prism_zr(m, bx, by, dz + 1.6, dz + 1.93, 0.27, tb, 20)
         self.cockpit = dict(steer=wc, button=(bx, by, dz + 1.94), cluster=(cx, (self.cluster_box[0] + self.cluster_box[1]) / 2, self.cluster_box[2] + 0.01), cluster_w=3.3, cluster_h=self.cluster_box[1] - self.cluster_box[0],
                             screen=(8.0, dy - 0.8, dz + 1.86), screen_w=2.3, screen_h=1.25)
-        for x in (-sx, sx):                                                                             # 앞좌석 (버킷)
-            boxmesh(m, 'b', (8 + x - 1.9, f + 0.4, sz), (8 + x + 1.9, f + 1.5, sz + 3.0), uv=tl)
-            boxmesh(m, 'b', (8 + x - 2.1, f + 1.2, sz + 0.2), (8 + x - 1.6, f + 2.1, sz + 2.8), uv=tl)
-            boxmesh(m, 'b', (8 + x + 1.6, f + 1.2, sz + 0.2), (8 + x + 2.1, f + 2.1, sz + 2.8), uv=tl)
-            boxmesh(m, 'b', (8 + x - 1.9, f + 1.3, sz + 2.8), (8 + x + 1.9, f + 5.6, sz + 3.6), uv=tl)
-            boxmesh(m, 'b', (8 + x - 1.0, f + 5.6, sz + 2.9), (8 + x + 1.0, f + 6.6, sz + 3.5), uv=tl)
-        if c.get('rear_z') is not None:
-            rz = c['rear_z']
-            boxmesh(m, 'b', (8 - sx - 2.0, f + 0.4, rz), (8 + sx + 2.0, f + 1.5, rz + 2.8), uv=tl)
-            boxmesh(m, 'b', (8 - sx - 2.0, f + 1.3, rz + 2.6), (8 + sx + 2.0, f + 5.0, rz + 3.4), uv=tl)
 
     STEER_R = 1.55
     STEER_TILT = 24.0      # 윗부분이 운전자 쪽으로 기움 (도)
@@ -750,7 +747,12 @@ class Spec:
         k['hubs'] = [(8 - self.WH - self.TW / 2 - 0.2, self.R, self.WZF, -1), (8 + self.WH + self.TW / 2 + 0.2, self.R, self.WZF, 1),
                      (8 - self.WH - self.TW / 2 - 0.2, self.R, self.WZR, -1), (8 + self.WH + self.TW / 2 + 0.2, self.R, self.WZR, 1)]
         kits(self.NAME, k, zs=4.0)
-        item_obj(self.ITEM, self.NAME + '_body', self.NAME + '_wheel', wh, display(self.item_scale))
+        item_obj(self.ITEM, self.NAME + '_shell', self.NAME + '_wheel', wh, display(self.item_scale))
+        from meshcar import ROOT as _R
+        for ext in ('.obj', '.mtl', '.json'):
+            p_ = os.path.join(_R, 'models', 'vehicle', self.NAME + '_shell' + ext)
+            if os.path.exists(p_):
+                os.remove(p_)
         ck = self.cockpit
         print('BUTTON %s %s' % (self.NAME, tuple(round(v, 3) for v in ck['button'])))
         print('COCKPIT %s steer=%s R=%.2f tilt=%.1f cluster=%s %.2fx%.3f screen=%s %.2fx%.2f' % (self.NAME, tuple(round(v, 3) for v in ck['steer']), self.STEER_R, self.STEER_TILT,

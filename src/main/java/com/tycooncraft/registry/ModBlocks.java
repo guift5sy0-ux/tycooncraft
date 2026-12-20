@@ -73,7 +73,8 @@ public final class ModBlocks {
             () -> new com.tycooncraft.block.ConveyorBlock(machineProps().strength(1.0f).noOcclusion()));
     public static final DeferredBlock<com.tycooncraft.block.CheckpointBlock> CHECKPOINT = BLOCKS.register("checkpoint",
             () -> new com.tycooncraft.block.CheckpointBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(3.5f, 6f).noOcclusion()
-                    .lightLevel(s -> s.getValue(com.tycooncraft.block.CheckpointBlock.ALARM) ? 12 : 3)));
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)
+                    .lightLevel(s -> s.getValue(com.tycooncraft.block.CheckpointBlock.ROW) == 2 ? (s.getValue(com.tycooncraft.block.CheckpointBlock.ALARM) ? 13 : 6) : (s.getValue(com.tycooncraft.block.CheckpointBlock.ALARM) ? 8 : 0))));
     public static final DeferredBlock<com.tycooncraft.block.SlopeConveyorBlock> SLOPE_CONVEYOR = BLOCKS.register("slope_conveyor",
             () -> new com.tycooncraft.block.SlopeConveyorBlock(machineProps().strength(1.0f).noOcclusion()));
     public static final DeferredBlock<com.tycooncraft.ship.ShipMotorBlock> SHIP_MOTOR = BLOCKS.register("ship_motor",

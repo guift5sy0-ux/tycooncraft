@@ -1,0 +1,48 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "tycooncraft:block/checkpoint_panel",
+  "frame": "tycooncraft:block/checkpoint_frame",
+  "panel": "tycooncraft:block/checkpoint_panel",
+  "inner": "tycooncraft:block/checkpoint_inner",
+  "display": "tycooncraft:block/checkpoint_display",
+  "led": "tycooncraft:block/checkpoint_led",
+  "mat": "tycooncraft:block/checkpoint_mat",
+  "grill": "tycooncraft:block/checkpoint_grill"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    0.5,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#mat"
+    },
+    "south": {
+     "texture": "#mat"
+    },
+    "east": {
+     "texture": "#mat"
+    },
+    "west": {
+     "texture": "#mat"
+    },
+    "up": {
+     "texture": "#mat"
+    },
+    "down": {
+     "texture": "#mat"
+    }
+   }
+  }
+ ]
+}

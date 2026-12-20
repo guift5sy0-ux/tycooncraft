@@ -38,10 +38,10 @@ public final class CarSkins {
     }
 
     static {
-        // 세단 S 기본 (예전 CarRenderer 모양 그대로, 모델은 VehicleModels 에서 이미 등록)
+        // 세단 S 기본 (모델은 VehicleModels 에서 이미 등록)
         BY_ID.put("car", new Skin("car", VehicleModels.CAR_BODY, VehicleModels.CAR_WHEEL, new float[][]{{31, 14, -47}, {-31, 14, -47}, {31, 14, 47}, {-31, 14, 47}},
-                VehicleModels.CAR_KIT_SPIKES, VehicleModels.CAR_KIT_PLATES, VehicleModels.CAR_KIT_BULLBAR, 1.3f, 0f));
-        // 신차 기본 (tools/carmodels.py SPECS 의 바퀴 위치)
+                VehicleModels.CAR_KIT_SPIKES, VehicleModels.CAR_KIT_PLATES, VehicleModels.CAR_KIT_BULLBAR, 1.3f, KIT_SHIFT));
+        // 신차 기본 (v0.43.86 세단 S 포함 곡면 메쉬 tools/objcars3.py, 바퀴 위치는 예전 carmodels.py 와 같음)
         skin("mini", 14.65f, 2.9f, -0.6f, 16.4f, 1.1f);
         skin("lux", 16.85f, 3.5f, -5.6f, 22.0f, 1.4f);
         skin("suv", 16.75f, 3.9f, -4.0f, 20.2f, 1.4f);
