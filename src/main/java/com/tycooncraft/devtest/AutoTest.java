@@ -358,6 +358,7 @@ public final class AutoTest {
         AirshipTest.tick5(level, t, gy);
         CiwsTest.tick(level, t, gy);
         DroneDiveTest.tick(level, t, gy);
+        DroneChainTest.tick(level, t - 1960, player);   // v0.43.88
         SetterTest.tick(level, t, gy);
         GunPartTest.tick(level, t);
         VillagerCoinTest.tick(level, t, gy);

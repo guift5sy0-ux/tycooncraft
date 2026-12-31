@@ -31,6 +31,8 @@ public class DroneItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide && player instanceof ServerPlayer sp) {
+            // v0.43.88 한 번에 한 대만 조종: 화면이 드론으로 넘어가기 전에 또 눌러도 겹쳐 뜨지 않음 (돌진 중인 드론은 세지 않음)
+            if (piloted(sp) != null) return InteractionResultHolder.fail(stack);
             DroneEntity drone = ModEntities.DRONE.get().create(level);
             if (drone == null) return InteractionResultHolder.fail(stack);
             Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
@@ -48,7 +50,22 @@ public class DroneItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
+    private static final java.util.Map<java.util.UUID, java.lang.ref.WeakReference<DroneEntity>> PILOTED = new java.util.HashMap<>();
+
+    /** 이 플레이어가 지금 조종 중인 드론 (없으면 null) */
+    @org.jetbrains.annotations.Nullable
+    static DroneEntity piloted(ServerPlayer player) {
+        var ref = PILOTED.get(player.getUUID());
+        DroneEntity d = ref == null ? null : ref.get();
+        if (d != null && !d.isRemoved() && d.isPiloted() && d.level() == player.level()) return d;
+        PILOTED.remove(player.getUUID());
+        return null;
+    }
+
     public static void startPiloting(ServerPlayer player, DroneEntity drone) {
+        DroneEntity old = piloted(player);
+        if (old != null && old != drone) old.setPiloted(false);
+        PILOTED.put(player.getUUID(), new java.lang.ref.WeakReference<>(drone));
         drone.setPiloted(true);
         drone.armSound();
         PacketDistributor.sendToPlayer(player, new DronePayloads.Pilot(drone.getId()));

@@ -108,7 +108,10 @@ public class DroneEntity extends Entity {
         return entityData.get(PILOTED);
     }
 
+    private int silentTicks;
+
     public void setPiloted(boolean b) {
+        silentTicks = 0;
         entityData.set(PILOTED, b);
     }
 
@@ -238,10 +241,17 @@ public class DroneEntity extends Entity {
             }
             return;
         }
+        if (fuse >= 0 && --fuse <= 0) {
+            fuse = -1;
+            detonate();
+            return;
+        }
         if (isDiving()) {
             diveTick();
             return;
         }
+        // v0.43.88 조종 신호가 5초 넘게 없으면 조종이 풀려 내려앉음 (공중에 멈춘 채 쌓이지 않게)
+        if (isPiloted() && ++silentTicks > 100) setPiloted(false);
         if (battery() > 0 && (isPiloted() || !onGround())) entityData.set(BATTERY, battery() - 1);
         Player owner = owner();
         if (isPiloted()) {
@@ -277,6 +287,7 @@ public class DroneEntity extends Entity {
 
     public void applyPilotUpdate(ServerPlayer from, double x, double y, double z, float yaw, float pitch) {
         if (!isPiloted() || !from.getUUID().equals(ownerId())) return;
+        silentTicks = 0;
         Vec3 to = new Vec3(x, y, z);
         if (to.distanceToSqr(position()) > 25 * 25) return;   // 말도 안 되는 순간이동 무시
         Vec3 from0 = position();
@@ -296,9 +307,26 @@ public class DroneEntity extends Entity {
     }
 
     public static int DETONATIONS;
+    /** v0.43.88 한 틱에 터질 수 있는 드론 수 (넘치면 다음 틱으로 미룸 → 수십 대가 겹쳐 터져도 서버가 멈추지 않음) */
+    static final int MAX_PER_TICK = 4;
+    private static int budgetTick = -1, budgetUsed;
+    private boolean exploding;
+    /** 0 이상이면 그 틱 수 뒤에 터짐 (다른 폭발에 휘말림 · 한 틱 한도 초과) */
+    private int fuse = -1;
 
     public void detonate() {
-        if (level().isClientSide || isRemoved()) return;
+        if (level().isClientSide || isRemoved() || exploding) return;
+        int now = level().getServer().getTickCount();
+        if (now != budgetTick) {
+            budgetTick = now;
+            budgetUsed = 0;
+        }
+        if (budgetUsed >= MAX_PER_TICK) {
+            fuse = 1;
+            return;
+        }
+        budgetUsed++;
+        exploding = true;   // 폭발이 이 드론을 다시 때려도 또 터지지 않게 (예전엔 드론 둘이 서로를 끝없이 터뜨려 서버가 꺼졌음)
         DETONATIONS++;
         Player owner = owner();
         DamageSource src = damageSources().explosion(this, owner);
@@ -332,7 +360,11 @@ public class DroneEntity extends Entity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (isInvulnerableTo(source)) return false;
-        if (level().isClientSide || isRemoved()) return true;
+        if (level().isClientSide || isRemoved() || exploding) return true;
+        if (source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) {   // v0.43.88 연쇄 폭발은 바로가 아니라 1~4틱 뒤에 차례로
+            if (fuse < 0) fuse = 1 + random.nextInt(4);
+            return true;
+        }
         Entity attacker = source.getEntity();
         // 주인이 맨손으로 치면 회수, 그 외 피해는 폭발
         if (attacker instanceof Player p && p.getUUID().equals(ownerId()) && source.getDirectEntity() == p && !isPiloted()) {

@@ -377,8 +377,12 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
         else explodeWreck();
     }
 
+    /** v0.43.88 터지는 중: 이 폭발에 휘말린 다른 차·드론이 다시 이 차를 터뜨리는 무한 반복을 막음 */
+    private boolean exploding;
+
     public void explodeWreck() {
-        if (level().isClientSide || isRemoved()) return;
+        if (level().isClientSide || isRemoved() || exploding) return;
+        exploding = true;
         level().explode(this, getX(), getY() + 1.0, getZ(), crashPower(), Level.ExplosionInteraction.MOB);
         discard();
     }
@@ -579,7 +583,7 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (isInvulnerableTo(source)) return false;
-        if (level().isClientSide || isRemoved()) return true;
+        if (level().isClientSide || isRemoved() || exploding) return true;
         Entity attacker = source.getEntity();
         if (attacker != null && hasPassenger(attacker)) return false;
         boolean melee = attacker instanceof Player p && source.getDirectEntity() == p && !(p.getMainHandItem().getItem() instanceof GunItem);
@@ -593,6 +597,7 @@ public abstract class VehicleEntity extends Entity implements FueledVehicle {
         setDamage(getDamage() + (melee ? amount * 6f + 2f : amount));
         gameEvent(GameEvent.ENTITY_DAMAGE, attacker);
         if (getDamage() >= effMaxHealth()) {
+            exploding = true;
             ejectPassengers();
             if (melee) {
                 spawnAtLocation(dropStack());
